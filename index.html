@@ -4,6 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
+<style id="word-screen">
+  /* ===== WORD SCREEN (Baruch, 29.12) =====
+     "ביקשתי לכתוב מילים בעברית או אנגלית ולראות אותם תלת מימד או
+     דו מימד" — one screen: type, pick a colour, see it flat, and
+     switch to 3D (and back) with one button. */
+  #wordView { display: none; position: fixed; inset: 0; z-index: 54; background: #f3f7fb;
+    flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; padding: 0 14px 18px; }
+  #wordView.open { display: flex; }
+  #wordView > * { flex: 0 0 auto; width: min(100%, 900px); }
+  #wordHead { position: sticky; top: 0; z-index: 1; background: #f3f7fb; display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  #wordHead h2 { flex: 1; font-size: 22px; font-weight: 800; color: #16293d; }
+  #wordView button { font-family: inherit; font-weight: 700; cursor: pointer; border-radius: 12px; }
+  #wordClose { min-height: 44px; padding: 6px 18px; font-size: 16px; border: 1.5px solid #b7c7d6; background: #fff; color: #16293d; }
+  #wordInput { font-family: inherit; font-size: 24px; font-weight: 700; text-align: center; min-height: 56px;
+    padding: 8px 12px; border: 2px solid #1565c0; border-radius: 14px; background: #fff; color: #16293d; }
+  #wordPalette { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 7px; }
+  #wordView #wordPalette .swatch { width: 100%; min-height: 44px; padding: 0; font-size: 13px; }
+  #wordCanvas { display: block; height: auto; background: #fff; border: 1.5px solid #d3dee8; border-radius: 14px; }
+  #wordMsg { min-height: 24px; font-size: 16px; line-height: 1.45; text-align: center; color: #52667a; }
+  #wordMsg.warn { color: #a02626; font-weight: 700; }
+  #wordModes { display: flex; gap: 8px; }
+  #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
+  #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
+  #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
+  #wordView button:disabled { opacity: 0.45; cursor: default; }
+  #sidePanel header #wordBtn3d { grid-column: 1 / -1; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+    min-height: 44px; width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 12px;
+    border: 2px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
+  body.homeOpen #wordBtn3d { display: none; }
+  #wordBack { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2;
+    min-height: 46px; padding: 6px 18px; font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap;
+    cursor: pointer; border: 2px solid #1565c0; border-radius: 12px; background: #fff; color: #0d47a1; }
+  #wordBack.show { display: block; }
+</style>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; }
@@ -879,40 +913,6 @@
     .homeSteps { grid-template-columns: repeat(3, 1fr); }
     .homeCta { min-width: 320px; }
   }
-</style>
-<style id="word-screen">
-  /* ===== WORD SCREEN (Baruch, 29.12) =====
-     "ביקשתי לכתוב מילים בעברית או אנגלית ולראות אותם תלת מימד או
-     דו מימד" — one screen: type, pick a colour, see it flat, and
-     switch to 3D (and back) with one button. */
-  #wordView { display: none; position: fixed; inset: 0; z-index: 54; background: #f3f7fb;
-    flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; padding: 0 14px 18px; }
-  #wordView.open { display: flex; }
-  #wordView > * { flex: 0 0 auto; width: min(100%, 900px); }
-  #wordHead { position: sticky; top: 0; z-index: 1; background: #f3f7fb; display: flex; align-items: center; gap: 10px; padding: 10px 0; }
-  #wordHead h2 { flex: 1; font-size: 22px; font-weight: 800; color: #16293d; }
-  #wordView button { font-family: inherit; font-weight: 700; cursor: pointer; border-radius: 12px; }
-  #wordClose { min-height: 44px; padding: 6px 18px; font-size: 16px; border: 1.5px solid #b7c7d6; background: #fff; color: #16293d; }
-  #wordInput { font-family: inherit; font-size: 24px; font-weight: 700; text-align: center; min-height: 56px;
-    padding: 8px 12px; border: 2px solid #1565c0; border-radius: 14px; background: #fff; color: #16293d; }
-  #wordPalette { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 7px; }
-  #wordView #wordPalette .swatch { width: 100%; min-height: 44px; padding: 0; font-size: 13px; }
-  #wordCanvas { display: block; height: auto; background: #fff; border: 1.5px solid #d3dee8; border-radius: 14px; }
-  #wordMsg { min-height: 24px; font-size: 16px; line-height: 1.45; text-align: center; color: #52667a; }
-  #wordMsg.warn { color: #a02626; font-weight: 700; }
-  #wordModes { display: flex; gap: 8px; }
-  #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
-  #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
-  #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
-  #wordView button:disabled { opacity: 0.45; cursor: default; }
-  #sidePanel header #wordBtn3d { grid-column: 1 / -1; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
-    min-height: 44px; width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 12px;
-    border: 2px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
-  body.homeOpen #wordBtn3d { display: none; }
-  #wordBack { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2;
-    min-height: 46px; padding: 6px 18px; font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap;
-    cursor: pointer; border: 2px solid #1565c0; border-radius: 12px; background: #fff; color: #0d47a1; }
-  #wordBack.show { display: block; }
 </style>
 <!-- Three.js r160 + addons, embedded so the file works fully offline -->
 <script type="text/plain" id="three-src">/**
@@ -60066,27 +60066,6 @@ function updateRopeLine(rec) {
   rec.lineLen = len;
   rec.topZ = B.z;
 }
-// The 3D view must read like the board (Baruch, 29.12: words). The
-// camera looks at the model's front (+y), where +x runs to the
-// viewer's LEFT, so every painted model used to show as its mirror
-// image and letters were unreadable. The whole tilt group is flipped
-// left-right, once: everything inside it (cube cells, saved sets,
-// component positions, ropes, 3D editing) keeps its own coordinates.
-// Pictures on components (LED screen, microphone) are flipped back
-// inside their own plane, so they still read the right way round.
-// Built-in models do not come from the board and are not touched.
-function faceLikeBoard() {
-  paintTilt.scale.x = -1;
-  for (const m of paintCompMeshes) {
-    for (const ch of m.children) {
-      if (!ch.isMesh || !ch.material.map || ch.userData.unmirrored) continue;
-      const uv = ch.geometry.attributes.uv;
-      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
-      uv.needsUpdate = true;
-      ch.userData.unmirrored = true;
-    }
-  }
-}
 function buildPaintModelFromSet(set) {
   if (paintRoot) {
     scene.remove(paintRoot);
@@ -60230,6 +60209,27 @@ function buildPaintModelFromSet(set) {
   paintRoot.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
   roots['paint_model'] = paintRoot;
   showPaintModel();
+}
+// The 3D view must read like the board (Baruch, 29.12: words). The
+// camera looks at the model's front (+y), where +x runs to the
+// viewer's LEFT, so every painted model used to show as its mirror
+// image and letters were unreadable. The whole tilt group is flipped
+// left-right, once: everything inside it (cube cells, saved sets,
+// component positions, ropes, 3D editing) keeps its own coordinates.
+// Pictures on components (LED screen, microphone) are flipped back
+// inside their own plane, so they still read the right way round.
+// Built-in models do not come from the board and are not touched.
+function faceLikeBoard() {
+  paintTilt.scale.x = -1;
+  for (const m of paintCompMeshes) {
+    for (const ch of m.children) {
+      if (!ch.isMesh || !ch.material.map || ch.userData.unmirrored) continue;
+      const uv = ch.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+      uv.needsUpdate = true;
+      ch.userData.unmirrored = true;
+    }
+  }
 }
 function serializePaintModel() {
   const cubes = [];
@@ -60415,13 +60415,13 @@ function applySnapshot3d(snap) {
     paintTilt.add(mesh);
     paintCompMeshes.push(mesh);
   }
-  faceLikeBoard();
   updatePaintInfo();
 }
 function undo3d() {
   if (!undoStack3d.length) return;
   redoStack3d.push(snapshot3d());
   applySnapshot3d(undoStack3d.pop());
+  faceLikeBoard();
   refreshUndoBtns3d();
 }
 function redo3d() {
@@ -60429,6 +60429,7 @@ function redo3d() {
   undoStack3d.push(snapshot3d());
   while (undoStack3d.length > UNDO_CAP) undoStack3d.shift();
   applySnapshot3d(redoStack3d.pop());
+  faceLikeBoard();
   refreshUndoBtns3d();
 }
 function resetHistory3d() {
