@@ -29,9 +29,8 @@
   #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
   #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
   #wordView button:disabled { opacity: 0.45; cursor: default; }
-  #sidePanel header #wordBtn3d { grid-column: 1 / -1; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
-    min-height: 44px; width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 12px;
-    border: 2px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
+  #sidePanel header #wordBtn3d { font-family: inherit; font-weight: 700; cursor: pointer;
+    margin: 0; padding: 6px 4px; border-radius: 12px; border: 1.5px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
   body.homeOpen #wordBtn3d { display: none; }
   #wordBack { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2;
     min-height: 46px; padding: 6px 18px; font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap;
@@ -1242,7 +1241,7 @@
     #instrHead { flex-wrap: wrap; gap: 8px; }
     #instrHead #instrName { font-size: 17px; }
   }
-  @media (max-width: 345px) { #paintMain #paintTopRow { gap: 4px; } #paintMain #paintTopRow button { font-size: 12px; padding: 4px 2px; min-width: 0; }
+  @media (max-width: 345px) { #paintMain #paintTopRow { gap: 4px; } #paintMain #paintTopRow button { flex: 1 1 auto; font-size: 12px; padding: 4px 2px; min-width: 0; }
     .gcard .gBtn { font-size: 10.5px; } .gcard .gBtn.gView { font-size: 13px; } }
   /* upright tablet */
   @media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
@@ -63403,7 +63402,7 @@ function rotatePainting(dir) {
   // The board is 14x18 (not square): if ANY mapped cell or
   // component footprint would fall outside, the rotation is
   // refused whole — nothing changes. A motor's footprint swaps
-  // with its orientation (2x1 מאונך becomes 1x2 מאוזן and back);
+  // with its orientation (2x1 מאוזן becomes 1x2 מאונך and back);
   // 2x2 and 1x1 parts are footprint-invariant.
   const mapCell = (r, c) => dir > 0 ? [15 - c, r - 2] : [c + 2, 15 - r];
   for (const L of layers) {
