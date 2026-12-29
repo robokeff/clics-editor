@@ -173,7 +173,7 @@
   .instrPartRow { display: flex; align-items: center; gap: 10px; font-size: 17px; padding: 4px 0; }
   .instrSwatch { width: 22px; height: 22px; border-radius: 6px; border: 1px solid #b9c6d2; flex: 0 0 auto; }
   .instrTotal { font-size: 18px; font-weight: 800; color: #0b3f74; margin-top: 10px; }
-  /* ---- session 22: the Hebrew letter editor ---- */
+  /* ---- session 22: the letter and digit editor ---- */
   #letterEditor { display: none; position: fixed; inset: 0; z-index: 58; background: rgba(20, 30, 40, 0.55);
     align-items: center; justify-content: center; }
   #letterEditor.open { display: flex; }
@@ -181,7 +181,8 @@
     display: flex; flex-direction: column; gap: 12px; align-items: center;
     box-shadow: 0 12px 40px rgba(0,0,0,0.35); }
   .leTitle { font-size: 22px; font-weight: 800; color: #0b3f74; }
-  #leGrid { display: grid; gap: 5px; width: min(300px, 78vw); }
+  /* ltr: the page is rtl, which showed every letter mirrored here */
+  #leGrid { direction: ltr; display: grid; gap: 5px; width: min(300px, 78vw); }
   .leCell { aspect-ratio: 1; border-radius: 7px; border: 2px solid #b9c6d2; background: #f4f7fa;
     cursor: pointer; padding: 0; }
   .leCell.on { background: #263238; border-color: #263238; }
@@ -57211,7 +57212,7 @@ export {
 <div id="wordView" role="dialog" aria-modal="true" aria-labelledby="wordTitle">
   <div id="wordHead"><h2 id="wordTitle">✍️ כתיבת מילה</h2><button id="wordClose">סגור</button></div>
   <input id="wordInput" type="text" dir="auto" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"
-    placeholder="עברית או English" aria-label="המילה, בעברית או באנגלית">
+    placeholder="עברית, English, 123" aria-label="המילה, בעברית, באנגלית או בספרות">
   <div id="wordPalette" role="group" aria-label="צבע האותיות"></div>
   <div id="wordModes" role="group" aria-label="תצוגה">
     <button id="word2dBtn" aria-pressed="true">▦ דו־ממד</button>
@@ -57552,7 +57553,7 @@ export {
 <div id="toast"></div>
 <div id="letterEditor">
   <div class="leCard">
-    <div class="leTitle">✏️ עריכת האות <span id="leName"></span></div>
+    <div class="leTitle">✏️ עריכת <span id="leName"></span></div>
     <div id="leGrid"></div>
     <div class="leHint">הקש על תא כדי לצבוע או למחוק · העריכה נשמרת במכשיר הזה בלבד</div>
     <div class="modalBtns">
@@ -59604,17 +59605,33 @@ const TEXT_COLOR_WORDS = [
   { id: 'lightblue', words: ['תכלת'] }
 ];
 const TEXT_UNKNOWN_MSG =
-  'לא מצאתי דגם מוכר בטקסט. אפשר: רובוט, מכונית, בית, כלב, מגדל, סירה, מטוס, לב, עץ, חללית, דג, פרח, חנוכייה, עגורן, תפוח — או כתבו מילה באותיות, בעברית או באנגלית, והיא תיבנה כדגם';
+  'לא מצאתי דגם מוכר בטקסט. אפשר: רובוט, מכונית, בית, כלב, מגדל, סירה, מטוס, לב, עץ, חללית, דג, פרח, חנוכייה, עגורן, תפוח — או כתבו מילה בעברית או באנגלית, או מספר, והיא תיבנה כדגם';
+// digits 0-9 in the same style as FONT6 (Baruch, 30.12)
+const FONT6_DIGITS = {
+  '0': ['.##.', '#..#', '#..#', '#..#', '#..#', '.##.'],
+  '1': ['.#.', '##.', '.#.', '.#.', '.#.', '###'],
+  '2': ['.##.', '#..#', '...#', '..#.', '.#..', '####'],
+  '3': ['###.', '...#', '.##.', '...#', '...#', '###.'],
+  '4': ['#..#', '#..#', '#..#', '####', '...#', '...#'],
+  '5': ['####', '#...', '###.', '...#', '...#', '###.'],
+  '6': ['.##.', '#...', '###.', '#..#', '#..#', '.##.'],
+  '7': ['####', '...#', '...#', '..#.', '..#.', '..#.'],
+  '8': ['.##.', '#..#', '.##.', '#..#', '#..#', '.##.'],
+  '9': ['.##.', '#..#', '#..#', '.###', '...#', '.##.']
+};
+// the site's own drawing of a character: Hebrew, A-Z or a digit
+const BASE_GLYPHS = new Map([FONT6.he, FONT6.en, FONT6_DIGITS].flatMap(f => Object.entries(f)));
 // ----- word builder (session 20, Baruch 29.12) -----
 // "אפשרות לרשום מילים ויוצרו תלת מימד": when the text is a pure
-// letter word (no keyword design matched — keywords win first, so
+// word of letters and digits (no keyword design matched — keywords win first, so
 // כלב still draws the dog), the word is composed from the 6-row
 // pixel fonts (FONT6, gen_font6.py) in the selected paint colour.
 // Layout rules:
 // - ANY Hebrew letter in the text -> the WHOLE string is laid out
 //   right-to-left in input order: words and letters reverse, glyphs
 //   themselves are never mirrored (English glyphs keep their shape).
-// - Pure English -> left-to-right, letters upper-cased.
+//   English and numbers inside it still read left to right.
+// - No Hebrew letter -> left-to-right, letters upper-cased.
 // - A word-final כ/מ/נ/פ/צ becomes ך/ם/ן/ף/ץ (per space-separated
 //   word); final forms typed by the user are kept as-is.
 // - Letters are spaced 1 empty column, words 3 empty columns.
@@ -59626,36 +59643,38 @@ function composeWordRows(text) {
   const t = (text || '').trim();
   if (!t) return null;
   const hebrew = /[\u05D0-\u05EA]/.test(t);
-  const words = t.split(/\s+/);
-  const glyphOf = ch => {
-    // session 22: a device-local letter override wins over the
-    // built-in glyph — edited letters compose exactly like built-ins
-    if (FONT6.he[ch]) return fontOverrides[ch] || FONT6.he[ch];
-    const up = ch.toUpperCase();
-    if (FONT6.en[up]) return FONT6.en[up];
-    return null;
-  };
-  const seq = [];   // glyphs in VISUAL left-to-right order
-  // inside a Hebrew text an English word keeps its own left-to-right
-  // spelling, and neighbouring English words keep their order
-  const isHe = w => /[\u05D0-\u05EA]/.test(w);
-  const wordIdx = [];
-  for (const wi of words.keys()) {
-    if (!hebrew) { wordIdx.push(wi); continue; }
-    let at = 0;
-    if (!isHe(words[wi])) while (at < wordIdx.length && !isHe(words[wordIdx[at]])) at++;
-    wordIdx.splice(at, 0, wi);
+  const chars = [...t.replace(/\s+/g, ' ').toUpperCase()
+    .replace(/[כמנפצ](?= |$)/g, ch => WORD_FINALS[ch])];
+  const isHe = ch => /[\u05D0-\u05EA]/.test(ch), isEn = ch => /[A-Z]/.test(ch), isNum = ch => /[0-9]/.test(ch);
+  // the drawing order, left to right. In a Hebrew text the pieces run
+  // from right to left; English and numbers are pieces that keep their
+  // own order inside. A space joins two of them only in an English
+  // phrase ("ROBO KEFF 3"), the same way the input box shows it.
+  let order = chars;
+  if (hebrew) {
+    const pieces = [];
+    let english = false;   // the last letter so far was English
+    chars.forEach((ch, i) => {
+      const next = chars[i + 1];
+      const inEnglish = ch === ' ' && english && next && !isHe(next);
+      const keeps = isEn(ch) || isNum(ch) || inEnglish;
+      const prev = pieces[pieces.length - 1];
+      if (keeps && prev && prev.keeps) prev.chars.push(ch);
+      else pieces.push({ keeps: keeps, chars: [ch] });
+      if (ch !== ' ' && !isNum(ch)) english = isEn(ch);
+    });
+    order = pieces.reverse().flatMap(p => p.chars);
   }
-  for (const wi of wordIdx) {
-    let chars = [...words[wi]];
-    if (!chars.length) return null;
-    const last = chars[chars.length - 1];
-    if (WORD_FINALS[last]) chars[chars.length - 1] = WORD_FINALS[last];
-    if (isHe(words[wi])) chars = chars.reverse();
-    const glyphs = chars.map(glyphOf);
-    if (glyphs.some(g => !g)) return null;
-    if (seq.length) seq.push(null, null, null);   // word gap: 3 columns
-    glyphs.forEach((g, i) => { if (i) seq.push(null); seq.push(g); });
+  const seq = [];   // glyphs in VISUAL left-to-right order
+  let gap = 0;      // empty columns before the next glyph
+  for (const ch of order) {
+    if (ch === ' ') { gap = 3; continue; }
+    // session 22: effectiveGlyph lets a glyph edited on this device win
+    const g = effectiveGlyph(ch);
+    if (!g) return null;
+    for (; gap; gap--) seq.push(null);
+    seq.push(g);
+    gap = 1;
   }
   const width = seq.reduce((s, g) => s + (g ? g[0].length : 1), 0);
   const rows = ['', '', '', '', '', ''];
@@ -63167,16 +63186,13 @@ function renderGallery() {
         badge.className = 'gLevel l' + en.level;
         badge.textContent = 'רמה ' + en.level;
         card.appendChild(badge);
-        // session 22: Hebrew letters get the letter-editor action
+        // session 22: letters and digits get the letter-editor action
         // and a נערך badge while a device override exists
-        if (en.pixel.id.startsWith('hebrew_')) {
-          const letter = hebrewLetterOf(en.pixel);
-          if (letter && fontOverrides[letter]) {
-            const eb = document.createElement('div');
-            eb.className = 'gEdited';
-            eb.textContent = 'נערך';
-            card.appendChild(eb);
-          }
+        if (fontOverrides[glyphCharOf(en.pixel)]) {
+          const eb = document.createElement('div');
+          eb.className = 'gEdited';
+          eb.textContent = 'נערך';
+          card.appendChild(eb);
         }
       }
       const nm = document.createElement('div');
@@ -63206,15 +63222,15 @@ function renderGallery() {
       btns.appendChild(bDl);
       btns.appendChild(bShare);
       btns.appendChild(bInstr);
-      if (en.kind === 'pixel' && en.pixel.id.startsWith('hebrew_')) {
+      const letter = en.kind === 'pixel' ? glyphCharOf(en.pixel) : null;
+      if (letter) {
         // session 22: the letter-editor action lives with the other
         // card buttons (it was briefly created before `btns` existed
         // — a TDZ error that broke the whole gallery render)
-        const letter = hebrewLetterOf(en.pixel);
         const bEdit = document.createElement('button');
         bEdit.className = 'gBtn gEditLetter';
-        bEdit.textContent = '✏️ ערוך אות';
-        bEdit.addEventListener('click', e => { e.stopPropagation(); if (letter) openLetterEditor(letter); });
+        bEdit.textContent = '✏️ ערוך ' + glyphKind(letter);
+        bEdit.addEventListener('click', e => { e.stopPropagation(); openLetterEditor(letter); });
         btns.appendChild(bEdit);
       }
       // saved models: anyone; ready-made models: admin mode only
@@ -63934,7 +63950,7 @@ document.getElementById('instrBtn').addEventListener('click', () => {
   }
 });
 
-// ----- Hebrew letter editor (session 22) -----
+// ----- letter and digit editor (session 22) -----
 // Baruch (29.12): "את האותיות בעברית אני רוצה לערוך ולשמור" — each
 // of the 27 glyphs can be edited on a big pixel grid and SAVED as a
 // device-local override (localStorage clicsFontOverridesV1). The
@@ -63943,6 +63959,7 @@ document.getElementById('instrBtn').addEventListener('click', () => {
 // final forms are separate glyphs and edit independently). The
 // built-in font in the site file never changes — same honest scope
 // as the admin hidden list (session 21).
+// 30.12: A-Z and 0-9 are edited the same way, on their gallery cards.
 const FONT_OVERRIDES_KEY = 'clicsFontOverridesV1';
 let fontOverrides = {};
 try {
@@ -63950,7 +63967,7 @@ try {
   if (parsed && typeof parsed === 'object') {
     for (const ch of Object.keys(parsed)) {
       const g = parsed[ch];
-      if (FONT6.he[ch] && Array.isArray(g) && g.length === 6 &&
+      if (BASE_GLYPHS.has(ch) && Array.isArray(g) && g.length === 6 &&
           g.every(r => typeof r === 'string' && /^[#.]+$/.test(r)))
         fontOverrides[ch] = g;
     }
@@ -63959,12 +63976,19 @@ try {
 function saveFontOverrides() {
   try { localStorage.setItem(FONT_OVERRIDES_KEY, JSON.stringify(fontOverrides)); } catch (e) { }
 }
-function effectiveGlyph(ch) { return fontOverrides[ch] || FONT6.he[ch] || null; }
+function effectiveGlyph(ch) { return fontOverrides[ch] || BASE_GLYPHS.get(ch) || null; }
 function hebrewLetterOf(pm) {
   for (const ch of Object.keys(FONT6.heNames))
     if (FONT6.heNames[ch] === (pm.origName || pm.name)) return ch;
   return null;
 }
+// the character a gallery model shows, or null for any other model
+function glyphCharOf(pm) {
+  if (pm.id.startsWith('hebrew_')) return hebrewLetterOf(pm);
+  const m = pm.id.match(/^(?:letter-([a-z])|digit-([0-9]))$/);
+  return m ? (m[1] ? m[1].toUpperCase() : m[2]) : null;
+}
+function glyphKind(ch) { return /[0-9]/.test(ch) ? 'ספרה' : 'אות'; }
 // pack a glyph into the 18 board rows of its gallery pixel entry
 // (glyph at board rows 0-5, horizontally centred — the same layout
 // gen_pixel_models.py produced from the built-in font)
@@ -63991,14 +64015,23 @@ function packGlyphRows(ch) {
 }
 function applyFontOverridesToPixelModels() {
   for (const pm of PIXEL_MODELS) {
-    if (!pm.id.startsWith('hebrew_')) continue;
-    const ch = hebrewLetterOf(pm);
+    const ch = glyphCharOf(pm);
     if (!ch) continue;
     const rows = packGlyphRows(ch);
     if (!rows) continue;
     pm.rows = rows;
     pm.cells = rows.join('').split('K').length - 1;
     pixelThumbCache.delete(pm.id);
+  }
+}
+// the digit 1 used to be a bigger drawing of level 2, away from the others
+{
+  const one = PIXEL_MODELS.findIndex(pm => pm.id === 'digit-1');
+  const zero = PIXEL_MODELS.findIndex(pm => pm.id === 'digit-0');
+  if (one > zero && zero >= 0) {
+    const [pm] = PIXEL_MODELS.splice(one, 1);
+    pm.level = PIXEL_MODELS[zero].level;
+    PIXEL_MODELS.splice(zero + 1, 0, pm);
   }
 }
 let leLetter = null, leRows = null;
@@ -64022,12 +64055,16 @@ function renderLetterGrid() {
   });
 }
 function openLetterEditor(ch) {
-  if (!FONT6.he[ch]) return;
+  if (!BASE_GLYPHS.has(ch)) return;
   leLetter = ch;
   const g = effectiveGlyph(ch);
   const w = Math.max(...g.map(r => r.length));
   leRows = g.map(r => (r + '.'.repeat(w - r.length)).split(''));
-  document.getElementById('leName').textContent = FONT6.heNames[ch] + ' (' + ch + ')';
+  const kind = glyphKind(ch);
+  document.getElementById('leName').textContent =
+    'ה' + kind + ' ' + (FONT6.heNames[ch] ? FONT6.heNames[ch] + ' (' + ch + ')' : ch);
+  document.getElementById('leSave').textContent = '💾 שמור ' + kind;
+  document.getElementById('leReset').textContent = '↩ אפס ' + kind;
   renderLetterGrid();
   letterEditorEl.classList.add('open');
 }
@@ -64039,7 +64076,8 @@ document.getElementById('leSave').addEventListener('click', () => {
   saveFontOverrides();
   applyFontOverridesToPixelModels();
   if (galleryEl.classList.contains('open')) renderGallery();
-  showToast('האות נשמרה ✓');
+  wordShownColor = null;   // the word standing in 3D is redrawn with the new shape
+  showToast('ה' + glyphKind(leLetter) + ' נשמרה ✓');
   closeLetterEditor();
 });
 document.getElementById('leReset').addEventListener('click', () => {
@@ -64048,7 +64086,8 @@ document.getElementById('leReset').addEventListener('click', () => {
   saveFontOverrides();
   applyFontOverridesToPixelModels();
   if (galleryEl.classList.contains('open')) renderGallery();
-  showToast('האות אופסה למקורית');
+  wordShownColor = null;
+  showToast('ה' + glyphKind(leLetter) + ' אופסה למקורית');
   closeLetterEditor();
 });
 
@@ -64605,7 +64644,7 @@ function refreshWordView() {
   document.getElementById('wordToBoard').disabled = !word;
   wordMsg.classList.toggle('warn', !!text && !word);
   wordMsg.textContent = !text ? 'כתבו מילה והיא תופיע כאן'
-    : !word ? 'אפשר לכתוב רק אותיות בעברית או באנגלית, בלי מספרים וסימנים'
+    : !word ? 'אפשר לכתוב אותיות בעברית או באנגלית וספרות, בלי סימנים'
     : cells.length + ' קוביות' +
       (word.width > BASE_COLS ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
       (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '');
