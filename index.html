@@ -520,6 +520,9 @@
   }
   .libItem button.del { border-color: #b03a3a; background: #fdeeee; color: #8c1d1d; }
   .libItem button.ren { border-color: #c9920e; background: #fdf6e3; padding: 6px 0; min-width: 48px; }
+  #renameNote:empty { display: none; }
+  #renameModal .modalBtns { flex-wrap: wrap; }
+  #renameOrigBtn { background: #fdf6e3; border-color: #c9920e; color: #7a5200; }
   .gBtn.gRename { background: #fdf6e3; border-color: #c9920e; color: #7a5200; }
   .libMeta b { overflow-wrap: anywhere; }
   @media (max-width: 480px) {   /* phones: name on its own row, the three buttons below it */
@@ -56740,7 +56743,8 @@ export {
   <span id="adminRemovalCount" class="adminRemovalTxt"></span>
   <button id="adminCopyRemoval">📋 העתק רשימת הסרה</button>
   <button id="adminClearRemoval">נקה רשימה</button>
-  <span class="adminNote">ההסרה בפועל תתבצע בעדכון האתר הבא</span>
+  <button id="adminCopyNames" class="adminCopyNames" hidden></button>
+  <span class="adminNote">הסרה ושינויי שמות לכל המבקרים — בעדכון האתר הבא</span>
   <button id="adminExitBtn">יציאה ממצב מנהל</button>
 </div>
 <div id="home">
@@ -56941,7 +56945,8 @@ export {
     <span id="gAdminRemovalCount" class="adminRemovalTxt"></span>
     <button id="gAdminCopyRemoval">📋 העתק רשימת הסרה</button>
     <button id="gAdminClearRemoval">נקה רשימה</button>
-    <span class="adminNote">ההסרה בפועל תתבצע בעדכון האתר הבא</span>
+    <button id="gAdminCopyNames" class="adminCopyNames" hidden></button>
+    <span class="adminNote">הסרה ושינויי שמות לכל המבקרים — בעדכון האתר הבא</span>
     <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
   </div>
   <div id="galleryHead">
@@ -56983,10 +56988,12 @@ export {
 <div id="renameModal" class="modalShade">
   <div class="modalCard">
     <div class="modalTitle">✏️ שינוי שם הדגם</div>
+    <div class="modalText" id="renameNote"></div>
     <input id="renameInput" type="text" maxlength="40" aria-label="שם חדש לדגם" autocomplete="off" enterkeyhint="done">
     <div class="modalErr" id="renameErr" role="alert"></div>
     <div class="modalBtns">
       <button id="renameOkBtn">שמור שם</button>
+      <button id="renameOrigBtn">↩ שם מקורי</button>
       <button id="renameCancelBtn">ביטול</button>
     </div>
   </div>
@@ -60594,13 +60601,19 @@ function renameModel(id, name) {
   if (galleryEl.classList.contains('open')) renderGallery();
   return '';
 }
+// One dialog for saved and ready-made models. pendingRename holds
+// apply(name), which returns '' or an error message.
 let pendingRename = null;
 function askRenameModel(id) {
   const entry = library.find(e => e.id === id);
-  if (!entry) return;
-  pendingRename = id;
+  if (entry) openRename(entry.name, name => renameModel(id, name));
+}
+function openRename(current, apply, orig, note) {
+  pendingRename = { apply: apply, orig: orig };
   const input = document.getElementById('renameInput');
-  input.value = entry.name;
+  input.value = current;
+  document.getElementById('renameNote').textContent = note || '';
+  document.getElementById('renameOrigBtn').style.display = orig && orig !== current ? '' : 'none';
   document.getElementById('renameErr').textContent = '';
   document.getElementById('renameModal').classList.add('open');
   input.focus();
@@ -60611,8 +60624,13 @@ function closeRename() {
   document.getElementById('renameModal').classList.remove('open');
 }
 document.getElementById('renameCancelBtn').addEventListener('click', closeRename);
+document.getElementById('renameOrigBtn').addEventListener('click', () => {
+  document.getElementById('renameInput').value = pendingRename.orig;
+  document.getElementById('renameOkBtn').click();
+});
 document.getElementById('renameOkBtn').addEventListener('click', () => {
-  const err = renameModel(pendingRename, document.getElementById('renameInput').value);
+  if (!pendingRename) return;
+  const err = pendingRename.apply(document.getElementById('renameInput').value);
   if (err) {
     document.getElementById('renameErr').textContent = err;
     document.getElementById('renameInput').focus();
@@ -60756,6 +60774,75 @@ function boardThumbURL(boardRows, comps) {
   }
   return cv.toDataURL('image/png');
 }
+// ----- renaming ready-made models (admin mode, this device) -----
+// Like hiding: a static site file cannot change for every visitor
+// from the browser, so a new name is kept on this device
+// (clicsNameOverridesV1: {key: name}) and the admin bar copies the
+// list for the next site update. Names are written onto the model
+// objects themselves, so gallery, search, 3D title, instructions,
+// image and share text all follow; origName keeps the site's name.
+const LS_NAMES_KEY = 'clicsNameOverridesV1';
+const TEMPLATE_CARDS = [{ id: 'robot', name: 'תבנית רובוט' },
+  { id: 'car', name: 'תבנית מכונית' }, { id: 'house', name: 'תבנית בית' }];
+// lessons and text designs share ids (dog, crane, apple…), so
+// lessons get their own prefix here
+const NAMED_MODELS = new Map([
+  ...DATA.models.map(m => ['model3d:' + m.id, m]),
+  ...LESSON_MODELS.map(m => ['lesson:' + m.id, m]),
+  ...PIXEL_MODELS.map(m => ['pixel:' + m.id, m]),
+  ...TEMPLATE_CARDS.map(m => ['template:' + m.id, m]),
+  ...TEXT_MODELS.map(m => ['design:' + m.id, m])
+]);
+const NAME_GROUPS = { model3d: 0, lesson: 1, pixel: 2, template: 3, design: 3 };
+for (const m of NAMED_MODELS.values()) m.origName = m.name;
+try {
+  const saved = JSON.parse(localStorage.getItem(LS_NAMES_KEY) || '{}') || {};
+  for (const [k, m] of NAMED_MODELS)
+    if (Object.hasOwn(saved, k) && typeof saved[k] === 'string' && saved[k].trim()) m.name = saved[k].trim();
+} catch (e) { /* junk is ignored */ }
+function nameKey(en) {
+  return en.group === GALLERY_GROUPS[1] ? 'lesson:' + en.design.id : entryKey(en);
+}
+function renamedModels() {
+  return [...NAMED_MODELS].filter(([, m]) => m.name !== m.origName);
+}
+function refreshBuiltinInfo() {
+  const m = DATA.models.find(x => x.id === currentId);
+  const b = document.querySelector('#info b');
+  if (m && b) b.textContent = m.name;
+}
+refreshBuiltinInfo();   // the boot-time showModel ran before the names loaded
+function renameBuiltin(key, name) {
+  const m = NAMED_MODELS.get(key);
+  name = (name || '').trim();
+  if (!m) return 'הדגם לא נמצא';
+  if (!name) return 'כתבו שם לדגם';
+  // the same model may be the one open in 3D
+  if (currentId === 'paint_model' && paintModelName === m.name) {
+    paintModelName = name;
+    updatePaintInfo();
+  }
+  m.name = name;
+  try {
+    localStorage.setItem(LS_NAMES_KEY,
+      JSON.stringify(Object.fromEntries(renamedModels().map(([k, x]) => [k, x.name]))));
+  } catch (e) { /* ignore */ }
+  refreshBuiltinInfo();
+  updateAdminBar();
+  if (galleryEl.classList.contains('open')) renderGallery();
+  return '';
+}
+function askRenameBuiltin(key) {
+  const m = NAMED_MODELS.get(key);
+  if (m) openRename(m.name, name => renameBuiltin(key, name), m.origName,
+    'השם המקורי: ' + m.origName + '. השינוי נשמר במכשיר הזה.');
+}
+function copyNamesList() {
+  const text = renamedModels().map(([k, m]) =>
+    m.origName + ' ← ' + m.name + ' (' + GALLERY_GROUPS[NAME_GROUPS[k.split(':')[0]]] + ', ' + k + ')').join('\n');
+  if (text) copyText(text, 'רשימת השמות הועתקה ✓');
+}
+document.querySelectorAll('.adminCopyNames').forEach(b => b.addEventListener('click', copyNamesList));
 function galleryEntries() {
   const list = [];
   for (const m of DATA.models) {
@@ -60768,8 +60855,8 @@ function galleryEntries() {
   for (const pm of PIXEL_MODELS) {
     list.push({ name: pm.name, group: GALLERY_GROUPS[2], kind: 'pixel', pixel: pm, level: pm.level });
   }
-  for (const t of [['robot', 'תבנית רובוט'], ['car', 'תבנית מכונית'], ['house', 'תבנית בית']]) {
-    list.push({ name: t[1], group: GALLERY_GROUPS[3], kind: 'template', template: t[0] });
+  for (const t of TEMPLATE_CARDS) {
+    list.push({ name: t.name, group: GALLERY_GROUPS[3], kind: 'template', template: t.id });
   }
   for (const m of TEXT_MODELS) {
     list.push({ name: m.name, group: GALLERY_GROUPS[3], kind: 'design', design: m });
@@ -60846,6 +60933,11 @@ function updateAdminBar() {
   document.getElementById('adminRestoreAll').disabled = hiddenKeys.size === 0;
   document.getElementById('gAdminRestoreAll').disabled = hiddenKeys.size === 0;
   updateRemovalBar();
+  const renamed = renamedModels().length;
+  document.querySelectorAll('.adminCopyNames').forEach(b => {
+    b.hidden = renamed === 0;
+    b.textContent = '📋 העתק רשימת שמות (' + renamed + ')';
+  });
 }
 function setAdmin(on) {
   adminOn = on;
@@ -60930,10 +61022,14 @@ function updateRemovalBar() {
     if (b) b.disabled = n === 0;
   }
 }
+function siteName(en) {
+  const m = NAMED_MODELS.get(nameKey(en));
+  return m ? m.origName : en.name;
+}
 function queueRemoval(en) {
   const k = entryKey(en);
   if (!k || removalQueue.some(q => q.key === k)) return;
-  removalQueue.push({ key: k, name: en.name, group: en.group, wasHidden: hiddenKeys.has(k) });
+  removalQueue.push({ key: k, name: siteName(en), group: en.group, wasHidden: hiddenKeys.has(k) });
   saveRemovalQueue();
   hiddenKeys.add(k);
   saveHiddenKeys();
@@ -61104,11 +61200,16 @@ function renderGallery() {
         bEdit.addEventListener('click', e => { e.stopPropagation(); if (letter) openLetterEditor(letter); });
         btns.appendChild(bEdit);
       }
-      if (en.kind === 'saved') {
+      // saved models: anyone; ready-made models: admin mode only
+      if (en.kind === 'saved' || adminOn) {
         const bRen = document.createElement('button');
         bRen.className = 'gBtn gRename';
         bRen.textContent = '✏️ שנה שם';
-        bRen.addEventListener('click', e => { e.stopPropagation(); askRenameModel(en.entryId); });
+        bRen.addEventListener('click', e => {
+          e.stopPropagation();
+          if (en.kind === 'saved') askRenameModel(en.entryId);
+          else askRenameBuiltin(nameKey(en));
+        });
         btns.appendChild(bRen);
       }
       if (adminOn) {
@@ -61790,7 +61891,7 @@ function saveFontOverrides() {
 function effectiveGlyph(ch) { return fontOverrides[ch] || FONT6.he[ch] || null; }
 function hebrewLetterOf(pm) {
   for (const ch of Object.keys(FONT6.heNames))
-    if (FONT6.heNames[ch] === pm.name) return ch;
+    if (FONT6.heNames[ch] === (pm.origName || pm.name)) return ch;
   return null;
 }
 // pack a glyph into the 18 board rows of its gallery pixel entry
