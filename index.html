@@ -56847,7 +56847,7 @@ export {
       <button data-comp="wheel"><img class="compIcon" data-comp-icon="wheel" alt=""><span>גלגל 1×1</span></button>
       <button data-comp="bigwheel"><img class="compIcon" data-comp-icon="bigwheel" alt=""><span>גלגל גדול 2×2</span></button>
       <button data-comp="sensor"><img class="compIcon" data-comp-icon="sensor" alt=""><span>חיישן 1×1</span></button>
-      <button data-comp="dist"><img class="compIcon" data-comp-icon="dist" alt=""><span>חיישן מרחק 1×1</span></button>
+      <button data-comp="dist"><img class="compIcon" data-comp-icon="dist" alt=""><span>חיישן מרחק 2×1</span></button>
       <button data-comp="colorsensor"><img class="compIcon" data-comp-icon="colorsensor" alt=""><span>חיישן צבע 1×1</span></button>
       <button data-comp="tilt"><img class="compIcon" data-comp-icon="tilt" alt=""><span>חיישן הטיה 1×1</span></button>
       <button data-comp="mic"><img class="compIcon" data-comp-icon="mic" alt=""><span>חיישן קול 1×1</span></button>
@@ -57651,7 +57651,7 @@ const COMP_DEFS = {
   // session 18: the Alpha sensor family from Baruch's photos — each
   // its own 1x1 front-mounted part (white body, cyan top plate);
   // the generic חיישן above stays as-is
-  dist:        { name: 'חיישן מרחק', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '◉' },
+  dist:        { name: 'חיישן מרחק', w: 2, h: 1, bg: '#eceff1', fg: '#37474f', mark: '◉' },
   colorsensor: { name: 'חיישן צבע', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '◐' },
   tilt:        { name: 'חיישן הטיה', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '✕' },
   mic:         { name: 'חיישן קול', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '♫' },
@@ -57667,6 +57667,12 @@ let motorOrientDefault = 'v';
 function compDims(cp) {
   if (cp.type === 'motor')
     return cp.orient === 'h' ? { w: 1, h: 2 } : { w: 2, h: 1 };
+  // The distance sensor is two cells wide ('v'; 'h' = turned by a
+  // board rotation, 1 wide × 2 tall). A sensor saved before this
+  // carries no orient and keeps its old single cell, so old models
+  // never collide with a neighbour or fall off the board edge.
+  if (cp.type === 'dist')
+    return cp.orient === 'h' ? { w: 1, h: 2 } : { w: cp.orient ? 2 : 1, h: 1 };
   const d = COMP_DEFS[cp.type];
   return { w: d.w, h: d.h };
 }
@@ -57983,6 +57989,7 @@ function placeComp(type, r, c) {
   const ac = Math.max(0, Math.min(c, COLS - dims.w));
   const placed = { type: type, r: ar, c: ac };
   if (type === 'motor') placed.orient = motorOrientDefault;
+  if (type === 'dist') placed.orient = 'v';
   // session 30: re-placing a controller on its own cell keeps its
   // LED drawing (the lamp-recolour principle — a stray tap must
   // not wipe the screen)
@@ -59468,9 +59475,18 @@ function buildCompMesh(type, lampColor, orient, led) {
     // cyan top plate, front-mounted like the other parts
     // (y .36–.94, z 0–.92), each with its own symbol worked in
     // geometry (the mic's glyph is a canvas texture — see below)
-    box(P * 0.92, P * 0.5, P * 0.92, 0, P * 0.61, P * 0.46, [0.95, 0.96, 0.97]);
-    box(P * 0.92, P * 0.09, P * 0.92, 0, P * 0.9, P * 0.46, [0.08, 0.65, 0.82]);
-    if (type === 'dist') {
+    // the distance sensor is two cells wide (no orient = an old
+    // save's single-cell sensor, drawn as it always was)
+    const bodyW = type === 'dist' && orient ? 2 * P * 0.96 : P * 0.92;
+    box(bodyW, P * 0.5, P * 0.92, 0, P * 0.61, P * 0.46, [0.95, 0.96, 0.97]);
+    box(bodyW, P * 0.09, P * 0.92, 0, P * 0.9, P * 0.46, [0.08, 0.65, 0.82]);
+    if (type === 'dist' && orient) {
+      // one big eye centred in each of the two cells
+      for (const x of [-P * 0.5, P * 0.5]) {
+        cylY(P * 0.32, P * 0.1, x, P * 0.93, P * 0.46, [0.12, 0.13, 0.16]);
+        cylY(P * 0.14, P * 0.12, x, P * 0.94, P * 0.46, [0.65, 0.9, 1.0]);
+      }
+    } else if (type === 'dist') {
       // two dark ultrasonic eyes with light centres
       cylY(P * 0.14, P * 0.1, -P * 0.22, P * 0.93, P * 0.46, [0.12, 0.13, 0.16]);
       cylY(P * 0.14, P * 0.1, P * 0.22, P * 0.93, P * 0.46, [0.12, 0.13, 0.16]);
@@ -59552,6 +59568,12 @@ function buildCompMesh(type, lampColor, orient, led) {
     // the body depth (was z 0..0.88) recentres on x.
     mesh.geometry.rotateY(Math.PI / 2);
     mesh.geometry.translate(-P * 0.44, 0, 0);
+    mesh.geometry.computeBoundingBox();
+  }
+  if (type === 'dist' && orient === 'h') {
+    // turned: one column wide, standing over its two rows
+    mesh.geometry.rotateY(Math.PI / 2);
+    mesh.geometry.translate(-P * 0.46, 0, P * 0.96);
     mesh.geometry.computeBoundingBox();
   }
   mesh.castShadow = true;
@@ -59843,6 +59865,7 @@ function currentPaintSet() {
       const o = { type: m.userData.comp, x: p.x, y: p.y, z: p.z };
       if (m.userData.comp === 'lamp') o.color = m.userData.lampColor || 'yellow';
       if (m.userData.comp === 'motor') o.orient = m.userData.orient || 'v';
+      if (m.userData.comp === 'dist' && m.userData.orient) o.orient = m.userData.orient;
       if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
       return o;
     }),
@@ -60017,6 +60040,7 @@ function buildPaintModelFromSet(set) {
     mesh.userData = { comp: cp.type, pos: { x: cp.x, y: cp.y, z: cp.z }, cell: compCellOf(cp) };
     if (cp.type === 'controller' && cp.led) mesh.userData.led = cp.led;
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
+    if (cp.type === 'dist' && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
     const motor = (cp.type === 'wheel' || cp.type === 'bigwheel') ? pairedMotorFor(set, cp) : null;
     if (motor) {
@@ -60150,6 +60174,7 @@ function serializePaintModel() {
     const o = { type: m.userData.comp, x: p.x, y: p.y, z: p.z };
     if (m.userData.comp === 'lamp') o.color = m.userData.lampColor || 'yellow';
     if (m.userData.comp === 'motor') o.orient = m.userData.orient || 'v';
+    if (m.userData.comp === 'dist' && m.userData.orient) o.orient = m.userData.orient;
     if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
     return o;
   });
@@ -60175,6 +60200,7 @@ function setFromLayers(ls) {
       const o = { type: cp.type, x: (cp.c + (def.w - 1) / 2) * PITCH, y: k * PITCH, z: cp.r * PITCH };
       if (cp.type === 'lamp') o.color = lampColorId(cp);
       if (cp.type === 'motor') o.orient = cp.orient === 'h' ? 'h' : 'v';
+      if (cp.type === 'dist' && cp.orient) o.orient = cp.orient;
       if (cp.type === 'controller' && cp.led) o.led = JSON.parse(JSON.stringify(cp.led));
       comps.push(o);
     }
@@ -60319,6 +60345,7 @@ function applySnapshot3d(snap) {
     mesh.userData = { comp: cp.type };
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
+    if (cp.type === 'dist' && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'controller' && cp.led) mesh.userData.led = cp.led;
     paintTilt.add(mesh);
     paintCompMeshes.push(mesh);
@@ -61202,6 +61229,7 @@ function mirrorPainting(axis) {
         c: axis === 'v' ? COLS - cp.c - d.w : cp.c };
       if (cp.type === 'lamp') m.color = cp.color;
       if (cp.type === 'motor') m.orient = cp.orient;
+      if (cp.type === 'dist' && cp.orient) m.orient = cp.orient;
       if (L.comps.some(o => rectsOverlap(compRectOf(m), compRectOf(o)))) { skipped++; continue; }
       L.comps.push(m);
     }
@@ -61259,6 +61287,7 @@ function rotatePainting(dir) {
       const out = { type: cp.type, r: minR, c: minC };
       if (cp.type === 'lamp') out.color = cp.color;
       if (cp.type === 'motor') out.orient = cp.orient === 'h' ? 'v' : 'h';
+      if (cp.type === 'dist' && cp.orient) out.orient = cp.orient === 'h' ? 'v' : 'h';
       return out;
     });
   }
