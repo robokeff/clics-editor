@@ -4,6 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
+<style id="word-screen">
+  /* ===== WORD SCREEN (Baruch, 29.12) =====
+     "ביקשתי לכתוב מילים בעברית או אנגלית ולראות אותם תלת מימד או
+     דו מימד" — one screen: type, pick a colour, see it flat, and
+     switch to 3D (and back) with one button. */
+  #wordView { display: none; position: fixed; inset: 0; z-index: 54; background: #f3f7fb;
+    flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; padding: 0 14px 18px; }
+  #wordView.open { display: flex; }
+  #wordView > * { flex: 0 0 auto; width: min(100%, 900px); }
+  #wordHead { position: sticky; top: 0; z-index: 1; background: #f3f7fb; display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  #wordHead h2 { flex: 1; font-size: 22px; font-weight: 800; color: #16293d; }
+  #wordView button { font-family: inherit; font-weight: 700; cursor: pointer; border-radius: 12px; }
+  #wordClose { min-height: 44px; padding: 6px 18px; font-size: 16px; border: 1.5px solid #b7c7d6; background: #fff; color: #16293d; }
+  #wordInput { font-family: inherit; font-size: 24px; font-weight: 700; text-align: center; min-height: 56px;
+    padding: 8px 12px; border: 2px solid #1565c0; border-radius: 14px; background: #fff; color: #16293d; }
+  #wordPalette { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 7px; }
+  #wordView #wordPalette .swatch { width: 100%; min-height: 44px; padding: 0; font-size: 13px; }
+  #wordCanvas { display: block; height: auto; background: #fff; border: 1.5px solid #d3dee8; border-radius: 14px; }
+  #wordMsg { min-height: 24px; font-size: 16px; line-height: 1.45; text-align: center; color: #52667a; }
+  #wordMsg.warn { color: #a02626; font-weight: 700; }
+  #wordModes { display: flex; gap: 8px; }
+  #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
+  #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
+  #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
+  #wordView button:disabled { opacity: 0.45; cursor: default; }
+  #sidePanel header #wordBtn3d { font-family: inherit; font-weight: 700; cursor: pointer;
+    margin: 0; padding: 6px 4px; border-radius: 12px; border: 1.5px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
+  body.homeOpen #wordBtn3d { display: none; }
+  #wordBack { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2;
+    min-height: 46px; padding: 6px 18px; font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap;
+    cursor: pointer; border: 2px solid #1565c0; border-radius: 12px; background: #fff; color: #0d47a1; }
+  #wordBack.show { display: block; }
+</style>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   html, body { height: 100%; overflow: hidden; }
@@ -333,6 +366,40 @@
     text-align: center; color: #6b7d8f; font-size: 15px;
     border: 2px dashed #c4cfd8; border-radius: 12px; padding: 8px; }
   #saveSlot #saveForm { width: 100%; margin-top: 0; height: 100%; }
+  /* rotate the model by degrees (ברוך, 29.12): the bar lies over the
+     canvas — on a phone along its bottom, on a wide screen in a corner */
+  #rotateModelBtn { font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px;
+    padding: 7px 14px; min-height: 40px; border-radius: 12px; border: 2px solid #0b5cad; background: #eaf3fc; color: #0b3f74; }
+  #sidePanel header #rotateModelBtn.active { background: #0b5cad; border-color: #0b5cad; color: #ffffff; }
+  #rotBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px;
+    background: rgba(255, 255, 255, .95); border: 1px solid #d3dee8; border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(16, 42, 67, .18); flex-direction: column; gap: 6px;
+    max-height: calc(100% - 12px); overflow-y: auto; }
+  body.rotOpen #rotBar { display: flex; }
+  body.rotOpen #hint { display: none; }
+  #rotBar button { font-family: inherit; font-size: 15px; font-weight: 700; min-height: 40px; cursor: pointer;
+    border-radius: 11px; border: 1.5px solid #c9d8e6; background: #ffffff; color: #16293d; touch-action: manipulation; }
+  #rotBar button:active { background: #eaf3fc; }
+  #rotHead { display: flex; align-items: center; gap: 6px; }
+  #rotHead b { font-size: 16px; }
+  #rotReadout { flex: 1; font-size: 18px; font-weight: 800; color: #0b5cad; direction: ltr; text-align: center; }
+  #rotBar #rotDone { background: #0b5cad; border-color: #0b5cad; color: #ffffff; padding: 0 16px; }
+  #rotBar #rotReset { padding: 0 12px; }
+  .rotRow { display: flex; align-items: center; gap: 6px; }
+  .rotRow label { flex: 1; min-width: 0; white-space: nowrap; font-size: 14.5px; font-weight: 700; color: #16293d; }
+  .rotRow label::before { content: ''; display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+    border: 4px solid var(--ring); margin-inline-end: 5px; vertical-align: -2px; }
+  .rotSet { display: flex; align-items: center; gap: 4px; direction: ltr; }
+  #rotBar .rotSet button { width: 44px; font-size: 22px; line-height: 1; }
+  .rotSet input { width: 62px; min-height: 40px; font-family: inherit; font-size: 17px; font-weight: 700; text-align: center;
+    border: 1.5px solid #c9d8e6; border-radius: 11px; background: #ffffff; color: #16293d; appearance: textfield; -moz-appearance: textfield; }
+  .rotSet input::-webkit-inner-spin-button, .rotSet input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  #rotSteps { display: flex; align-items: center; gap: 4px; }
+  #rotSteps span { font-size: 14px; color: #52667a; margin-inline-end: 2px; }
+  #rotBar #rotSteps button { flex: 1; padding: 0; }
+  #rotBar #rotSteps button.sel { background: #0b5cad; border-color: #0b5cad; color: #ffffff; }
+  @media (max-width: 420px) { #rotBar .rotSet button { width: 42px; } .rotSet input { width: 54px; } .rotSet { gap: 3px; } .rotRow label { font-size: 13px; } }
+  @media (min-width: 600px) { #rotBar { inset: auto auto 14px 14px; width: 320px; } }
   /* session 29: create-video box */
   #videoBtn { font-family: inherit; font-size: 19px; font-weight: 700; cursor: pointer;
     min-height: 50px; border-radius: 12px; border: 2px solid #6a3fb5;
@@ -507,8 +574,20 @@
   #layerBar button:disabled:active { transform: none; }
   #layerBar #layerGhost.on { background: #274b63; color: #ffffff; }
   #layerLabel { font-size: 15px; font-weight: 800; color: #274b63; white-space: nowrap; }
-  /* ghost cells: the previous layer showing faintly through this one */
-  #grid .cell.ghost { opacity: 0.35; border-style: dashed; }
+  /* ghost cells: the other shown layers, faintly, through this one */
+  #grid .cell.ghost { opacity: 0.35; border-style: dashed; border-color: #5b7a94; }
+  /* one row per layer: tap the name to work on it, tap the mark to
+     show or hide it on the board */
+  #paintMain #layerBar { flex-wrap: wrap; }
+  #layerList { flex: 1 0 100%; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 4px; }
+  .layerRow { display: flex; gap: 4px; }
+  #paintMain #layerBar .layerRow button { min-height: 44px; font-size: 14.5px; padding: 4px 10px; }
+  #paintMain #layerBar .layerPick { flex: 1 1 0; min-width: 0; text-align: start; white-space: normal; }
+  #paintMain #layerBar .layerEye { flex: 0 0 112px; padding-inline: 2px; }
+  .layerCount { display: inline-block; font-weight: 400; margin-inline-start: 8px; }
+  #paintMain #layerBar .layerRow.active .layerPick { background: #1565c0; border-color: #1565c0; color: #ffffff; }
+  #paintMain #layerBar .layerRow.active .layerEye { opacity: 1; background: none; border-color: transparent; color: #0d47a1; }
+  #paintMain #layerBar .layerRow.off button { background: #e9eef3; color: #52667a; border-style: dashed; }
   /* ---- create from text (יצירה מטקסט) ---- */
   #textGen {
     display: flex; flex-direction: column; gap: 8px; margin-top: 2px;
@@ -1078,6 +1157,26 @@
   #sidePanel #bar button { min-height: 44px; padding: 6px 4px; }
   #sidePanel #bar #paintBtn, #sidePanel #bar #galleryBtn { grid-column: auto; }
   #sidePanel #adminBtn { display: block; margin: 0 auto 12px; border: 0; background: none; color: var(--ui-soft); font-size: 14px; }
+  /* marking single faces of a cube: the action bar lies over the canvas */
+  #faceBar { display: none; position: absolute; z-index: 4; inset: auto 6px 6px; margin-inline: auto; max-width: 440px;
+    padding: 8px; flex-direction: column; gap: 6px; background: rgba(255, 255, 255, .95);
+    border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
+  body.faceMode #faceBar { display: flex; }
+  body.faceMode #hint { display: none; }
+  #faceMsg { text-align: center; font-size: 15px; font-weight: 700; color: var(--ui-ink); }
+  #faceBtns { display: flex; gap: 6px; }
+  #faceBtns button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 6px; font-family: inherit; font-size: 15.5px;
+    font-weight: 700; cursor: pointer; border-radius: 12px; border: 1.5px solid var(--ui-line); background: #ffffff;
+    color: var(--ui-ink); touch-action: manipulation; }
+  #faceBtns #faceRemoveBtn { background: #a02626; border-color: #a02626; color: #ffffff; }
+  #faceBtns #faceRestoreBtn { background: #1b7a3d; border-color: #1b7a3d; color: #ffffff; }
+  #faceBtns button:disabled { opacity: .4; cursor: default; }
+  #faceBtns button[hidden] { display: none; }
+  #sidePanel #editModes { flex-wrap: wrap; }
+  #sidePanel #editModes #faceModeBtn { flex: 1 0 100%; }
+  .instrOpen { margin: 8px auto 0; max-width: 420px; padding: 0; list-style: none; font-size: 15px; color: #33475c; }
+  .instrOpen b { display: inline-block; min-width: 20px; margin-inline-end: 6px; padding: 0 4px; border-radius: 10px;
+    background: #102a43; color: #ffffff; font-size: 13px; text-align: center; }
   #hint { width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 4px 14px;
     border-radius: 999px; background: rgba(255, 255, 255, .85); color: var(--ui-soft); font-size: 14px; }
 
@@ -1105,6 +1204,14 @@
   .gcard .gBtn.gHide { background: #fdf0e4; color: #7a4a0e; }
   .gcard .gBtn.gRemove, .gcard .gBtn.gDel { background: #fdeaea; color: #8c2323; }
   .gcard .gBtn.gUnhide, .gcard .gBtn.gUnqueue { background: #e8f6ec; color: #1e5c2e; }
+
+  /* the admin entry: a clear button in the 3D panel's button grid and
+     in the gallery head; both give way to the admin strip */
+  #sidePanel #bar #adminBtn, #galleryAdminBtn { font-weight: 700; color: #7a2e0e; background: #fff4ec;
+    border: 1.5px solid #d9a184; border-radius: 12px; cursor: pointer; }
+  #sidePanel #bar #adminBtn { grid-column: 1 / -1; margin: 0; font-size: 16px; }
+  #galleryAdminBtn { font-family: inherit; font-size: 15px; min-height: 44px; padding: 4px 12px; white-space: nowrap; }
+  body.adminOn #sidePanel #bar #adminBtn, body.adminOn #galleryAdminBtn { display: none; }
 
   /* ---------- landing ---------- */
   .homeHero { display: grid; justify-items: center; align-content: center; gap: 0 48px; }
@@ -1168,7 +1275,8 @@
     #instrHead { flex-wrap: wrap; gap: 8px; }
     #instrHead #instrName { font-size: 17px; }
   }
-  @media (max-width: 345px) { .gcard .gBtn { font-size: 10.5px; } .gcard .gBtn.gView { font-size: 13px; } }
+  @media (max-width: 345px) { #paintMain #paintTopRow { gap: 4px; } #paintMain #paintTopRow button { flex: 1 1 auto; font-size: 12px; padding: 4px 2px; min-width: 0; }
+    .gcard .gBtn { font-size: 10.5px; } .gcard .gBtn.gView { font-size: 13px; } }
   /* upright tablet */
   @media (min-width: 600px) and (max-width: 1023px) and (orientation: portrait) {
     .homeCards { grid-template-columns: 1fr 1fr; }
@@ -57096,6 +57204,7 @@ export {
     <div class="homeCtas">
       <button id="homeStartBtn" class="homeCta primary">🎨 התחל לצייר</button>
       <button id="homeGalleryBtn" class="homeCta">🖼️ לגלריית הדגמים</button>
+      <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
     </div>
     </div>
     <img id="homeArt" alt="">
@@ -57121,6 +57230,19 @@ export {
     <p class="homeFoot">רובוכיף — טכנולוגיה חינוכית לילדים</p>
   </section>
 </div>
+<div id="wordView" role="dialog" aria-modal="true" aria-labelledby="wordTitle">
+  <div id="wordHead"><h2 id="wordTitle">✍️ כתיבת מילה</h2><button id="wordClose">סגור</button></div>
+  <input id="wordInput" type="text" dir="auto" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"
+    placeholder="עברית או English" aria-label="המילה, בעברית או באנגלית">
+  <div id="wordPalette" role="group" aria-label="צבע האותיות"></div>
+  <div id="wordModes" role="group" aria-label="תצוגה">
+    <button id="word2dBtn" aria-pressed="true">▦ דו־ממד</button>
+    <button id="word3dBtn" aria-pressed="false">🧊 תלת־ממד</button>
+  </div>
+  <canvas id="wordCanvas" role="img"></canvas>
+  <div id="wordMsg" aria-live="polite"></div>
+  <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
+</div>
 <div id="exportView">
   <div class="exportHead"><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
   <img id="exportImg" alt="תמונת הדגם">
@@ -57134,11 +57256,14 @@ export {
       <div id="info">טוען…</div>
       <button id="homeBtn">🏠 דף הבית</button>
       <button id="exportBtn">📷 הורד תמונה</button>
+      <button id="wordBtn3d">✍️ כתיבת מילה</button>
+      <button id="rotateModelBtn">🔄 סובב דגם</button>
     </header>
     <div id="editbar">
       <div id="editModes">
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
+        <button id="faceModeBtn">הסר פאה מקובייה</button>
       </div>
       <div id="editHistory">
         <button id="undoBtn3d" disabled>↩ חזור</button>
@@ -57175,11 +57300,32 @@ export {
       <button id="paintBtn">לוח צביעה</button>
       <button id="galleryBtn">גלריית דגמים</button>
       <button id="reset">↺ איפוס תצוגה</button>
+      <button id="adminBtn">🔑 כניסת מנהל</button>
     </div>
-    <button id="adminBtn">🔑 מנהל</button>
     </div>
   </aside>
-  <div id="scene"><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div></div>
+  <div id="scene"><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
+  <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
+    <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
+    <div class="rotRow" style="--ring: #e53935">
+      <label for="rotIn0">קדימה / אחורה</label>
+      <div class="rotSet"><button data-rot="0" data-sign="-1" aria-label="קדימה ואחורה: פחות">−</button><input id="rotIn0" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="0" data-sign="1" aria-label="קדימה ואחורה: עוד">+</button></div>
+    </div>
+    <div class="rotRow" style="--ring: #2e9e44">
+      <label for="rotIn1">סביב עצמו</label>
+      <div class="rotSet"><button data-rot="1" data-sign="-1" aria-label="סביב עצמו: פחות">−</button><input id="rotIn1" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="1" data-sign="1" aria-label="סביב עצמו: עוד">+</button></div>
+    </div>
+    <div class="rotRow" style="--ring: #1e78e5">
+      <label for="rotIn2">מצד לצד</label>
+      <div class="rotSet"><button data-rot="2" data-sign="-1" aria-label="מצד לצד: פחות">−</button><input id="rotIn2" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="2" data-sign="1" aria-label="מצד לצד: עוד">+</button></div>
+    </div>
+    <div id="rotSteps"><span>קפיצות:</span><button data-step="1" aria-pressed="false">1°</button><button data-step="5" aria-pressed="false">5°</button><button data-step="15" class="sel" aria-pressed="true">15°</button><button data-step="45" aria-pressed="false">45°</button><button data-step="90" aria-pressed="false">90°</button></div>
+  </div>
+  <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
+    <div id="faceMsg" aria-live="polite"></div>
+    <div id="faceBtns"><button id="faceRemoveBtn">הסר</button><button id="faceRestoreBtn" hidden>החזר</button><button id="faceDoneBtn">סיום</button></div>
+  </div>
+  </div>
 </div>
 <div id="paint">
   <div id="paintMain">
@@ -57187,6 +57333,7 @@ export {
       <button id="exitPaintBtn">תצוגת תלת־ממד</button>
       <button id="galleryBtnPaint">גלריית דגמים</button>
       <button id="moreBtn">עוד כלים</button>
+      <button id="wordBtnPaint">✍️ מילה</button>
     </div>
     <div id="paintSide">
     <div id="boardModes">
@@ -57239,7 +57386,8 @@ export {
       <button id="layerNext" aria-label="שכבה הבאה" title="שכבה הבאה">›</button>
       <button id="layerAdd">＋ שכבה</button>
       <button id="layerDel">מחק</button>
-      <button id="layerGhost" class="on" aria-label="הצג או הסתר רוח־רפאים של השכבה הקודמת" title="רוח־רפאים של השכבה הקודמת">👁</button>
+      <button id="layerGhost" class="on" aria-label="הצג או הסתר את כל שאר השכבות" title="הצג או הסתר את כל שאר השכבות">👁</button>
+      <div id="layerList"></div>
     </div>
     <div id="paintActions">
       <button id="generateBtn">צור דגם תלת־ממדי</button>
@@ -57310,6 +57458,7 @@ export {
   <div id="galleryHead">
     <button id="galleryBack">חזרה</button>
     <div id="galleryTitle">גלריית דגמים</div>
+    <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
   </div>
   <input id="gallerySearch" type="search" placeholder="חיפוש דגם…">
   <div id="galleryLevels">
@@ -57823,6 +57972,17 @@ const tileMaterial = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.5, metalness: 0.0
 });
 
+// The model's own rotation (see "rotate the model by degrees") sits on
+// a group between the root and the tilt, turning about the centre of
+// the model. Call once the root's bounding sphere is known.
+function addSpinGroup(root, tilt) {
+  const spin = new THREE.Group();
+  root.add(spin);
+  spin.add(tilt);
+  root.userData.spin = spin;
+  root.userData.spinCenter = root.userData.sphere.center.clone();
+  root.userData.rot = [0, 0, 0];
+}
 function buildModelRoot(model) {
   const geos = [];
   const basis = new THREE.Matrix4();
@@ -57854,6 +58014,7 @@ function buildModelRoot(model) {
   root.updateMatrixWorld(true);
   const box2 = new THREE.Box3().setFromObject(tilt);
   root.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
+  addSpinGroup(root, tilt);
   return root;
 }
 
@@ -57925,7 +58086,7 @@ function frameModel() {
   // a parked model is framed where it stands; a driving one is
   // framed on its whole lane, which is centred on the origin
   const center = s.center.clone();
-  if (!driveLane) center.add(roots[currentId].position);
+  if (!driveLane || rotMode) center.add(roots[currentId].position);
   // fit the bounding sphere against the SMALLER field of view: in a
   // portrait canvas the horizontal fov is the tight one, and a wide
   // flat model (a session-20 word, 22 cubes wide) overflowed the
@@ -57933,9 +58094,9 @@ function frameModel() {
   // (aspect >= 1) are unchanged — there the vertical fov is smaller.
   const vFov = THREE.MathUtils.degToRad(camera.fov / 2);
   const hFov = Math.atan(Math.tan(vFov) * camera.aspect);
-  const dist = s.radius / Math.sin(Math.min(vFov, hFov)) * 1.02;
+  const dist = rotMode ? rotFitDist(s) : s.radius / Math.sin(Math.min(vFov, hFov)) * 1.02;
   const dir = new THREE.Vector3(0.95, 0.52, -1.5).normalize();
-  camera.position.copy(center).addScaledVector(dir, driveLane ? laneViewDist(s) : dist);
+  camera.position.copy(center).addScaledVector(dir, driveLane && !rotMode ? laneViewDist(s) : dist);
   controls.target.copy(center);
   controls.minDistance = s.radius * 0.7;
   controls.maxDistance = dist * 3.2;
@@ -57943,12 +58104,17 @@ function frameModel() {
   const d = s.radius * 1.5;
   Object.assign(key.shadow.camera, { left: -d, right: d, top: d, bottom: -d, far: dist * 4 });
   key.shadow.camera.updateProjectionMatrix();
+  if (wordIn3d()) {          // a word is read from the front, not from its corner
+    camera.position.copy(controls.target)
+      .addScaledVector(new THREE.Vector3(0.38, 0.3, -1.5).normalize(), dist * 1.08);
+  }
   controls.update();
 }
 
 // landing state — declared here, before the boot-time showModel()
 // call below, so hideHome() is safe to call from anywhere at runtime
 let homeOpen = false;
+let rotMode = false;    // the rotate-the-model mode; read by frameModel()
 // Session 19: 3D-view side panel. On DESKTOP the panel is a permanent
 // sidebar. On PHONE it collapses to a 54px rail; entering a model
 // (built-in or paint-generated) opens it — parity with the old bars,
@@ -58014,6 +58180,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
   tickSeqs(performance.now());
+  tickRotate();
   renderer.render(scene, camera);
   if (videoRec) drawVideoFrame(videoRec.film);   // same task as the render: the WebGL buffer is still readable
 });
@@ -58329,8 +58496,24 @@ let ropePick = null;   // session 27: the winch motor chosen by the rope tool, a
 // every mutation path ends in saveBoard(), which syncs first.
 let board = layers[activeLayer].b;
 let components = layers[activeLayer].comps;
-let ghostOn = true;                // show the previous layer faintly
+// layerHidden[k]: layer k is hidden on the board. View state only: it
+// is not saved, is no undo step, and never changes the 3D model. The
+// layer being worked on is always shown.
+let layerHidden = [];
+function layerShown(k) { return !layerHidden[k]; }
+function ghostOn() {               // is any OTHER layer shown?
+  return layers.some((L, k) => k !== activeLayer && layerShown(k));
+}
+// the layer whose cube or component shows faintly at an empty cell of
+// the active layer: the nearest previous one, then the nearest later one
+function ghostLayerAt(r, c) {
+  const has = k => layerShown(k) && (layers[k].b[r][c] || compAtIn(layers[k].comps, r, c));
+  for (let k = activeLayer - 1; k >= 0; k--) if (has(k)) return layers[k];
+  for (let k = activeLayer + 1; k < layers.length; k++) if (has(k)) return layers[k];
+  return null;
+}
 function bindActive() {
+  layerHidden[activeLayer] = false;
   board = layers[activeLayer].b;
   components = layers[activeLayer].comps;
 }
@@ -58342,6 +58525,7 @@ function resetToSingleLayer() {
   layers = [emptyLayer()];
   activeLayer = 0;
   ropes = [];
+  layerHidden = [];
   bindActive();
 }
 let selectedColor = 'blue';
@@ -58421,27 +58605,16 @@ function paintCellEl(r, c) {
   } else if (board[r][c]) {
     el.style.background = rgbCss(board[r][c]);
     el.style.color = '';
-  } else if (ghostOn && activeLayer > 0) {
-    // ghost: the previous layer (the one in FRONT of this layer) shows
-    // faintly through the empty cells, so cubes can be aligned behind
-    // cubes — CSS only (faded + dashed), never painted over by accident
-    const prev = layers[activeLayer - 1];
-    const pcp = compAtIn(prev.comps, r, c);
-    if (pcp) {
-      el.style.background = compBgOf(pcp);
-      el.style.color = '';
-      el.classList.add('ghost');
-    } else if (prev.b[r][c]) {
-      el.style.background = rgbCss(prev.b[r][c]);
-      el.style.color = '';
-      el.classList.add('ghost');
-    } else {
-      el.style.background = '#ffffff';
-      el.style.color = '';
-    }
   } else {
-    el.style.background = '#ffffff';
-    el.style.color = '';
+    // ghost: the other shown layers show faintly through the empty
+    // cells, so cubes can be aligned layer over layer — CSS only
+    // (faded + dashed), never painted over by accident
+    const g = ghostLayerAt(r, c);
+    const gcp = g && compAtIn(g.comps, r, c);
+    el.style.background = gcp ? compBgOf(gcp) : g ? rgbCss(g.b[r][c]) : '#ffffff';
+    el.style.color = gcp ? COMP_DEFS[gcp.type].fg : '';
+    if (gcp && gcp.r === r && gcp.c === c) el.textContent = COMP_DEFS[gcp.type].mark;
+    if (g) el.classList.add('ghost');
   }
   // session 27: a rope shows as a small 🪢 badge on its winch motor
   // cell and on its load's anchor cell (active layer only — the
@@ -58512,6 +58685,7 @@ function drawRopeLines() {
   for (const x of ropes) {
     const a = ropeMotorPoint(x.motor);
     if (!a) continue;
+    if (!layerShown(x.motor.layer) && !layerShown(x.anchor.layer)) continue;
     const here = x.motor.layer === activeLayer && x.anchor.layer === activeLayer;
     out += ropeSvgLine(a, ropeCellPoint(x.anchor), here ? '' : 'otherLayer');
   }
@@ -58532,6 +58706,7 @@ function updateBoardCount() {
   pc.classList.remove('warn');
   pc.textContent =
     countBoard() + ' קוביות מצוירות · ' + totalComps() + ' רכיבים על הלוח';
+  updateLayerCounts();
 }
 // the shared "counters changed" refresh (board counter + the 3D
 // panel's info line) — sessions 15/24/25 call it after discrete
@@ -58942,7 +59117,7 @@ function paintAt(x, y, isDown) {
     if (isDown) {
       const cp = compAt(r, c);
       const pc = document.getElementById('paintCount');
-      if (cp && cp.type === 'controller') openLedEditor(cp);
+      if (cp && cp.type === 'controller') { dropTapClick(); openLedEditor(cp); }
       else { pc.textContent = 'בחר בקר כדי לצייר על המסך שלו'; pc.classList.add('warn'); }
     }
     return;
@@ -58951,7 +59126,7 @@ function paintAt(x, y, isDown) {
     if (isDown) {
       const cp = compAt(r, c);
       const pc = document.getElementById('paintCount');
-      if (cp && cp.type === 'lamp') openLampEditor(cp);
+      if (cp && cp.type === 'lamp') { dropTapClick(); openLampEditor(cp); }
       else { pc.textContent = 'בחר מנורה כדי לקבוע לה רצף צבעים'; pc.classList.add('warn'); }
     }
     return;
@@ -58961,7 +59136,7 @@ function paintAt(x, y, isDown) {
       // a lamp with a sequence opens its editor: a stray tap must not
       // replace the whole sequence with one colour
       const lamp = compType === 'lamp' ? compAt(r, c) : null;
-      if (lamp && lamp.lampSeq) openLampEditor(lamp);
+      if (lamp && lamp.lampSeq) { dropTapClick(); openLampEditor(lamp); }
       else placeComp(compType, r, c);
     }
     return;
@@ -59044,6 +59219,7 @@ function pushUndoIfChanged(preSnap) {
 function applySnapshot(snap) {
   const norm = layersFromSaved(JSON.parse(snap));
   if (!norm) return;
+  if (norm.layers.length !== layers.length) layerHidden = [];   // the rows no longer match
   layers = norm.layers;
   activeLayer = norm.activeLayer;
   ropes = norm.ropes || [];
@@ -59088,7 +59264,56 @@ function updateLayerBar() {
   document.getElementById('layerNext').disabled = activeLayer >= layers.length - 1;
   document.getElementById('layerAdd').disabled = layers.length >= MAX_LAYERS;
   document.getElementById('layerDel').disabled = layers.length <= 1;
-  document.getElementById('layerGhost').classList.toggle('on', ghostOn);
+  document.getElementById('layerGhost').classList.toggle('on', ghostOn());
+  document.getElementById('layerGhost').disabled = layers.length <= 1;
+  renderLayerList();
+}
+// The layer list: one row per layer. The rows are kept and only
+// updated, so a tap never loses its button (or the keyboard focus).
+const layerListEl = document.getElementById('layerList');
+function renderLayerList() {
+  while (layerListEl.children.length > layers.length) layerListEl.lastChild.remove();
+  while (layerListEl.children.length < layers.length) {
+    const k = layerListEl.children.length;
+    const row = document.createElement('div');
+    row.className = 'layerRow';
+    const pick = document.createElement('button');
+    pick.className = 'layerPick';
+    pick.textContent = 'שכבה ' + (k + 1);
+    const n = document.createElement('span');
+    n.className = 'layerCount';
+    pick.appendChild(n);
+    pick.addEventListener('click', () => setActiveLayer(k));
+    const eye = document.createElement('button');
+    eye.className = 'layerEye';
+    eye.addEventListener('click', () => toggleLayerShown(k));
+    row.append(pick, eye);
+    layerListEl.appendChild(row);
+  }
+  [...layerListEl.children].forEach((row, k) => {
+    const on = k === activeLayer, shown = layerShown(k), eye = row.lastChild;
+    row.classList.toggle('active', on);
+    row.classList.toggle('off', !shown);
+    row.firstChild.setAttribute('aria-pressed', on);
+    eye.disabled = on;
+    eye.textContent = on ? '✏️ עובדים כאן' : shown ? '👁 מוצגת' : '✕ מוסתרת';
+    eye.setAttribute('aria-label', 'שכבה ' + (k + 1) + ': ' +
+      (on ? 'עובדים עליה עכשיו, תמיד מוצגת' : shown ? 'מוצגת, הקש להסתרה' : 'מוסתרת, הקש להצגה'));
+  });
+  updateLayerCounts();
+}
+function updateLayerCounts() {
+  document.querySelectorAll('#layerList .layerCount').forEach((el, k) => {
+    if (!layers[k]) return;
+    const n = countLayerCells(layers[k]), m = layers[k].comps.length;
+    el.textContent = (n === 1 ? 'קובייה אחת' : n + ' קוביות') +
+      (m ? ' · ' + (m === 1 ? 'רכיב אחד' : m + ' רכיבים') : '');
+  });
+}
+function toggleLayerShown(k) {
+  if (k === activeLayer || !layers[k]) return;
+  layerHidden[k] = !layerHidden[k];
+  renderBoard();
 }
 function setActiveLayer(k) {
   if (k < 0 || k >= layers.length) return;
@@ -59116,6 +59341,7 @@ function deleteLayer() {
   const snap = snapshotState();
   syncActive();
   layers.splice(activeLayer, 1);
+  layerHidden.splice(activeLayer, 1);
   if (activeLayer >= layers.length) activeLayer = layers.length - 1;
   bindActive();
   validateRopes();
@@ -59124,7 +59350,8 @@ function deleteLayer() {
   pushUndoIfChanged(snap);
 }
 function toggleGhost() {
-  ghostOn = !ghostOn;
+  const hide = ghostOn();          // all the other layers at once
+  layerHidden = layers.map((L, k) => hide && k !== activeLayer);
   renderBoard();
 }
 document.getElementById('layerPrev').addEventListener('click', () => setActiveLayer(activeLayer - 1));
@@ -59263,7 +59490,7 @@ refreshMotorOrientRow();
 // viewer's own component meshes and embedded as data URIs)
 // the big wheel's icon in its black and orange look (it replaces the
 // one in COMP_ICONS)
-COMP_ICONS.bigwheel = 'data:image/png;base64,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';
+COMP_ICONS.bigwheel = 'data:image/png;base64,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';
 document.querySelectorAll('#compBar img.compIcon').forEach(img => {
   const url = COMP_ICONS[img.dataset.compIcon];
   if (url) { img.src = url; img.classList.add('ready'); }
@@ -59517,13 +59744,22 @@ function composeWordRows(text) {
     return null;
   };
   const seq = [];   // glyphs in VISUAL left-to-right order
-  const wordIdx = hebrew ? [...words.keys()].reverse() : [...words.keys()];
+  // inside a Hebrew text an English word keeps its own left-to-right
+  // spelling, and neighbouring English words keep their order
+  const isHe = w => /[\u05D0-\u05EA]/.test(w);
+  const wordIdx = [];
+  for (const wi of words.keys()) {
+    if (!hebrew) { wordIdx.push(wi); continue; }
+    let at = 0;
+    if (!isHe(words[wi])) while (at < wordIdx.length && !isHe(words[wordIdx[at]])) at++;
+    wordIdx.splice(at, 0, wi);
+  }
   for (const wi of wordIdx) {
     let chars = [...words[wi]];
     if (!chars.length) return null;
     const last = chars[chars.length - 1];
     if (WORD_FINALS[last]) chars[chars.length - 1] = WORD_FINALS[last];
-    if (hebrew) chars = chars.reverse();
+    if (isHe(words[wi])) chars = chars.reverse();
     const glyphs = chars.map(glyphOf);
     if (glyphs.some(g => !g)) return null;
     if (seq.length) seq.push(null, null, null);   // word gap: 3 columns
@@ -59538,17 +59774,21 @@ function composeWordRows(text) {
   }
   return { width: width, rows: rows, cells: cells, hebrew: hebrew };
 }
+function wordColor() { return DATA.colors[selectedColor] ? selectedColor : 'black'; }
+// a word that fits the board, as board rows (floor rows, centred)
+function wordBoardRows(word, color) {
+  const rows = emptyBoard();
+  const c0 = Math.floor((COLS - word.width) / 2);
+  for (let i = 0; i < 6; i++)
+    for (let c = 0; c < word.width; c++)
+      if (word.rows[i][c] === '#') rows[5 - i][c0 + c] = color;
+  return rows;
+}
 function applyWord(word, text) {
   const msgEl = document.getElementById('textGenMsg');
-  const color = DATA.colors[selectedColor] ? selectedColor : 'black';
+  const color = wordColor();
   if (word.width <= COLS) {
-    const rows = [];
-    for (let r = 0; r < ROWS; r++) rows.push(Array(COLS).fill(null));
-    const c0 = Math.floor((COLS - word.width) / 2);
-    for (let i = 0; i < 6; i++)
-      for (let c = 0; c < word.width; c++)
-        if (word.rows[i][c] === '#') rows[5 - i][c0 + c] = color;
-    applyDesignRows(rows);
+    applyDesignRows(wordBoardRows(word, color));
     generateFromBoard();
     paintModelName = text;
     updatePaintInfo();
@@ -59560,6 +59800,7 @@ function applyWord(word, text) {
     for (let c = 0; c < word.width; c++)
       if (word.rows[i][c] === '#') cubes.push({ gx: c, gy: 5 - i, gz: 0, color: color });
   buildPaintModelFromSet({ cubes: cubes, comps: [] });
+  model3dStale = false;      // so "שמור דגם" keeps the word's cubes
   paintModelName = text;
   updatePaintInfo();
   msgEl.textContent = 'המילה "' + text + '" ארוכה מהלוח — נוצרה ישירות בתלת־ממד';
@@ -59747,14 +59988,39 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
   off: [t.c[0], t.c[1], t.c[2] - CUBE_CZ], u: t.u, v: t.v, n: t.n
 }));
 let paintRoot = null, paintTilt = null;
+let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | null
 let paintCubes = new Map();
 function key3(gx, gy, gz) { return gx + ',' + gy + ',' + gz; }
 
-function buildCubeMesh(colorId) {
+// ----- open cubes: a cube with some of its 6 faces taken off -----
+// (ברוך, 29.12: "אם אני רוצה למחוק פאה מקוביה אני רוצה אפשרות לסמן
+// פאה ולהחסיר"). A face is named by the side it is on, in the tilt's
+// own axes: x+ right, x- left, y+ front, y- back, z+ top, z- bottom.
+// The removed ones are saved as an optional `open: ['y+', ...]` of the
+// cube in the 3D set; a cube without it is a whole cube, as always.
+const CUBE_FACES = CUBE_TILES.map(t => {
+  const i = t.n.findIndex(v => Math.abs(v) > 0.5);
+  return 'xyz'[i] + (t.n[i] > 0 ? '+' : '-');
+});
+const FACE_NAMES = { 'y+': 'קדמית', 'y-': 'אחורית', 'x+': 'ימנית', 'x-': 'שמאלית', 'z+': 'עליונה', 'z-': 'תחתונה' };
+// anything else (an old save, a broken share link) reads as a whole cube
+function cleanOpen(open) {
+  if (!Array.isArray(open)) return [];
+  const list = CUBE_FACES.filter(f => open.includes(f));
+  return list.length < CUBE_FACES.length ? list : [];
+}
+function cubeRecord(mesh) {
+  const u = mesh.userData;
+  const o = { gx: u.gx, gy: u.gy, gz: u.gz, color: u.color };
+  if (u.open.length) o.open = u.open.slice();
+  return o;
+}
+function buildCubeGeometry(colorId, open) {
   const rgb = DATA.colors[colorId];
   const geos = [];
   const basis = new THREE.Matrix4();
-  for (const t of CUBE_TILES) {
+  CUBE_TILES.forEach((t, i) => {
+    if (open.includes(CUBE_FACES[i])) return;
     basis.makeBasis(
       new THREE.Vector3(t.u[0], t.u[1], t.u[2]),
       new THREE.Vector3(t.v[0], t.v[1], t.v[2]),
@@ -59764,16 +60030,48 @@ function buildCubeMesh(colorId) {
       g.applyMatrix4(basis);
       geos.push(g);
     }
+  });
+  return mergeGeometries(geos, false);
+}
+// A flat plate over one face of a cube: the outline of a removed face,
+// or the coloured mark on a chosen one. Lives inside the cube's mesh.
+function facePlate(face, size, thick, material) {
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(size, size, thick), material);
+  const t = CUBE_TILES[CUBE_FACES.indexOf(face)];
+  plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(t.n[0], t.n[1], t.n[2]));
+  plate.position.set(t.off[0], t.off[1], t.off[2]);
+  return plate;
+}
+const holeMaterial = new THREE.MeshBasicMaterial({ color: 0x0b5cad, transparent: true, opacity: 0.16, depthWrite: false });
+const holeLineMaterial = new THREE.LineBasicMaterial({ color: 0x0b5cad });
+// takes faces off a cube / puts them back, on the same mesh, so a cube
+// that hangs on a rope or turns on a rotating part stays there
+function setCubeOpen(mesh, open) {
+  if (mesh.geometry) mesh.geometry.dispose();
+  mesh.userData.open = cleanOpen(open);
+  mesh.geometry = buildCubeGeometry(mesh.userData.color, mesh.userData.open);
+  for (const h of mesh.userData.holes || []) {
+    mesh.remove(h);
+    h.geometry.dispose();
+    h.children[0].geometry.dispose();
   }
-  const mesh = new THREE.Mesh(mergeGeometries(geos, false), tileMaterial);
+  // shown (and tappable) only while marking faces
+  mesh.userData.holes = mesh.userData.open.map(face => {
+    const h = facePlate(face, 5.4, 0.1, holeMaterial);
+    h.add(new THREE.LineSegments(new THREE.EdgesGeometry(h.geometry), holeLineMaterial));
+    h.userData.hole = face;
+    h.visible = editMode === 'face';
+    mesh.add(h);
+    return h;
+  });
+}
+function addCubeMesh(gx, gy, gz, colorId, open) {
+  const mesh = new THREE.Mesh(undefined, tileMaterial);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  return mesh;
-}
-function addCubeMesh(gx, gy, gz, colorId) {
-  const mesh = buildCubeMesh(colorId);
   mesh.position.set(gx * PITCH, gz * PITCH, CUBE_CZ + gy * PITCH);
   mesh.userData = { gx: gx, gy: gy, gz: gz, color: colorId };
+  setCubeOpen(mesh, open);
   paintTilt.add(mesh);
   paintCubes.set(key3(gx, gy, gz), mesh);
   return mesh;
@@ -59887,6 +60185,10 @@ function seqItemAt(items, now) {
 function tickSeqs(now) {
   if (currentId !== 'paint_model') return;
   for (const m of paintCompMeshes) {
+    if (m.userData.progHold === true) {   // a running program draws on it
+      if (m.ledScreen) m.ledScreen.shown = null;
+      continue;
+    }
     if (m.userData.lampSeq) applyLampGlow(m, now);
     if (!m.userData.ledSeq || !m.ledScreen) continue;
     const f = seqItemAt(m.userData.ledSeq.frames, now);
@@ -59963,12 +60265,18 @@ let cruiseDir = 0;      // 1 | -1 while driving by itself, 0 = remote only
 let driveV = 0;         // current speed along the model's own x axis
 let laneView = 0;       // seconds left of the one-time camera step back
 controls.addEventListener('start', () => { laneView = 0; });
+// a model turned on its side or back (see "rotate the model by
+// degrees") has its wheels off the ground: they turn, it stays
+function onItsWheels() {
+  const rot = modelRot(paintRoot);
+  return Math.cos(rot[0] * Math.PI / 180) * Math.cos(rot[2] * Math.PI / 180) > 0.95;
+}
 function startCruise() {
   cruiseDir = 1;
   driveV = 0;
   driveLane = 0;
   laneView = 0;
-  if (currentId !== 'paint_model' || !paintRoot || !motorWheels().drive.length) return;
+  if (currentId !== 'paint_model' || !paintRoot || !motorWheels().drive.length || !onItsWheels()) return;
   driveLane = Math.min(DRIVE_LIMIT, Math.max(paintRoot.userData.sphere.radius * 0.8, PITCH * 2));
   laneView = 1.2;
 }
@@ -59994,7 +60302,9 @@ function motorWheels() {
 // turn a wheel by the distance its own contact point travelled
 function rollWheel(w, dx, dYaw) {
   const z = paintTilt.position.z - w.pivot.position.y;
-  w.pivot.rotation.y += (dx + dYaw * z) / WHEEL_R[w.mesh.userData.comp];
+  // the tilt group is flipped left-right (faceLikeBoard), which turns
+  // a wheel's spin around as well
+  w.pivot.rotation.y += Math.sign(paintTilt.scale.x) * (dx + dYaw * z) / WHEEL_R[w.mesh.userData.comp];
 }
 function tickDrive(dt) {
   const wheels = motorWheels();
@@ -60002,18 +60312,21 @@ function tickDrive(dt) {
   if (!wheels.drive.length || currentId !== 'paint_model' || !paintRoot) return;
   const rolling = wheels.drive.concat(wheels.free);
   // session 29: while filming, the wheels turn IN PLACE
-  // (presentation first — the model never drives out of frame)
-  if (videoRec) {
+  // (presentation first — the model never drives out of frame).
+  // Also while the model is being rotated, and off its wheels.
+  if (videoRec || rotMode || !onItsWheels()) {
     for (const w of rolling) rollWheel(w, DRIVE_SPEED * dt, 0);
     return;
   }
+  if (cruiseDir && !driveLane) startCruise();   // back on its wheels
   const fwd = (driveHeld.has('up') ? 1 : 0) - (driveHeld.has('down') ? 1 : 0);
   const turn = (driveHeld.has('left') ? 1 : 0) - (driveHeld.has('right') ? 1 : 0);
   if (driveHeld.size) cruiseDir = 0;         // the remote takes over
   const pos = paintRoot.position;
   const dYaw = turn * dt * 1.5;
   paintRoot.rotation.y += dYaw;
-  const hx = Math.cos(paintRoot.rotation.y), hz = -Math.sin(paintRoot.rotation.y);
+  const yaw = paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180;   // where the turned model faces
+  const hx = Math.cos(yaw), hz = -Math.sin(yaw);
   const along = pos.x * hx + pos.z * hz;
   if (cruiseDir && along * cruiseDir > driveLane) cruiseDir = -cruiseDir;
   // ease into the wanted speed, so starts and reversals look real
@@ -60226,6 +60539,8 @@ function recordVideo(seconds) {
     return Promise.resolve(null);
   }
   if (videoRec) return videoRec.promise;
+  setRotMode(false);     // no rings in the video
+  if (editMode === 'face') setEditMode(null);     // no marks in the video
   const name = currentModelName();
   const saved = {
     camPos: camera.position.clone(), target: controls.target.clone(),
@@ -60340,6 +60655,379 @@ document.getElementById('videoBtn').addEventListener('click', () => {
   // long enough for a whole sequence (recordVideo stops at 30s)
   recordVideo(Math.max(10, currentId === 'paint_model' ? Math.ceil(longestSeqMs() / 1000) : 0));
 });
+
+// ================= rotate the model by degrees (ברוך, 29.12) =================
+// "בתצוגה התלת מימדית אני רוצה אפשרות לסובב דגם לפי מעלות מכל צד
+// כמו בכל העורכים התלת מימדיים". The MODEL turns, not the camera.
+// Three coloured rings around the model are dragged (each turns it
+// about that ring's fixed axis, snapping to the chosen step), and
+// three angle fields take exact degrees. As in other 3D editors the
+// fields are the model's absolute angles, so after turning on several
+// axes one ring can move more than one number.
+// The rotation lives on a group between the root and the tilt
+// (addSpinGroup), so driving, ropes and cube editing keep working in
+// their own frames. The model always rests on the ground; the camera
+// follows its centre, so it stays still on the screen while turning.
+// Saved as an optional `rot: [x, y, z]` (degrees) of the 3D set.
+const ROT_AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+const ROT_RING = 1.08;      // ring radius, in model bounding-sphere radii
+const rotBarEl = document.getElementById('rotBar');
+const rotBtn = document.getElementById('rotateModelBtn');
+const rotInputs = [0, 1, 2].map(i => document.getElementById('rotIn' + i));
+const rotReadout = document.getElementById('rotReadout');
+let rotStep = 15;
+let rotDrag = null;         // the ring drag in progress
+let rotShownRoot = null;    // the root the mode was opened for
+let rotViewKey = '';
+
+function normDeg(d) {
+  d = ((d + 180) % 360 + 360) % 360 - 180;
+  d = Math.round(d * 10) / 10;
+  return d === -180 ? 180 : (d || 0);
+}
+// anything that is not three finite numbers (old saves, a broken
+// share link) reads as "not rotated"
+function cleanRot(r) {
+  return Array.isArray(r) && r.length === 3 && r.every(v => typeof v === 'number' && isFinite(v))
+    ? r.map(normDeg) : [0, 0, 0];
+}
+function quatFromRot(r) {
+  const k = Math.PI / 180;
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * k, r[1] * k, r[2] * k, 'YXZ'));
+}
+// The same orientation can be written as angles in more than one way;
+// pick the writing closest to `near`, so numbers do not jump.
+function rotFromQuat(q, near) {
+  const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+  const d = [e.x, e.y, e.z].map(v => v * 180 / Math.PI);
+  const options = [near, d, [180 - d[0], d[1] + 180, d[2] + 180],
+    [d[0], d[1] + near[2], near[2]], [d[0], d[1] - near[2], near[2]]];
+  let best = d, bestCost = Infinity;
+  for (const o of options) {
+    if (Math.abs(quatFromRot(o).dot(q)) < 0.9999995) continue;
+    const cost = o.reduce((s, v, i) => s + Math.abs(normDeg(v - near[i])), 0);
+    if (cost < bestCost) { best = o; bestCost = cost; }
+  }
+  return best.map(normDeg);
+}
+function rotRoot() { return currentId ? roots[currentId] : null; }
+function modelRot(root) { return (root && root.userData.rot) || [0, 0, 0]; }
+function isRotated(root) { return modelRot(root).some(v => v !== 0); }
+
+// The outermost points of the model, in the spin group's frame: enough
+// to find its lowest point at any angle without visiting every vertex
+// on every frame of a drag.
+const ROT_DIRS = [];
+for (let i = 0; i < 162; i++) {
+  const y = 1 - (i + 0.5) * 2 / 162, r = Math.sqrt(1 - y * y), a = i * 2.399963;
+  ROT_DIRS.push(new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a)));
+}
+function outerPoints(root) {
+  const spin = root.userData.spin;
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(spin.matrixWorld).invert();
+  const parts = [];
+  const v = new THREE.Vector3();
+  spin.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const corners = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z])
+      corners.push(v.set(x, y, z).applyMatrix4(m).clone());
+    parts.push({ pos: o.geometry.attributes.position, m: m, corners: corners, pts: null });
+  });
+  const out = [];
+  for (const d of ROT_DIRS) {
+    let best = -Infinity, bx = 0, by = 0, bz = 0;
+    const order = parts.map(p => ({ p: p, reach: Math.max(...p.corners.map(c => c.dot(d))) }))
+      .sort((a, b) => b.reach - a.reach);
+    for (const { p, reach } of order) {
+      if (reach <= best) break;          // nothing further out is left
+      if (!p.pts) {
+        p.pts = new Float32Array(p.pos.count * 3);
+        for (let i = 0; i < p.pos.count; i++)
+          v.fromBufferAttribute(p.pos, i).applyMatrix4(p.m).toArray(p.pts, i * 3);
+      }
+      const a = p.pts;
+      for (let i = 0; i < a.length; i += 3) {
+        const s = a[i] * d.x + a[i + 1] * d.y + a[i + 2] * d.z;
+        if (s > best) { best = s; bx = a[i]; by = a[i + 1]; bz = a[i + 2]; }
+      }
+    }
+    if (best > -Infinity) out.push(new THREE.Vector3(bx, by, bz));
+  }
+  return out;
+}
+function applyModelRot(root, rot, points) {
+  if (!root || !root.userData.spin) return;
+  const spin = root.userData.spin, c = root.userData.spinCenter, sphere = root.userData.sphere;
+  const q = quatFromRot(rot);
+  root.userData.rot = rot.slice();
+  let lift = 0;
+  if (isRotated(root)) {
+    let low = Infinity;
+    const v = new THREE.Vector3();
+    for (const p of (points || outerPoints(root)))
+      low = Math.min(low, v.copy(p).sub(c).applyQuaternion(q).y);
+    if (isFinite(low)) lift = -(low + c.y);
+  }
+  spin.quaternion.copy(q);
+  spin.position.copy(c).sub(c.clone().applyQuaternion(q));
+  spin.position.y += lift;
+  root.updateMatrixWorld(true);
+  const dy = c.y + lift - sphere.center.y;
+  sphere.center.y += dy;
+  if (root === rotRoot()) {              // keep it still on the screen
+    camera.position.y += dy;
+    controls.target.y += dy;
+  }
+  refreshRotFields();
+}
+// one finished user action = one step of the 3D undo
+function commitModelRot(rot) {
+  const root = rotRoot();
+  if (!root) return;
+  const pre = currentId === 'paint_model' ? snapshot3d() : null;
+  applyModelRot(root, rot.map(normDeg));
+  if (pre) pushUndo3d(pre);
+}
+function refreshRotFields() {
+  const rot = modelRot(rotRoot());
+  rotInputs.forEach((el, i) => { if (document.activeElement !== el || rotDrag) el.value = String(rot[i]); });
+}
+
+// ----- the rings -----
+const rotGizmo = new THREE.Group();
+rotGizmo.visible = false;
+const rotRings = ROT_AXES.map((axis, i) => {
+  const geo = new THREE.TorusGeometry(1, 0.017, 8, 120);
+  if (i === 0) geo.rotateY(Math.PI / 2);
+  if (i === 1) geo.rotateX(Math.PI / 2);
+  // a solid pass, plus a faint one for the parts behind the model
+  const mats = [true, false].map(solid => new THREE.MeshBasicMaterial({
+    color: [0xe53935, 0x2e9e44, 0x1e78e5][i], toneMapped: false, transparent: true,
+    opacity: solid ? 1 : 0.28, depthTest: solid, depthWrite: false }));
+  for (const m of mats) {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.renderOrder = 10;
+    rotGizmo.add(mesh);
+  }
+  return mats;
+});
+scene.add(rotGizmo);
+function highlightRing(active) {
+  rotRings.forEach((mats, i) => {
+    const dim = active !== null && active !== i;
+    mats[0].opacity = dim ? 0.25 : 1;
+    mats[1].opacity = dim ? 0.08 : 0.28;
+  });
+}
+function placeRotGizmo() {
+  const root = rotRoot(), s = root.userData.sphere;
+  rotGizmo.position.copy(s.center).applyQuaternion(root.quaternion).add(root.position);
+  rotGizmo.quaternion.copy(root.quaternion);
+  rotGizmo.scale.setScalar(s.radius * ROT_RING);
+  rotGizmo.updateMatrixWorld(true);
+  camera.updateMatrixWorld();
+}
+function toScreen(p) {
+  const r = renderer.domElement.getBoundingClientRect();
+  const v = p.clone().project(camera);
+  return new THREE.Vector2(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height);
+}
+function ringPoint(axis, a) {
+  const v = axis === 0 ? new THREE.Vector3(0, Math.cos(a), Math.sin(a))
+    : axis === 1 ? new THREE.Vector3(Math.sin(a), 0, Math.cos(a))
+      : new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+  return v.applyMatrix4(rotGizmo.matrixWorld);
+}
+// which ring is under the finger — measured on the screen, with a
+// finger-sized margin, so a thin ring is still easy to catch
+function pickRing(e) {
+  placeRotGizmo();
+  const at = new THREE.Vector2(e.clientX, e.clientY);
+  const margin = e.pointerType === 'mouse' ? 12 : 26;
+  const centerDist = camera.position.distanceTo(rotGizmo.position);
+  let best = null;
+  for (let axis = 0; axis < 3; axis++) {
+    for (let k = 0; k < 180; k++) {
+      const p = ringPoint(axis, k * Math.PI / 90);
+      const d = toScreen(p).distanceTo(at);
+      if (d > margin) continue;
+      const cost = d + (camera.position.distanceTo(p) > centerDist ? 6 : 0);
+      if (!best || cost < best.cost) best = { axis: axis, point: p, cost: cost };
+    }
+  }
+  return best;
+}
+// the pointer's angle on the ring's plane, or null when it misses it
+function planeAngle(e, axis) {
+  const r = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1,
+    1 - (e.clientY - r.top) / r.height * 2), camera);
+  const n = ROT_AXES[axis].clone().applyQuaternion(rotGizmo.quaternion);
+  const hit = raycaster.ray.intersectPlane(
+    new THREE.Plane().setFromNormalAndCoplanarPoint(n, rotGizmo.position), new THREE.Vector3());
+  if (!hit) return null;
+  rotGizmo.worldToLocal(hit);
+  return axis === 0 ? Math.atan2(hit.z, hit.y) : axis === 1 ? Math.atan2(hit.x, hit.z) : Math.atan2(hit.y, hit.x);
+}
+// Capture phase on the canvas' parent: a press on a ring never reaches
+// OrbitControls or the cube editor; any other press is theirs.
+container.addEventListener('pointerdown', e => {
+  if (rotDrag) { e.stopPropagation(); return; }     // a second finger mid-drag
+  if (!rotMode || e.target !== renderer.domElement || e.button) return;
+  const hit = pickRing(e);
+  if (!hit) return;
+  e.stopPropagation();
+  e.preventDefault();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  controls.autoRotate = false;
+  const root = rotRoot();
+  const n = ROT_AXES[hit.axis].clone().applyQuaternion(rotGizmo.quaternion);
+  const view = camera.position.clone().sub(rotGizmo.position).normalize();
+  rotDrag = { id: e.pointerId, axis: hit.axis, root: root, startRot: modelRot(root).slice(), startQ: quatFromRot(modelRot(root)),
+    pre: currentId === 'paint_model' ? snapshot3d() : null, points: outerPoints(root),
+    angle: 0, shown: 0, last: null, edge: null, x: e.clientX, y: e.clientY };
+  if (Math.abs(n.dot(view)) > 0.2) rotDrag.last = planeAngle(e, hit.axis);
+  if (rotDrag.last === null) {
+    // the ring is seen nearly edge-on: follow the finger along it
+    const tangent = n.cross(hit.point.clone().sub(rotGizmo.position));
+    rotDrag.edge = toScreen(hit.point.clone().addScaledVector(tangent, 0.01))
+      .sub(toScreen(hit.point)).multiplyScalar(100);
+  }
+  highlightRing(hit.axis);
+  rotReadout.textContent = '0°';
+  try { container.setPointerCapture(e.pointerId); } catch (err) { /* released already */ }
+}, true);
+container.addEventListener('pointermove', e => {
+  const g = rotDrag;
+  if (!g || e.pointerId !== g.id) return;
+  e.stopPropagation();
+  placeRotGizmo();
+  if (g.edge) {
+    const len2 = Math.max(g.edge.lengthSq(), 1);
+    g.angle = ((e.clientX - g.x) * g.edge.x + (e.clientY - g.y) * g.edge.y) / len2;
+  } else {
+    const a = planeAngle(e, g.axis);
+    if (a === null) return;
+    g.angle += Math.atan2(Math.sin(a - g.last), Math.cos(a - g.last));
+    g.last = a;
+  }
+  const deg = Math.round(g.angle * 180 / Math.PI / rotStep) * rotStep;
+  if (deg === g.shown) return;
+  g.shown = deg;
+  const near = g.startRot.slice();
+  near[g.axis] += deg;
+  const q = new THREE.Quaternion().setFromAxisAngle(ROT_AXES[g.axis], deg * Math.PI / 180).multiply(g.startQ);
+  applyModelRot(g.root, rotFromQuat(q, near), g.points);
+  rotReadout.textContent = (deg > 0 ? '+' : '') + deg + '°';
+}, true);
+function endRotDrag(e) {
+  const g = rotDrag;
+  if (!g || (e && e.pointerId !== g.id)) return;
+  if (e) e.stopPropagation();
+  rotDrag = null;
+  highlightRing(null);
+  rotReadout.textContent = '';
+  if (g.pre && g.root === rotRoot()) pushUndo3d(g.pre);
+}
+container.addEventListener('pointerup', endRotDrag, true);
+container.addEventListener('pointercancel', endRotDrag, true);
+
+// ----- the mode -----
+// The free part of the canvas: on a phone the bar takes its bottom
+// strip, on a phone held sideways its left side, and on a big screen
+// the bar only sits in a corner.
+function rotFreeArea() {
+  const w = container.clientWidth, h = container.clientHeight;
+  const wideBar = rotBarEl.offsetWidth > w * 0.6;
+  const bar = wideBar ? Math.min(rotBarEl.offsetHeight + 8, h * 0.6) : 0;
+  const side = !wideBar && rotBarEl.offsetHeight > h * 0.45 ? rotBarEl.offsetWidth + 14 : 0;
+  return { w: w, h: h, bar: bar, side: side };
+}
+// distance at which the rings fit the free part of the canvas
+function rotFitDist(s) {
+  const f = rotFreeArea();
+  if (!f.w || !f.h) return s.radius * 4;
+  const half = Math.min(f.w - f.side, f.h - f.bar) / f.h * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  return s.radius * ROT_RING * 1.08 / Math.sin(Math.atan(half));
+}
+function rotFitView() {
+  const root = rotRoot();
+  if (!rotMode || !root) return;
+  placeRotGizmo();
+  const dist = rotFitDist(root.userData.sphere);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  controls.maxDistance = Math.max(controls.maxDistance, dist * 3.2);
+  controls.target.copy(rotGizmo.position);
+  camera.position.copy(controls.target).addScaledVector(dir, dist);
+  controls.update();
+}
+function setRotMode(on) {
+  on = !!on && !!rotRoot() && !videoRec;
+  if (on === rotMode) return;
+  if (!on) endRotDrag();
+  rotMode = on;
+  rotShownRoot = on ? rotRoot() : null;
+  rotGizmo.visible = on;
+  rotViewKey = '';
+  document.body.classList.toggle('rotOpen', on);
+  rotBtn.classList.toggle('active', on);
+  if (!on) { camera.clearViewOffset(); return; }
+  if (editMode) setEditMode(editMode);       // rings and cube taps do not mix
+  controls.autoRotate = false;
+  highlightRing(null);
+  refreshRotFields();
+  if (window.innerWidth < 1024) {            // give the model the whole width
+    view3dEl.classList.remove('panelOpen');
+    panelToggleBtn.textContent = '☰';
+  }
+  requestAnimationFrame(() => { resize(); tickRotate(); rotFitView(); });
+}
+// every frame: the rings follow the model (it can drive), and the
+// model is centred in the part of the canvas the bar leaves free
+function tickRotate() {
+  if (!rotMode) return;
+  if (rotRoot() !== rotShownRoot) { setRotMode(false); return; }   // another model was opened
+  placeRotGizmo();
+  const f = rotFreeArea();
+  const k = f.w + 'x' + f.h + 'x' + f.bar + 'x' + f.side;
+  if (k !== rotViewKey && f.w && f.h) {
+    rotViewKey = k;
+    camera.setViewOffset(f.w, f.h, -f.side / 2, f.bar / 2, f.w, f.h);
+  }
+}
+rotBtn.addEventListener('click', () => setRotMode(!rotMode));
+document.getElementById('rotDone').addEventListener('click', () => setRotMode(false));
+document.getElementById('rotReset').addEventListener('click', () => commitModelRot([0, 0, 0]));
+rotBarEl.querySelectorAll('button[data-rot]').forEach(b => b.addEventListener('click', () => {
+  const rot = modelRot(rotRoot()).slice();
+  rot[+b.dataset.rot] += +b.dataset.sign * rotStep;
+  commitModelRot(rot);
+}));
+rotBarEl.querySelectorAll('button[data-step]').forEach(b => b.addEventListener('click', () => {
+  rotStep = +b.dataset.step;
+  rotBarEl.querySelectorAll('button[data-step]').forEach(o => {
+    o.classList.toggle('sel', o === b);
+    o.setAttribute('aria-pressed', String(o === b));
+  });
+}));
+rotInputs.forEach((el, i) => {
+  el.addEventListener('focus', () => el.select());
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+  el.addEventListener('change', () => {
+    const v = parseFloat(el.value);
+    if (isFinite(v)) {
+      const rot = modelRot(rotRoot()).slice();
+      rot[i] = v;
+      commitModelRot(rot);
+    }
+    el.value = String(modelRot(rotRoot())[i]);
+  });
+});
 document.getElementById('videoCancelBtn').addEventListener('click', () => {
   if (videoRec) {
     videoRec.cancelled = true;
@@ -60438,6 +61126,7 @@ function redrawLedScreen(mesh, led) {
 }
 // ----- plus axle + the rotating part (Baruch, 29.12) -----
 const AXLE_ARM = 0.78, AXLE_HALF = 0.22;   // plus cross-section, tile units
+const BIG_AXLE = 1.5;    // the big wheels' plus axle is thicker, to be seen at their size
 function plusPath(PathType, arm, half) {
   const p = new PathType();
   [[half, half], [half, arm], [-half, arm], [-half, half], [-arm, half], [-arm, -half],
@@ -60454,8 +61143,8 @@ function extruded(shape, depth, z, rgb) {
   return colored(g, rgb);
 }
 // a plus-shaped axle along the comp's FRONT axis (y), from y0 to y1
-function plusAxleGeo(y0, y1) {
-  const g = extruded(plusPath(THREE.Shape, AXLE_ARM, AXLE_HALF), y1 - y0, y0, [0.12, 0.12, 0.14]);
+function plusAxleGeo(y0, y1, k = 1) {      // k = thickness factor
+  const g = extruded(plusPath(THREE.Shape, AXLE_ARM * k, AXLE_HALF * k), y1 - y0, y0, [0.12, 0.12, 0.14]);
   // extrusion axis z -> y (a proper rotation: x -> -x, y -> z)
   g.applyMatrix4(new THREE.Matrix4().makeBasis(
     new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
@@ -60573,13 +61262,15 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
     // גלגל גדול (Baruch, 28.12 23:45): a BIG wheel, 2x2 footprint: a
     // tire ring around the centre of the footprint's ANCHOR cell (the
     // wheel joins at the centre of a Clics, Baruch 29.12), a disk
-    // inside it, a light hub and an axle protruding from the front. Tire and disk are black
-    // and orange wedges in opposite order, so that the turning is
-    // seen (Baruch, 29.12)
+    // inside it, a light hub and a PLUS axle protruding from the front
+    // ("זה חשוב שייראה כך", Baruch 29.12). Tire and disk are black and
+    // orange wedges in opposite order, so that the turning is seen
     wedgesY(WHEEL_R.bigwheel, P * 0.3, -P * 0.5, P * 0.62, P * 0.5, 4, WHEEL_ORANGE, WHEEL_BLACK);
     wedgesY(P * 1.03, P * 0.38, -P * 0.5, P * 0.63, P * 0.5, 4, WHEEL_BLACK, WHEEL_ORANGE);
     cylY(P * 0.3, P * 0.52, -P * 0.5, P * 0.66, P * 0.5, [0.96, 0.9, 0.78]);
-    cylY(P * 0.13, P * 0.64, -P * 0.5, P * 0.7, P * 0.5, [0.35, 0.35, 0.38]);
+    const stub = plusAxleGeo(P * 0.4, P * 1.1, BIG_AXLE);
+    stub.translate(-P * 0.5, 0, P * 0.5);
+    parts.push(stub);
   } else if (type === 'dist' || type === 'colorsensor' || type === 'tilt' ||
              type === 'mic' || type === 'buttonmod') {
     // session 18: the Alpha sensor family — a white body with a
@@ -60848,6 +61539,8 @@ function renderModelForExport(areaW, areaH) {
   exportRenderer.setSize(areaW, areaH);
   const prevBg = scene.background;
   const prevGround = ground.visible;
+  const prevGizmo = rotGizmo.visible;
+  rotGizmo.visible = false;   // nor the rotation rings
   scene.background = null;    // transparent clear — composed on white
   ground.visible = false;     // the gray disk never reaches the PNG
   const root = currentId ? roots[currentId] : null;
@@ -60865,6 +61558,7 @@ function renderModelForExport(areaW, areaH) {
   exportRenderer.render(scene, exportCam);
   scene.background = prevBg;
   ground.visible = prevGround;
+  rotGizmo.visible = prevGizmo;
   return exportRenderer.domElement;
 }
 // Compose the branded PNG for ANY model name — the header export
@@ -60882,6 +61576,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function composeExportPNG(name) {
+  if (editMode === 'face') setEditMode(null);     // no marks in the picture
   const W = 2400, H = 1800;
   // Session 16: a DESIGNED download sheet. A blue header band
   // (inset from the edges, rounded) carries the RoboKeff logo on a
@@ -60987,7 +61682,7 @@ document.getElementById('exportBtn').addEventListener('click', exportModelImage)
 // undo history starts fresh — the model itself is restored exactly.
 function currentPaintSet() {
   return {
-    cubes: [...paintCubes.values()].map(m => ({ gx: m.userData.gx, gy: m.userData.gy, gz: m.userData.gz, color: m.userData.color })),
+    cubes: [...paintCubes.values()].map(cubeRecord),
     comps: paintCompMeshes.map(m => {
       const p = m.userData.pos || m.position;
       const o = { type: m.userData.comp, x: p.x, y: p.y, z: p.z };
@@ -60999,7 +61694,8 @@ function currentPaintSet() {
       copySeqs(m.userData, o);
       return o;
     }),
-    ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells }))
+    ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells })),
+    rot: modelRot(paintRoot).slice()
   };
 }
 function swapGalleryEntryIntoViewer(en) {
@@ -61082,11 +61778,17 @@ function escHtml(v) {
   return String(v).replace(/[&<>"']/g, ch =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 }
+function openFacesText() {
+  let n = 0;
+  for (const m of paintCubes.values()) n += m.userData.open.length;
+  return n ? ' · ' + (n === 1 ? 'פאה אחת הוסרה' : n + ' פאות הוסרו') : '';
+}
 function updatePaintInfo() {
+  refreshWordBtn();
   if (currentId === 'paint_model') {
     document.getElementById('info').innerHTML =
       '<b>' + escHtml(paintModelName || 'הדגם שלי') + '</b> · ' + paintCubes.size + ' קוביות · ' +
-      paintCompMeshes.length + ' רכיבים';
+      paintCompMeshes.length + ' רכיבים' + openFacesText();
   }
 }
 // Build the editable paint model from a plain set:
@@ -61151,6 +61853,39 @@ function wheelPairMount(set, cp) {
     centre: new THREE.Vector3(cp.x, (back + front) / 2 * PITCH, level ? cp.z + PITCH * 0.5 : row * PITCH),
     gap: (front - back + 1.44) * PITCH
   };
+}
+// Big wheels always come as a pair too (Baruch, 29.12: "צריך גם בצד
+// השני כמו בגלגל הקטן"), on one PLUS axle through the centre of the
+// anchor cell. The far wheel stands behind everything the wheels would
+// cut into: the layers with cubes next to the axle. With a motor, the
+// near wheel sits on the motor's output and the same axle runs through
+// the motor, so the motor turns both.
+// Returns the depth (y) of the two wheels.
+function bigPairMount(set, cp, motor) {
+  const c = compCellOf(cp);
+  const near = layer => [-1, 0, 1].some(dc => [-1, 0, 1].some(dr =>
+    paintCubes.has(key3(c.col + dc, c.row + dr, layer))));
+  let back = c.layer, front = c.layer;
+  while (near(back - 1)) back--;
+  while (near(front + 1)) front++;
+  let yFront = (front + 0.77) * PITCH;
+  if (motor) {
+    const onMotor = cp.y + PITCH * 1.17 - (motorMount(set, motor).recessed ? MOTOR_RECESS : 0);
+    yFront = Math.max(yFront, onMotor);
+  }
+  return { front: yFront, back: (back - 0.77) * PITCH };
+}
+// one geometry for both wheels and the axle, centred on its middle;
+// the far wheel is turned around, so its axle end points outwards
+function bigPairGeometry(mesh, gap) {
+  const a = wheelAxleLocal('bigwheel');
+  const front = mesh.geometry;
+  front.translate(-a.x, -a.y, -a.z);
+  const back = front.clone().rotateZ(Math.PI).translate(0, -gap / 2, 0);
+  front.translate(0, gap / 2, 0);
+  const axle = plusAxleGeo(-gap / 2 + PITCH * 0.22, gap / 2 - PITCH * 0.22, BIG_AXLE);
+  mesh.geometry = mergeGeometries([front, back, axle], false);
+  for (const g of [front, back, axle]) g.dispose();
 }
 // turns the single wheel's geometry into the pair on its axle, centred
 // on the axle's middle (one geometry, so both ends can be tapped)
@@ -61268,7 +62003,20 @@ function mountComps(set) {
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
     if (compRot(cp)) mesh.userData.rot = compRot(cp);
     const motor = AXLE_PARTS.includes(cp.type) ? pairedMotorFor(set, cp) : null;
-    if (motor) {
+    if (cp.type === 'bigwheel') {
+      const pair = bigPairMount(set, cp, motor);
+      const axle = wheelAxleLocal(cp.type);
+      const pivot = new THREE.Group();
+      pivot.position.set(cp.x + axle.x, (pair.front + pair.back) / 2, cp.z + axle.z);
+      bigPairGeometry(mesh, pair.front - pair.back);
+      mesh.userData.pivot = pivot;
+      pivot.add(mesh);
+      paintTilt.add(pivot);
+      if (motor) {
+        mesh.userData.pairedMotor = motor;
+        wheelPivots.push({ pivot: pivot, mesh: mesh, motorSet: motor });
+      } else freeWheels.push({ pivot: pivot, mesh: mesh });
+    } else if (motor) {
       // Session 14A: the part mounts IN FRONT of its motor, on a pivot
       // at its axle centre so Session 15 can spin it. The part stays
       // where the board shows it; the motor's output meets it there.
@@ -61285,18 +62033,12 @@ function mountComps(set) {
       paintTilt.add(pivot);
       if (isTT) turntableSpinners.push({ group: pivot, mesh: mesh, driven: true, axis: 'y' });
       else wheelPivots.push({ pivot: pivot, mesh: mesh, motorSet: motor });
-    } else if (cp.type === 'wheel' || cp.type === 'bigwheel') {
+    } else if (cp.type === 'wheel') {
       // no motor: on a pivot, so that it rolls along with the model
-      const axle = wheelAxleLocal(cp.type);
       const pivot = new THREE.Group();
-      if (cp.type === 'wheel') {
-        const pair = wheelPairMount(set, cp);
-        pivot.position.copy(pair.centre);
-        pairWheelGeometry(mesh, pair.gap);
-      } else {
-        pivot.position.set(cp.x, cp.y, cp.z).add(axle);
-        mesh.position.copy(axle).multiplyScalar(-1);
-      }
+      const pair = wheelPairMount(set, cp);
+      pivot.position.copy(pair.centre);
+      pairWheelGeometry(mesh, pair.gap);
       mesh.userData.pivot = pivot;
       pivot.add(mesh);
       paintTilt.add(pivot);
@@ -61381,9 +62123,10 @@ function buildPaintModelFromSet(set) {
   freeWheels = [];
   turntableSpinners = [];
   resetHistory3d();          // a freshly built model starts a new history
+  clearFaceMarks();
   paintTilt = new THREE.Group();
   paintTilt.rotation.x = -Math.PI / 2;
-  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color);
+  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open);
   mountComps(set);
   // Session 27: ropes. A rope's load cubes move into a group the
   // lift engine translates along tilt-local +z (the board's row
@@ -61435,6 +62178,7 @@ function buildPaintModelFromSet(set) {
   }
   document.body.classList.toggle('hasRopes', paintRopes.length > 0);
   refreshMotorHint();
+  faceLikeBoard();
   paintRoot = new THREE.Group();
   paintRoot.add(paintTilt);
   paintRoot.updateMatrixWorld(true);
@@ -61447,14 +62191,37 @@ function buildPaintModelFromSet(set) {
   paintRoot.updateMatrixWorld(true);
   const box2 = new THREE.Box3().setFromObject(paintTilt);
   paintRoot.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
+  addSpinGroup(paintRoot, paintTilt);
+  if (set.rot) applyModelRot(paintRoot, cleanRot(set.rot));
   roots['paint_model'] = paintRoot;
   showPaintModel();
   if (motorsOn) { startCruise(); if (driveLane) frameModel(); }
 }
+// The 3D view must read like the board (Baruch, 29.12: words). The
+// camera looks at the model's front (+y), where +x runs to the
+// viewer's LEFT, so every painted model used to show as its mirror
+// image and letters were unreadable. The whole tilt group is flipped
+// left-right, once: everything inside it (cube cells, saved sets,
+// component positions, ropes, 3D editing) keeps its own coordinates.
+// Pictures on components (LED screen, microphone) are flipped back
+// inside their own plane, so they still read the right way round.
+// Built-in models do not come from the board and are not touched.
+function faceLikeBoard() {
+  paintTilt.scale.x = -1;
+  for (const m of paintCompMeshes) {
+    for (const ch of m.children) {
+      if (!ch.isMesh || !ch.material.map || ch.userData.unmirrored) continue;
+      const uv = ch.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+      uv.needsUpdate = true;
+      ch.userData.unmirrored = true;
+    }
+  }
+}
 function serializePaintModel() {
   const cubes = [];
   for (const m of paintCubes.values()) {
-    cubes.push({ gx: m.userData.gx, gy: m.userData.gy, gz: m.userData.gz, color: m.userData.color });
+    cubes.push(cubeRecord(m));
   }
   const comps = paintCompMeshes.map(m => {
     const p = m.userData.pos || m.position;
@@ -61467,8 +62234,10 @@ function serializePaintModel() {
     copySeqs(m.userData, o);
     return o;
   });
-  return { cubes: cubes, comps: comps,
+  const out = { cubes: cubes, comps: comps,
     ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells })) };
+  if (isRotated(paintRoot)) out.rot = modelRot(paintRoot).slice();
+  return out;
 }
 // every layer becomes one depth step: layer k (0-based) -> gz = k,
 // and its components mount on that layer's own front (y = k * PITCH).
@@ -61510,6 +62279,7 @@ function generateFromBoard() {
   buildPaintModelFromSet(set);
   model3dStale = false;
   paintModelName = null;   // a fresh generation is an unsaved model
+  updatePaintInfo();
 }
 function showPaintModel() {
   hideHome();
@@ -61545,14 +62315,112 @@ function revealPaintModel() {
 document.getElementById('generateBtn').addEventListener('click', generateFromBoard);
 
 // ----- 3D cube editing (tap = edit, drag = orbit) -----
-let editMode = null;               // 'add' | 'delete' | null
 function setEditMode(m) {
   editMode = (editMode === m) ? null : m;
+  if (editMode) setRotMode(false);           // the two bars share the same place, and so do the taps
   document.getElementById('addModeBtn').classList.toggle('active', editMode === 'add');
   document.getElementById('delModeBtn').classList.toggle('active', editMode === 'delete');
+  const face = editMode === 'face';
+  document.getElementById('faceModeBtn').classList.toggle('active', face);
+  document.body.classList.toggle('faceMode', face);
+  for (const mesh of paintCubes.values()) for (const h of mesh.userData.holes) h.visible = face;
+  clearFaceMarks();
+  // on a phone the open panel leaves the model a thin strip: close it,
+  // so that there is room to see and touch single faces
+  if (face && window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) panelToggleBtn.click();
 }
 document.getElementById('addModeBtn').addEventListener('click', () => setEditMode('add'));
 document.getElementById('delModeBtn').addEventListener('click', () => setEditMode('delete'));
+document.getElementById('faceModeBtn').addEventListener('click', () => setEditMode('face'));
+document.getElementById('faceDoneBtn').addEventListener('click', () => { if (editMode === 'face') setEditMode(null); });
+document.getElementById('faceRemoveBtn').addEventListener('click', () => changeMarkedFaces(false));
+document.getElementById('faceRestoreBtn').addEventListener('click', () => changeMarkedFaces(true));
+
+// ----- mark faces, then remove them (or put them back) -----
+// A tap marks a face and a second tap unmarks it, any number of them
+// on any cubes. A removed face shows as a blue outline that can be
+// marked too, to put it back; tapping a marked outline once more goes
+// through it, to the inner side of the face behind.
+let faceMarks = [];                // { mesh, face, hole, plate }
+const markMaterials = [0xff7a00, 0x1b9a4b].map(color => new THREE.MeshBasicMaterial({
+  color: color, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+function clearFaceMarks() {
+  for (const m of faceMarks) { m.mesh.remove(m.plate); m.plate.geometry.dispose(); }
+  faceMarks = [];
+  refreshFaceBar();
+}
+function findFaceMark(mesh, face) { return faceMarks.find(m => m.mesh === mesh && m.face === face); }
+function toggleFaceMark(mesh, face) {
+  const old = findFaceMark(mesh, face);
+  if (old) {
+    mesh.remove(old.plate);
+    old.plate.geometry.dispose();
+    faceMarks = faceMarks.filter(m => m !== old);
+  } else {
+    const hole = mesh.userData.open.includes(face);
+    const plate = facePlate(face, 5.5, hole ? 0.2 : 0.62, markMaterials[hole ? 1 : 0]);
+    mesh.add(plate);
+    faceMarks.push({ mesh: mesh, face: face, hole: hole, plate: plate });
+  }
+  refreshFaceBar();
+}
+function refreshFaceBar() {
+  const back = faceMarks.filter(m => m.hole).length, off = faceMarks.length - back;
+  const rm = document.getElementById('faceRemoveBtn'), rs = document.getElementById('faceRestoreBtn');
+  const n = (k, verb) => verb + (k === 1 ? ' פאה' : ' ' + k + ' פאות');
+  rm.disabled = !off;
+  rm.hidden = !off && back > 0;
+  rm.textContent = n(off || 1, 'הסר');
+  rs.hidden = !back;
+  rs.textContent = n(back, 'החזר');
+  document.getElementById('faceMsg').textContent = !faceMarks.length
+    ? 'לחצו על פאה של קובייה כדי לסמן אותה'
+    : faceMarks.length === 1 ? 'סומנה פאה אחת' : 'סומנו ' + faceMarks.length + ' פאות';
+}
+// Which face of the cube was hit. The tiles' hinges reach over the
+// cube's edges, so from outside the side the point is on decides; from
+// inside an open cube it is the tile that was hit.
+function hitFace(hit) {
+  const mesh = hit.object, open = mesh.userData.open;
+  const there = CUBE_FACES.filter(f => !open.includes(f));
+  const perTile = mesh.geometry.index.count / 3 / there.length;
+  const tile = there[Math.floor(hit.faceIndex / perTile)];
+  const p = mesh.worldToLocal(hit.point.clone());
+  const axis = ['x', 'y', 'z'].sort((a, b) => Math.abs(p[b]) - Math.abs(p[a]))[0];
+  const side = axis + (p[axis] > 0 ? '+' : '-');
+  const outside = hit.face.normal[axis] * Math.sign(p[axis]) > -0.01;
+  return outside && there.includes(side) ? side : tile;
+}
+function handleFaceTap(hits) {
+  for (const hit of hits) {
+    const u = hit.object.userData;
+    if (u.comp) { showToast('יש כאן רכיב. סובבו את הדגם וסמנו פאה של קובייה'); return; }
+    if (u.hole) {
+      const mesh = hit.object.parent, marked = !!findFaceMark(mesh, u.hole);
+      toggleFaceMark(mesh, u.hole);
+      if (!marked) return;
+      continue;                    // already marked: on to what is behind it
+    }
+    toggleFaceMark(hit.object, hitFace(hit));
+    return;
+  }
+}
+function changeMarkedFaces(putBack) {
+  const chosen = faceMarks.filter(m => m.hole === putBack);
+  if (!chosen.length) return;
+  const pre = snapshot3d();
+  let gone = 0;
+  for (const mesh of new Set(chosen.map(m => m.mesh))) {
+    const faces = chosen.filter(m => m.mesh === mesh).map(m => m.face);
+    const open = putBack ? mesh.userData.open.filter(f => !faces.includes(f)) : mesh.userData.open.concat(faces);
+    if (open.length === CUBE_FACES.length) { removeCubeMesh(mesh); gone++; }   // nothing is left of it
+    else setCubeOpen(mesh, open);
+  }
+  clearFaceMarks();
+  pushUndo3d(pre);
+  updatePaintInfo();
+  if (gone) showToast(gone === 1 ? 'כל הפאות הוסרו, אז הקובייה נמחקה' : 'כל הפאות הוסרו, אז ' + gone + ' קוביות נמחקו');
+}
 
 const raycaster = new THREE.Raycaster();
 let pDown = null;
@@ -61576,10 +62444,13 @@ function handleEditTap(e) {
     -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(nd, camera);
   const targets = Array.from(paintCubes.values()).concat(paintCompMeshes);
+  if (editMode !== 'delete') for (const m of paintCubes.values()) targets.push(...m.userData.holes);
   const hits = raycaster.intersectObjects(targets, false);
   if (!hits.length) return;
+  if (editMode === 'face') { handleFaceTap(hits); return; }
   const hit = hits[0];
-  const u = hit.object.userData;
+  const hole = hit.object.userData.hole;       // adding on the open side of a cube
+  const u = hole ? hit.object.parent.userData : hit.object.userData;
   if (editMode === 'delete') {
     const pre = snapshot3d();
     if (u.comp) {
@@ -61590,12 +62461,14 @@ function handleEditTap(e) {
     }
     else removeCubeMesh(hit.object);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
     return;
   }
   if (u.comp) return;                            // cubes are added on cube faces
   if (editMode === 'add' && hit.face) {
-    const n = hit.face.normal;     // geometry space = python frame (x=col, y=depth, z=up)
+    const n = hole ? new THREE.Vector3(...CUBE_TILES[CUBE_FACES.indexOf(hole)].n)
+      : hit.face.normal;           // geometry space = python frame (x=col, y=depth, z=up)
     const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
     let d;
     if (ax >= ay && ax >= az) d = [Math.sign(n.x), 0, 0];
@@ -61607,6 +62480,7 @@ function handleEditTap(e) {
     const pre = snapshot3d();
     addCubeMesh(gx, gy, gz, selectedColor);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
   }
 }
@@ -61631,17 +62505,29 @@ function pushUndo3d(preSnap) {
 }
 function applySnapshot3d(snap) {
   const set = JSON.parse(snap);
+  clearFaceMarks();
+  // a step that only turned the model: turn it back and leave the
+  // parts (paired wheels, spinners, ropes) as they are
+  const now = JSON.parse(snapshot3d());
+  const rot = cleanRot(set.rot);
+  delete now.rot;
+  if (JSON.stringify(now) === JSON.stringify(Object.assign({}, set, { rot: undefined }))) {
+    applyModelRot(paintRoot, rot);
+    return;
+  }
   for (const m of Array.from(paintCubes.values())) removeCubeMesh(m);
   for (const m of paintCompMeshes.slice()) removeCompMesh(m);
-  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color);
+  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open);
   mountComps(set);
   refreshMotorHint();
+  applyModelRot(paintRoot, rot);
   updatePaintInfo();
 }
 function undo3d() {
   if (!undoStack3d.length) return;
   redoStack3d.push(snapshot3d());
   applySnapshot3d(undoStack3d.pop());
+  faceLikeBoard();
   refreshUndoBtns3d();
 }
 function redo3d() {
@@ -61649,6 +62535,7 @@ function redo3d() {
   undoStack3d.push(snapshot3d());
   while (undoStack3d.length > UNDO_CAP) undoStack3d.shift();
   applySnapshot3d(redoStack3d.pop());
+  faceLikeBoard();
   refreshUndoBtns3d();
 }
 function resetHistory3d() {
@@ -61701,7 +62588,9 @@ function renderCompIcon(type) {
   tilt2.add(buildCompMesh(type));
   sc.add(tilt2);
   tilt2.updateMatrixWorld(true);
-  const sphere = new THREE.Box3().setFromObject(tilt2).getBoundingSphere(new THREE.Sphere());
+  const box2 = new THREE.Box3().setFromObject(tilt2);
+  ground2.position.y = box2.min.y - 0.02;   // wheels reach below their cell
+  const sphere = box2.getBoundingSphere(new THREE.Sphere());
   const cam2 = new THREE.PerspectiveCamera(42, 1, 0.5, 500);
   const dir2 = new THREE.Vector3(0.95, 0.52, -1.5).normalize();
   const dist2 = sphere.radius / Math.sin(THREE.MathUtils.degToRad(21)) * 1.04;
@@ -61716,12 +62605,10 @@ function renderCompIcon(type) {
 window.__paintHooks = {
   onShowModel() {
     exitPaintPanel();
+    refreshWordBtn();
     barEl.classList.remove('barHidden');   // built-in models get the bar back
     editBar.classList.remove('open');
     setEditMode(null);
-    editMode = null;
-    document.getElementById('addModeBtn').classList.remove('active');
-    document.getElementById('delModeBtn').classList.remove('active');
   }
 };
 
@@ -61844,6 +62731,7 @@ function loadModel(id) {
   const snap = snapshotState();
   const norm = entryLayers(JSON.parse(JSON.stringify(entry)));
   layers = norm ? norm.layers : [emptyLayer()];
+  layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   ropes = norm && norm.ropes ? norm.ropes : [];
   bindActive();
@@ -62166,6 +63054,10 @@ function galleryEntryThumb(en) {
   if (en.kind === 'template') return boardThumbURL(templateBoardRows(en.template), []);
   if (en.kind === 'design') return boardThumbURL(en.design.build(en.design.main, en.design.accent), []);
   if (en.kind === 'saved') {
+    // a model wider than the board (a long word) was never on the
+    // board: picture its cubes, not the drawing that was there
+    const wide = en.entry.model3d && en.entry.model3d.cubes.some(cu => cu.gx >= COLS);
+    if (wide) return flatPictureURL(en.entry.model3d.cubes);
     const norm = entryLayers(en.entry);
     if (norm) {
       // thumbnail: all layers merged into one board (the FRONT layer
@@ -62242,7 +63134,9 @@ function setAdmin(on) {
 const adminModalEl = document.getElementById('adminModal');
 const adminCodeInput = document.getElementById('adminCodeInput');
 const adminErrEl = document.getElementById('adminErr');
-document.getElementById('adminBtn').addEventListener('click', () => {
+// two entries: the 3D panel, and the gallery, where models are
+// actually hidden, deleted and renamed
+for (const id of ['adminBtn', 'galleryAdminBtn']) document.getElementById(id).addEventListener('click', () => {
   adminCodeInput.value = '';
   adminErrEl.textContent = '';
   adminModalEl.classList.add('open');
@@ -62716,7 +63610,7 @@ function rotatePainting(dir) {
   // The board is 14x18 (not square): if ANY mapped cell or
   // component footprint would fall outside, the rotation is
   // refused whole — nothing changes. A motor's footprint swaps
-  // with its orientation (2x1 מאונך becomes 1x2 מאוזן and back);
+  // with its orientation (2x1 מאוזן becomes 1x2 מאונך and back);
   // 2x2 and 1x1 parts are footprint-invariant.
   const mapCell = (r, c) => dir > 0 ? [15 - c, r - 2] : [c + 2, 15 - r];
   for (const L of layers) {
@@ -62901,6 +63795,7 @@ function viewSharedEntry(en) {
   hideHome();
   const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
   layers = norm ? norm.layers : [emptyLayer()];
+  layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   bindActive();
   saveBoard();
@@ -62943,7 +63838,8 @@ function resolveSharedEntry() {
 // { name, steps: [{cells: {'r,c': colorId}, comps: [{type,r,c,color,
 //   orient}], w, h}], colorTiles, compCounts, totalCubes, totalTiles }
 // Board models count tiles as cubes×6 (the app's convention); the
-// built-in tile models count their REAL tiles.
+// built-in tile models count their REAL tiles. Faces removed from a
+// cube in the 3D view (step.open: {'r,c': [faces]}) are not counted.
 function stepsFromLayers(ls) {
   return ls.map(L => {
     const cells = {};
@@ -62966,6 +63862,8 @@ function stepsFromSet(set) {
   for (const cu of set.cubes) {
     const s = get(cu.gz);
     s.cells[cu.gy + ',' + cu.gx] = cu.color;
+    const open = cleanOpen(cu.open);
+    if (open.length) (s.open = s.open || {})[cu.gy + ',' + cu.gx] = open;
     s.w = Math.max(s.w, cu.gx + 1);
     s.h = Math.max(s.h, cu.gy + 1);
   }
@@ -62985,11 +63883,14 @@ function stepsFromSet(set) {
 function finalizeInstr(name, steps, real) {
   const colorTiles = {};
   const compMap = new Map();
-  let cubes = 0;
+  let cubes = 0, openFaces = 0;
   for (const st of steps) {
     cubes += Object.keys(st.cells).length;
-    if (!real) for (const k in st.cells)
-      colorTiles[st.cells[k]] = (colorTiles[st.cells[k]] || 0) + 6;
+    if (!real) for (const k in st.cells) {
+      const off = st.open && st.open[k] ? st.open[k].length : 0;   // removed faces need no tile
+      openFaces += off;
+      colorTiles[st.cells[k]] = (colorTiles[st.cells[k]] || 0) + 6 - off;
+    }
     for (const cp of st.comps) {
       const key = cp.type + '|' + (cp.color || '') + '|' +
         (turnsByOrient(cp) ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0) + '|' + (cp.seqText || '');
@@ -63001,7 +63902,7 @@ function finalizeInstr(name, steps, real) {
     colorTiles: real ? real.colorTiles : colorTiles,
     compCounts: [...compMap.values()],
     totalCubes: real ? real.totalCubes : cubes,
-    totalTiles: real ? real.totalTiles : cubes * 6 };
+    totalTiles: real ? real.totalTiles : cubes * 6 - openFaces };
 }
 function builtinInstrData(model) {
   // reconstruct cube units from the tile list: a tile's centre sits
@@ -63098,7 +63999,37 @@ function drawStepCanvas(step) {
     ctx.fillStyle = dd.fg;
     fillTurnedMark(ctx, cp, x, y);
   }
+  // cubes with removed faces are numbered; openCubesList says which
+  ctx.font = 'bold 9px Arial, sans-serif';
+  openCubesOf(step).forEach((o, i) => {
+    const x = 1 + (o.c + 0.68) * cell, y = 1 + (step.h - 1 - o.r + 0.32) * cell;
+    ctx.fillStyle = '#102a43';
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(i + 1), x, y + 0.5);
+  });
   return cv;
+}
+function openCubesOf(step) {
+  return Object.keys(step.open || {}).map(k => {
+    const [r, c] = k.split(',').map(Number);
+    return { r: r, c: c, faces: step.open[k] };
+  }).sort((a, b) => b.r - a.r || a.c - b.c);      // top row first, as in the picture
+}
+function openCubesList(step) {
+  const ul = document.createElement('ul');
+  ul.className = 'instrOpen';
+  openCubesOf(step).forEach((o, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = i + 1;
+    const names = Object.keys(FACE_NAMES).filter(f => o.faces.includes(f)).map(f => FACE_NAMES[f]);
+    li.append(b, names.length === 1 ? 'קובייה בלי הפאה ה' + names[0] : 'קובייה בלי הפאות: ' + names.join(', '));
+    ul.appendChild(li);
+  });
+  return ul;
 }
 const COLOR_NAMES = { darkgray: 'אפור כהה' };
 function colorName(id) {
@@ -63121,6 +64052,7 @@ function openInstructions(data) {
     title.textContent = 'שלב ' + (i + 1) + (data.steps.length > 1 ? ' — שכבה ' + (i + 1) : '');
     div.appendChild(title);
     div.appendChild(drawStepCanvas(st));
+    if (st.open) div.appendChild(openCubesList(st));
     body.appendChild(div);
   });
   const parts = document.createElement('div');
@@ -63142,6 +64074,7 @@ function openInstructions(data) {
       (cc.type === 'lamp' ? rgbCss(cc.color || 'yellow') : d.bg) + '"></span>' +
       d.name + (cc.type === 'lamp' && !cc.seqText ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
       (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
+      (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
       (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
       (cc.seqText ? ' · ' + (cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
@@ -63464,6 +64397,18 @@ for (const p of PALETTE.concat({ id: 'off', name: 'כבוי' })) {
     lampStrip.refresh();
   });
   document.getElementById('lampColors').append(b);
+}
+// An editor opens as the finger goes down on the board; when it lifts,
+// the phone sends a click to whatever is there by then, which would
+// press a button of the new window. That one click is dropped.
+function dropTapClick() {
+  const off = () => {
+    document.removeEventListener('click', eat, true);
+    document.removeEventListener('pointerdown', off, true);
+  };
+  const eat = e => { e.stopPropagation(); e.preventDefault(); off(); };
+  document.addEventListener('click', eat, true);
+  document.addEventListener('pointerdown', off, true);
 }
 function openLampEditor(cp) {
   lampEdit = { cp: cp, layer: activeLayer };
@@ -63825,7 +64770,9 @@ window.__paintTest = {
   addLayer: addLayer,
   deleteLayer: deleteLayer,
   layerLabel: () => document.getElementById('layerLabel').textContent,
-  ghostOn: () => ghostOn,
+  ghostOn: ghostOn,
+  layerShown: layerShown,
+  toggleLayerShown: toggleLayerShown,
   toggleGhost: toggleGhost,
   ghostAt: (r, c) => cellEls[r][c].classList.contains('ghost'),
   compTotal: () => totalComps(),
@@ -63931,6 +64878,7 @@ window.__paintTest = {
     const pre = snapshot3d();
     addCubeMesh(gx, gy, gz, color);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
     return true;
   },
@@ -63940,6 +64888,7 @@ window.__paintTest = {
     const pre = snapshot3d();
     removeCubeMesh(m);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
     return true;
   },
@@ -63978,6 +64927,16 @@ window.__paintTest = {
     if (!d) return false;
     applyDesignRows(d.build());
     return true;
+  },
+  openFaces: k => { const m = paintCubes.get(k); return m ? m.userData.open.slice() : null; },
+  faceMarks: () => faceMarks.map(m => key3(m.mesh.userData.gx, m.mesh.userData.gy, m.mesh.userData.gz) + ':' + m.face),
+  faceScreenPos(k, face) {
+    const mesh = paintCubes.get(k);
+    if (!mesh) return null;
+    mesh.updateWorldMatrix(true, false);
+    const p = mesh.localToWorld(new THREE.Vector3(...CUBE_TILES[CUBE_FACES.indexOf(face)].off)).project(camera);
+    const rect = renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height };
   },
   cubeScreenPos(k) {
     const mesh = paintCubes.get(k);
@@ -64033,6 +64992,122 @@ window.__paintTest = {
   }
 };
 
+// ----- word screen (Baruch, 29.12) -----
+// The word builder of session 20 behind its own door: opened from the
+// landing, the paint screen and the 3D panel. The flat picture is
+// drawn here as you type; "תלת־ממד" hands the same word to applyWord.
+const wordView = document.getElementById('wordView');
+const wordInput = document.getElementById('wordInput');
+const wordCanvas = document.getElementById('wordCanvas');
+const wordMsg = document.getElementById('wordMsg');
+buildPalette(document.getElementById('wordPalette'), false);
+// flat Clics tiles on squared paper; cells = [{x, y (up), color}]
+function drawFlatCells(cv, cells, w, h, cell) {
+  cv.width = (w + 2) * cell;
+  cv.height = (h + 2) * cell;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = '#e3ebf2';
+  ctx.lineWidth = Math.max(1, cell / 24);
+  ctx.beginPath();
+  for (let x = 0; x <= w + 2; x++) { ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, cv.height); }
+  for (let y = 0; y <= h + 2; y++) { ctx.moveTo(0, y * cell); ctx.lineTo(cv.width, y * cell); }
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1, cell / 14);
+  for (const q of cells) {
+    const x = (q.x + 1) * cell, y = (h - q.y) * cell, g = cell * 0.06;
+    ctx.fillStyle = rgbCss(q.color);
+    ctx.strokeStyle = 'rgba(16, 42, 67, .45)';
+    ctx.beginPath();
+    ctx.roundRect(x + g, y + g, cell - 2 * g, cell - 2 * g, cell * 0.16);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+function flatPictureURL(cubes) {
+  const cv = document.createElement('canvas');
+  const minX = Math.min(...cubes.map(q => q.gx));
+  // back to front, so the front layer wins a shared cell
+  const cells = cubes.slice().sort((a, b) => b.gz - a.gz)
+    .map(q => ({ x: q.gx - minX, y: q.gy, color: q.color }));
+  drawFlatCells(cv, cells, Math.max(...cells.map(q => q.x)) + 1, Math.max(...cells.map(q => q.y)) + 1, 14);
+  return cv.toDataURL('image/png');
+}
+let wordShownColor = null;   // colour of the word last sent to 3D
+function wordText() { return wordInput.value.trim().replace(/\s+/g, ' '); }
+function refreshWordView() {
+  const text = wordText();
+  const word = text ? composeWordRows(text) : null;
+  const cells = [];
+  if (word) {
+    for (let i = 0; i < 6; i++)
+      for (let c = 0; c < word.width; c++)
+        if (word.rows[i][c] === '#') cells.push({ x: c, y: 5 - i, color: wordColor() });
+  }
+  // a short word is drawn on a board-wide sheet, so it is not blown up
+  const w = Math.max(word ? word.width : 0, COLS);
+  const shift = word ? Math.floor((w - word.width) / 2) : 0;
+  for (const q of cells) q.x += shift;
+  drawFlatCells(wordCanvas, cells, w, 6, Math.max(12, Math.min(48, Math.floor(1800 / (w + 2)))));
+  wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
+  const fits = !!word && word.width <= COLS;
+  document.getElementById('word3dBtn').disabled = !word;
+  document.getElementById('wordToBoard').disabled = !fits;
+  wordMsg.classList.toggle('warn', !!text && !word);
+  wordMsg.textContent = !text ? 'כתבו מילה והיא תופיע כאן'
+    : !word ? 'אפשר לכתוב רק אותיות בעברית או באנגלית, בלי מספרים וסימנים'
+    : cells.length + ' קוביות' + (fits
+        ? (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '')
+        : ' · המילה רחבה מהלוח, ולכן אי אפשר לערוך אותה עליו');
+}
+function openWordView() {
+  // coming back from a word in 3D, that word is still in the box
+  wordView.classList.add('open');
+  refreshPalettes();
+  refreshWordView();
+  if (!wordInput.value) wordInput.focus();
+}
+function closeWordView() { wordView.classList.remove('open'); }
+function showWord3d() {
+  const text = wordText();
+  const word = text ? composeWordRows(text) : null;
+  if (!word) { refreshWordView(); return; }
+  // the same word is standing right behind this screen: go back to it
+  // as it is, with any cubes that were added or removed in 3D
+  const behind = wordIn3d() && wordShownColor === wordColor() && !homeOpen &&
+    !document.body.classList.contains('paintOpen');
+  closeWordView();
+  wordInput.blur();
+  if (behind) return;
+  wordShownColor = wordColor();
+  applyWord(word, text);
+  // on a phone the open tools panel covers the model; a word is here
+  // to be seen, so the panel starts closed (☰ opens it)
+  if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) panelToggleBtn.click();
+}
+function wordIn3d() {
+  return currentId === 'paint_model' && !!paintModelName && paintModelName === wordText();
+}
+function refreshWordBtn() {
+  document.getElementById('wordBack').classList.toggle('show', wordIn3d());
+}
+wordInput.addEventListener('input', refreshWordView);
+wordInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) showWord3d(); });
+wordView.addEventListener('keydown', e => { if (e.key === 'Escape') closeWordView(); });
+document.getElementById('wordPalette').addEventListener('click', refreshWordView);
+document.getElementById('word3dBtn').addEventListener('click', showWord3d);
+document.getElementById('wordClose').addEventListener('click', closeWordView);
+document.getElementById('wordToBoard').addEventListener('click', () => {
+  const word = composeWordRows(wordText());
+  if (!word || word.width > COLS) return;
+  applyDesignRows(wordBoardRows(word, wordColor()));
+  closeWordView();
+  openPaintPanel();
+});
+for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
+  document.getElementById(id).addEventListener('click', openWordView);
+
 // ----- landing / home page (Baruch, 28.12 23:47, item 9) -----
 // A designed home view, shown first on load: the RoboKeff logo,
 // what the editor does, and how it works. While it is open the
@@ -64073,6 +65148,12 @@ if (sharedEntry) openModelPage(sharedEntry);
 
 // extra verification hooks (session 9: big wheel, colours, landing)
 Object.assign(window.__paintTest, {
+  // rotate the model by degrees
+  setRotMode: setRotMode,
+  setModelRot: commitModelRot,
+  modelRot: () => modelRot(rotRoot()).slice(),
+  rotRingScreen: (axis, deg) => { placeRotGizmo(); return toScreen(ringPoint(axis, deg * Math.PI / 180)).toArray(); },
+  modelLowest: () => new THREE.Box3().setFromObject(rotRoot().userData.spin, true).min.y,
   compColors: () => {
     const out = {};
     for (const m of paintCompMeshes) {
