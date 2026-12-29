@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
+<style id="wide-board">
+  /* a board too wide for the screen slides sideways inside its place;
+     the slider under it stays put (it works in paint mode too, where a
+     finger on the board paints) */
+  #gridPan { display: none; }
+  #paintMain #gridWrap.pan { display: grid; grid-template-columns: max-content; justify-content: start; align-content: center;
+    direction: ltr; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+  #paintMain #gridWrap.pan::-webkit-scrollbar { display: none; }
+  #paintMain #gridWrap.pan #grid { max-width: none; max-height: none; }
+  #paintMain #gridWrap.pan #gridPan { display: block; position: sticky; left: 0; justify-self: start; direction: ltr;
+    height: 36px; margin: 4px 0 0; accent-color: #1565c0; cursor: pointer; }
+</style>
 <style id="word-screen">
   /* ===== WORD SCREEN (Baruch, 29.12) =====
      "ביקשתי לכתוב מילים בעברית או אנגלית ולראות אותם תלת מימד או
@@ -57376,7 +57388,7 @@ export {
     </div>
     <div id="paintCount"></div>
     </div>
-    <div id="gridWrap"><div id="grid"></div></div>
+    <div id="gridWrap"><div id="grid"></div><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div>
   </div>
   <div id="paintMore">
     <div id="moreHead">
@@ -58134,7 +58146,14 @@ renderer.setAnimationLoop(() => {
   if (videoRec) drawVideoFrame(videoRec.film);   // same task as the render: the WebGL buffer is still readable
 });
 // ---------- paint board (לוח צביעה) + cube editing ----------
-const COLS = 14, ROWS = 18, PITCH = 6.35, CUBE_CZ = 3.175;
+// The board is 14 columns wide and widens for a drawing that needs more
+// (Baruch, 30.12: a word wider than the board could not be edited).
+// COLS is the width of the board that is open NOW; it follows the
+// loaded layers (bindActive). Saved models and ready designs carry
+// their own width in their rows, so code that reads those uses it.
+const BASE_COLS = 14, MAX_COLS = 200;
+let COLS = BASE_COLS;
+const ROWS = 18, PITCH = 6.35, CUBE_CZ = 3.175;
 const WHEEL_R = { wheel: PITCH * 0.75, bigwheel: PITCH * 1.25 };
 const LS_KEY = 'clicsPaintBoardV1';
 const PALETTE = [
@@ -58247,20 +58266,22 @@ function compDims(cp) {
   const d = COMP_DEFS[cp.type];
   return { w: d.w, h: d.h };
 }
-function emptyBoard() {
-  return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+function emptyBoard(cols = COLS) {
+  return Array.from({ length: ROWS }, () => Array(cols).fill(null));
 }
 function validBoard(b) {
   return Array.isArray(b) && b.length === ROWS &&
-    b.every(r => Array.isArray(r) && r.length === COLS);
+    Array.isArray(b[0]) && b[0].length >= BASE_COLS && b[0].length <= MAX_COLS &&
+    b.every(r => Array.isArray(r) && r.length === b[0].length);
 }
-function validComp(cp) {
+function validComp(cp) { return validCompIn(cp, COLS); }
+function validCompIn(cp, cols) {
   if (!cp || !COMP_DEFS[cp.type]) return false;
   const d = compDims(cp);
   return cp.r >= 0 && cp.c >= 0 &&
-    cp.r + d.h <= ROWS && cp.c + d.w <= COLS;
+    cp.r + d.h <= ROWS && cp.c + d.w <= cols;
 }
-function emptyLayer() { return { b: emptyBoard(), comps: [] }; }
+function emptyLayer(cols = COLS) { return { b: emptyBoard(cols), comps: [] }; }
 // Normalize ANY saved board shape into { layers, activeLayer }.
 // History of the saved shape under the same key clicsPaintBoardV1:
 // the oldest saves are a bare board array; then { b, comps } (a single
@@ -58288,8 +58309,8 @@ function layersFromSaved(parsed) {
     if (Array.isArray(parsed.layers) && parsed.layers.length) {
       const ls = [];
       for (const L of parsed.layers) {
-        if (!L || !validBoard(L.b)) return null;
-        ls.push({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(validComp) });
+        if (!L || !validBoard(L.b) || L.b[0].length !== parsed.layers[0].b[0].length) return null;
+        ls.push({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(cp => validCompIn(cp, L.b[0].length)) });
       }
       let a = parsed.activeLayer | 0;
       if (a < 0 || a >= ls.length) a = 0;
@@ -58304,7 +58325,7 @@ function layersFromSaved(parsed) {
       return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes) };
     }
     if (validBoard(parsed.b)) {          // single-layer format
-      return { layers: [{ b: parsed.b, comps: (Array.isArray(parsed.comps) ? parsed.comps.filter(validComp) : []) }], activeLayer: 0, ropes: [] };
+      return { layers: [{ b: parsed.b, comps: (Array.isArray(parsed.comps) ? parsed.comps.filter(cp => validCompIn(cp, parsed.b[0].length)) : []) }], activeLayer: 0, ropes: [] };
     }
   }
   return null;
@@ -58405,13 +58426,14 @@ function bindActive() {
   layerHidden[activeLayer] = false;
   board = layers[activeLayer].b;
   components = layers[activeLayer].comps;
+  if (board[0].length !== COLS) { COLS = board[0].length; buildCells(); fitGrid(); }
 }
 function syncActive() {
   layers[activeLayer].b = board;
   layers[activeLayer].comps = components;
 }
-function resetToSingleLayer() {
-  layers = [emptyLayer()];
+function resetToSingleLayer(cols = BASE_COLS) {
+  layers = [emptyLayer(cols)];
   activeLayer = 0;
   ropes = [];
   layerHidden = [];
@@ -58442,17 +58464,26 @@ let model3dStale = true;           // board changed since the 3D set was built/e
 // ----- board UI -----
 const gridEl = document.getElementById('grid');
 const paintCountEl = document.getElementById('paintCount');
+const ropeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 const cellEls = [];
-for (let dr = 0; dr < ROWS; dr++) {
-  const r = ROWS - 1 - dr;         // display top row = highest board row
-  cellEls[r] = [];
-  for (let c = 0; c < COLS; c++) {
-    const d = document.createElement('div');
-    d.className = 'cell';
-    gridEl.appendChild(d);
-    cellEls[r][c] = d;
+function buildCells() {
+  const els = [];
+  for (let dr = 0; dr < ROWS; dr++) {
+    const r = ROWS - 1 - dr;         // display top row = highest board row
+    cellEls[r] = [];
+    for (let c = 0; c < COLS; c++) {
+      const d = document.createElement('div');
+      d.className = 'cell';
+      els.push(d);
+      cellEls[r][c] = d;
+    }
   }
+  gridEl.replaceChildren(...els, ropeSvg);
+  gridEl.style.gridTemplateColumns = 'repeat(' + COLS + ', minmax(0, 1fr))';
+  ropeSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
 }
+COLS = board[0].length;              // the drawing saved on this device may be a wide one
+buildCells();
 // the rotating part drawn on its board cell: black tile with hinges,
 // blue insert, round hub and the plus-shaped hole
 const TURNTABLE_CELL_BG = 'url("data:image/svg+xml,' + encodeURIComponent(
@@ -58537,11 +58568,8 @@ function paintCellEl(r, c) {
 // like a dimension line in a drawing. One SVG over the grid, in cell
 // units (14x18), so it scales with the board and never takes a tap.
 // A rope with an end on another layer is drawn faintly.
-const ropeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 ropeSvg.id = 'ropeSvg';
-ropeSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
 ropeSvg.setAttribute('aria-hidden', 'true');
-gridEl.appendChild(ropeSvg);
 let ropeHover = null;              // cell under the mouse while the load is being picked
 function ropeMotorPoint(ref) {
   const L = layers[ref.layer];
@@ -58725,7 +58753,7 @@ window.addEventListener('keydown', e => {
   const dir = /^Arrow(Up|Down|Left|Right)$/.test(e.key) ? e.key.slice(5).toLowerCase() : null;
   if ((!dir && e.key !== 'Escape') || e.ctrlKey || e.metaKey || e.altKey) return;
   if (!document.body.classList.contains('paintOpen') || !selectedComp()) return;
-  const front = document.elementFromPoint(...(g => [g.left + g.width / 2, g.top + g.height / 2])(gridEl.getBoundingClientRect()));
+  const front = document.elementFromPoint(...(g => [g.left + g.width / 2, g.top + g.height / 2])(gridWrapEl.getBoundingClientRect()));
   if (!gridEl.contains(front)) return;          // a dialog, the gallery or "עוד כלים" covers it
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
   e.preventDefault();
@@ -58973,6 +59001,10 @@ function handleRopeTap(r, c) {
   }
 }
 function cellAtPoint(x, y) {
+  if (gridWrapEl.classList.contains('pan')) {   // the part scrolled out of view is not under the finger
+    const w = gridWrapEl.getBoundingClientRect();
+    if (x < w.left || x > w.right) return null;
+  }
   const rect = gridEl.getBoundingClientRect();
   const c = Math.floor((x - rect.left) / rect.width * COLS);
   const dr = Math.floor((y - rect.top) / rect.height * ROWS);
@@ -59402,7 +59434,7 @@ function designRowsTopFirst(lines, mainId, accentId) {
   for (let r = 0; r < ROWS; r++) {
     const line = lines[ROWS - 1 - r] || '';
     const row = [];
-    for (let c = 0; c < COLS; c++) {
+    for (let c = 0; c < BASE_COLS; c++) {
       const ch = line[c] || '.';
       row.push(ch === 'M' ? mainId : ch === 'A' ? accentId : (CHAR_COLORS[ch] || null));
     }
@@ -59418,7 +59450,7 @@ function templateDesignRows(templateName, charMap, mainId, accentId) {
   for (let r = 0; r < ROWS; r++) {
     const line = (src && src[r]) || '';
     const row = [];
-    for (let c = 0; c < COLS; c++) {
+    for (let c = 0; c < BASE_COLS; c++) {
       let ch = line[c] || '.';
       if (charMap[ch]) ch = charMap[ch];
       row.push(ch === 'M' ? mainId : ch === 'A' ? accentId : (CHAR_COLORS[ch] || null));
@@ -59586,12 +59618,9 @@ const TEXT_UNKNOWN_MSG =
 // - A word-final כ/מ/נ/פ/צ becomes ך/ם/ן/ף/ץ (per space-separated
 //   word); final forms typed by the user are kept as-is.
 // - Letters are spaced 1 empty column, words 3 empty columns.
-// Result paths: width <= COLS -> the word is drawn on the board
-// (floor rows, centred) AND generated, so it is editable on the
-// board and visible in 3D; width > COLS -> the cube set is built
-// directly (one layer thick) and named by the word. Either way the
-// model is shown in the 3D view under the word's name, and the
-// message line says which path was taken.
+// Result: the word is drawn on the board (floor rows, centred; the
+// board widens for a long word) AND generated, so it is editable on
+// the board and shown in the 3D view under the word's name.
 const WORD_FINALS = { 'כ': 'ך', 'מ': 'ם', 'נ': 'ן', 'פ': 'ף', 'צ': 'ץ' };
 function composeWordRows(text) {
   const t = (text || '').trim();
@@ -59638,10 +59667,13 @@ function composeWordRows(text) {
   return { width: width, rows: rows, cells: cells, hebrew: hebrew };
 }
 function wordColor() { return DATA.colors[selectedColor] ? selectedColor : 'black'; }
-// a word that fits the board, as board rows (floor rows, centred)
+// a word as board rows (floor rows, centred)
 function wordBoardRows(word, color) {
-  const rows = emptyBoard();
-  const c0 = Math.floor((COLS - word.width) / 2);
+  // a word wider than the usual board gets a wider one, with a free
+  // column on each side
+  const cols = word.width <= BASE_COLS ? BASE_COLS : word.width + 2;
+  const rows = emptyBoard(cols);
+  const c0 = Math.floor((cols - word.width) / 2);
   for (let i = 0; i < 6; i++)
     for (let c = 0; c < word.width; c++)
       if (word.rows[i][c] === '#') rows[5 - i][c0 + c] = color;
@@ -59650,24 +59682,12 @@ function wordBoardRows(word, color) {
 function applyWord(word, text) {
   const msgEl = document.getElementById('textGenMsg');
   const color = wordColor();
-  if (word.width <= COLS) {
-    applyDesignRows(wordBoardRows(word, color));
-    generateFromBoard();
-    paintModelName = text;
-    updatePaintInfo();
-    msgEl.textContent = 'המילה "' + text + '" נוצרה על הלוח והוצגה בתלת־ממד';
-    return { ok: true, word: true, path: 'board', name: text, cubes: word.cells };
-  }
-  const cubes = [];
-  for (let i = 0; i < 6; i++)
-    for (let c = 0; c < word.width; c++)
-      if (word.rows[i][c] === '#') cubes.push({ gx: c, gy: 5 - i, gz: 0, color: color });
-  buildPaintModelFromSet({ cubes: cubes, comps: [] });
-  model3dStale = false;      // so "שמור דגם" keeps the word's cubes
+  applyDesignRows(wordBoardRows(word, color));
+  generateFromBoard();
   paintModelName = text;
   updatePaintInfo();
-  msgEl.textContent = 'המילה "' + text + '" ארוכה מהלוח — נוצרה ישירות בתלת־ממד';
-  return { ok: true, word: true, path: 'direct', name: text, cubes: cubes.length };
+  msgEl.textContent = 'המילה "' + text + '" נוצרה על הלוח והוצגה בתלת־ממד';
+  return { ok: true, word: true, path: 'board', name: text, cubes: word.cells };
 }
 function hebrewWordBoundaryOk(text, idx, len) {
   const heb = ch => ch >= '\u05D0' && ch <= '\u05EA';
@@ -59708,7 +59728,7 @@ function findTextColors(text) {
 // undo step — shared by text creation and the gallery
 function applyDesignRows(rows) {
   const snap = snapshotState();
-  resetToSingleLayer();   // text/gallery designs load into layer 1
+  resetToSingleLayer(rows[0].length);   // text/gallery designs load into layer 1
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       board[r][c] = rows[r][c];
@@ -59785,7 +59805,7 @@ function fitGrid() {
   // fitted the same way in scroll mode too — it cannot jump or
   // resize when the mode switches. Desktop scroll mode keeps the
   // classic CSS-sized full-width board.
-  if (boardMode === 'scroll' &&
+  if (boardMode === 'scroll' && COLS === BASE_COLS &&
       !window.matchMedia('(max-width: 1023px)').matches) {
     gridEl.style.width = '';
     gridEl.style.height = '';
@@ -59802,10 +59822,24 @@ function fitGrid() {
   const availW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const availH = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   if (availW < 10 || availH < 10) return;
-  const w = Math.min(availW, availH * COLS / ROWS);
-  gridEl.style.width = w + 'px';
-  gridEl.style.height = (w * ROWS / COLS) + 'px';
+  // a wide board shrinks to fit only while its cells stay big enough to
+  // tap; past that it keeps its cells and slides sideways (#gridPan)
+  let cell = Math.min(availW / COLS, availH / ROWS);
+  const pan = COLS > BASE_COLS && cell < Math.min(24, availH / ROWS) - 0.01;
+  if (pan) cell = Math.min(24, (availH - 40) / ROWS);
+  gridWrapEl.classList.toggle('pan', pan);
+  gridEl.style.width = (cell * COLS) + 'px';
+  gridEl.style.height = (cell * ROWS) + 'px';
+  syncPan();
 }
+const gridPanEl = document.getElementById('gridPan');
+function syncPan() {
+  gridPanEl.max = Math.max(0, gridWrapEl.scrollWidth - gridWrapEl.clientWidth);
+  gridPanEl.style.width = gridWrapEl.clientWidth + 'px';
+  gridPanEl.value = gridWrapEl.scrollLeft;
+}
+gridPanEl.addEventListener('input', () => { gridWrapEl.scrollLeft = +gridPanEl.value; });
+gridWrapEl.addEventListener('scroll', syncPan);
 if (window.ResizeObserver) new ResizeObserver(() => fitGrid()).observe(gridWrapEl);
 window.addEventListener('resize', fitGrid);
 function showMore() {
@@ -61515,7 +61549,7 @@ function swapGalleryEntryIntoViewer(en) {
       : en.design.build(en.design.main, en.design.accent);
   const cubes = [];
   for (let r = 0; r < ROWS; r++)
-    for (let c = 0; c < COLS; c++)
+    for (let c = 0; c < rows[r].length; c++)
       if (rows[r][c]) cubes.push({ gx: c, gy: r, gz: 0, color: rows[r][c] });
   buildPaintModelFromSet({ cubes: cubes, comps: [] });
 }
@@ -62042,7 +62076,7 @@ function setFromLayers(ls) {
   for (let k = 0; k < ls.length; k++) {
     const L = ls[k];
     for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
+      for (let c = 0; c < L.b[r].length; c++) {
         if (L.b[r][c]) cubes.push({ gx: c, gy: r, gz: k, color: L.b[r][c] });
       }
     }
@@ -62677,19 +62711,19 @@ document.querySelectorAll('#galleryLevels .gLvlBtn').forEach(b =>
 
 function templateBoardRows(name) {
   const rows = TEMPLATES[name];
-  const out = emptyBoard();
+  const out = emptyBoard(BASE_COLS);
   if (!rows) return out;
   for (let r = 0; r < ROWS && r < rows.length; r++)
-    for (let c = 0; c < COLS && c < rows[r].length; c++)
+    for (let c = 0; c < BASE_COLS && c < rows[r].length; c++)
       out[r][c] = CHAR_COLORS[rows[r][c]] || null;
   return out;
 }
 // a pixel model as board rows (colour ids, bottom row first — the
 // stored char rows decode through the same CHAR_COLORS as templates)
 function pixelBoardRows(pm) {
-  const out = emptyBoard();
+  const out = emptyBoard(BASE_COLS);
   for (let r = 0; r < ROWS && r < pm.rows.length; r++)
-    for (let c = 0; c < COLS && c < pm.rows[r].length; c++)
+    for (let c = 0; c < BASE_COLS && c < pm.rows[r].length; c++)
       out[r][c] = CHAR_COLORS[pm.rows[r][c]] || null;
   return out;
 }
@@ -62713,16 +62747,16 @@ function fillTurnedMark(ctx, cp, x, y) {
   ctx.restore();
 }
 function boardThumbURL(boardRows, comps) {
-  const cell = 14, pad = 4;
+  const cell = 14, pad = 4, cols = boardRows[0].length;
   const cv = document.createElement('canvas');
-  cv.width = COLS * cell + pad * 2;
+  cv.width = cols * cell + pad * 2;
   cv.height = ROWS * cell + pad * 2;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, cv.width, cv.height);
   const list = comps || [];
   for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
+    for (let c = 0; c < cols; c++) {
       const x = pad + c * cell, y = pad + (ROWS - 1 - r) * cell;
       const cp = compAtIn(list, r, c);
       ctx.strokeStyle = '#d7dee5';
@@ -62846,20 +62880,21 @@ function galleryEntryThumb(en) {
   if (en.kind === 'template') return boardThumbURL(templateBoardRows(en.template), []);
   if (en.kind === 'design') return boardThumbURL(en.design.build(en.design.main, en.design.accent), []);
   if (en.kind === 'saved') {
-    // a model wider than the board (a long word) was never on the
-    // board: picture its cubes, not the drawing that was there
-    const wide = en.entry.model3d && en.entry.model3d.cubes.some(cu => cu.gx >= COLS);
-    if (wide) return flatPictureURL(en.entry.model3d.cubes);
+    // a long word saved before the board could widen was never on
+    // the board: picture its cubes, not the drawing that was there
     const norm = entryLayers(en.entry);
+    const cols = norm ? norm.layers[0].b[0].length : BASE_COLS;
+    const wide = en.entry.model3d && en.entry.model3d.cubes.some(cu => cu.gx >= cols);
+    if (wide) return flatPictureURL(en.entry.model3d.cubes);
     if (norm) {
       // thumbnail: all layers merged into one board (the FRONT layer
       // wins a shared cell — it is what a viewer sees first)
-      const merged = emptyBoard();
+      const merged = emptyBoard(cols);
       const mcomps = [];
       for (let k = norm.layers.length - 1; k >= 0; k--) {
         const L = norm.layers[k];
         for (let r = 0; r < ROWS; r++)
-          for (let c = 0; c < COLS; c++)
+          for (let c = 0; c < cols; c++)
             if (L.b[r][c]) merged[r][c] = L.b[r][c];
       }
       for (let k = 0; k < norm.layers.length; k++) mcomps.push(...norm.layers[k].comps);
@@ -63404,7 +63439,9 @@ function rotatePainting(dir) {
   // refused whole — nothing changes. A motor's footprint swaps
   // with its orientation (2x1 מאוזן becomes 1x2 מאונך and back);
   // 2x2 and 1x1 parts are footprint-invariant.
-  const mapCell = (r, c) => dir > 0 ? [15 - c, r - 2] : [c + 2, 15 - r];
+  // On a wider board both numbers follow its own centre.
+  const mid = (COLS - 1) / 2, sum = Math.floor(8.5 + mid), dif = Math.floor(8.5 - mid);   // 15 and 2 at 14 columns
+  const mapCell = (r, c) => dir > 0 ? [sum - c, r - dif] : [c + dif, sum - r];
   for (const L of layers) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
       if (L.b[r][c]) {
@@ -63635,9 +63672,9 @@ function stepsFromLayers(ls) {
   return ls.map(L => {
     const cells = {};
     for (let r = 0; r < ROWS; r++)
-      for (let c = 0; c < COLS; c++)
+      for (let c = 0; c < L.b[r].length; c++)
         if (L.b[r][c]) cells[r + ',' + c] = L.b[r][c];
-    return { cells: cells, w: COLS, h: ROWS,
+    return { cells: cells, w: L.b[0].length, h: ROWS,
       comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c,
         color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
         ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
@@ -63935,11 +63972,11 @@ function packGlyphRows(ch) {
   const g = effectiveGlyph(ch);
   if (!g) return null;
   const w = Math.max(...g.map(r => r.length));
-  const c0 = Math.floor((COLS - w) / 2);
+  const c0 = Math.floor((BASE_COLS - w) / 2);
   const rows = [];
   for (let r = 0; r < ROWS; r++) {
     let row = '';
-    for (let c = 0; c < COLS; c++) {
+    for (let c = 0; c < BASE_COLS; c++) {
       let on = false;
       if (r < 6) {
         const gr = g[5 - r];
@@ -64559,20 +64596,19 @@ function refreshWordView() {
         if (word.rows[i][c] === '#') cells.push({ x: c, y: 5 - i, color: wordColor() });
   }
   // a short word is drawn on a board-wide sheet, so it is not blown up
-  const w = Math.max(word ? word.width : 0, COLS);
+  const w = Math.max(word ? word.width : 0, BASE_COLS);
   const shift = word ? Math.floor((w - word.width) / 2) : 0;
   for (const q of cells) q.x += shift;
   drawFlatCells(wordCanvas, cells, w, 6, Math.max(12, Math.min(48, Math.floor(1800 / (w + 2)))));
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
-  const fits = !!word && word.width <= COLS;
   document.getElementById('word3dBtn').disabled = !word;
-  document.getElementById('wordToBoard').disabled = !fits;
+  document.getElementById('wordToBoard').disabled = !word;
   wordMsg.classList.toggle('warn', !!text && !word);
   wordMsg.textContent = !text ? 'כתבו מילה והיא תופיע כאן'
     : !word ? 'אפשר לכתוב רק אותיות בעברית או באנגלית, בלי מספרים וסימנים'
-    : cells.length + ' קוביות' + (fits
-        ? (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '')
-        : ' · המילה רחבה מהלוח, ולכן אי אפשר לערוך אותה עליו');
+    : cells.length + ' קוביות' +
+      (word.width > BASE_COLS ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
+      (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '');
 }
 function openWordView() {
   // coming back from a word in 3D, that word is still in the box
@@ -64613,10 +64649,12 @@ document.getElementById('word3dBtn').addEventListener('click', showWord3d);
 document.getElementById('wordClose').addEventListener('click', closeWordView);
 document.getElementById('wordToBoard').addEventListener('click', () => {
   const word = composeWordRows(wordText());
-  if (!word || word.width > COLS) return;
+  if (!word) return;
   applyDesignRows(wordBoardRows(word, wordColor()));
   closeWordView();
   openPaintPanel();
+  // a long word opens at its beginning: on the right in Hebrew
+  requestAnimationFrame(() => { fitGrid(); gridWrapEl.scrollLeft = word.hebrew ? gridWrapEl.scrollWidth : 0; });
 });
 for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
   document.getElementById(id).addEventListener('click', openWordView);
