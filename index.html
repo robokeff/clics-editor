@@ -194,6 +194,10 @@
   .leCell.on { background: #263238; border-color: #263238; }
   .leHint { font-size: 14px; color: #6b7d8f; text-align: center; }
   .leCard .modalBtns { width: 100%; }
+  /* a phone on its side: the whole letter and its buttons stay reachable */
+  .leCard { max-height: calc(100dvh - 12px); overflow-y: auto; }
+  .leCard > * { flex: none; }
+  @media (max-height: 560px) { .leCard { padding: 10px 14px; gap: 6px; } #leGrid { width: min(300px, 78vw, 34dvh); } }
   #leReset { background: #fff; color: #33475c; border-color: #8fa5ba; }
   #leClose { background: #fff; color: #33475c; border-color: #8fa5ba; }
   .gEdited { position: absolute; top: 6px; inset-inline-end: 6px; background: #7a2e0e; color: #fff;
