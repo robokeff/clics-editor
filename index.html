@@ -334,18 +334,18 @@
   #compBar button:active { transform: scale(0.97); }
   /* session 15: motor orientation row — visible only while the
      motor tool is selected */
-  :is(#motorOrientRow, #compMoveRow) { display: none; gap: 8px; align-items: center; justify-content: center;
+  :is(#motorOrientRow, #compMoveRow, #springRow) { display: none; gap: 8px; align-items: center; justify-content: center;
     flex-wrap: wrap; margin-top: 8px; }
-  :is(#motorOrientRow, #compMoveRow).show { display: flex; }
-  :is(#motorOrientRow, #compMoveRow) .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
-  :is(#motorOrientRow, #compMoveRow) .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
-  :is(#motorOrientRow, #compMoveRow) button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  :is(#motorOrientRow, #compMoveRow, #springRow).show { display: flex; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
     border-radius: 10px; border: 2px solid #5b7a94; background: #eef4f9; color: #274b63;
     padding: 6px 14px; min-height: 38px; }
-  :is(#motorOrientRow, #compMoveRow) button.sel { background: #274b63; color: #fff; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) button.sel { background: #274b63; color: #fff; }
   /* both rows stay in sight above the pinned create button, wherever
      the list of parts is scrolled to */
-  #paintMain :is(#motorOrientRow, #compMoveRow).show { position: sticky; bottom: 66px; top: 0; z-index: 2;
+  #paintMain :is(#motorOrientRow, #compMoveRow, #springRow).show { position: sticky; bottom: 66px; top: 0; z-index: 2;
     background: var(--ui-bg); padding: 6px 0; margin-top: 0; }
   #compMoveRow .keys { display: flex; gap: 6px; direction: ltr; }
   #compMoveRow .keys button { min-width: 44px; min-height: 44px; padding: 4px 8px; font-size: 18px; touch-action: manipulation; }
@@ -997,7 +997,7 @@
     /* the commands flow under the board, in reading order */
     #paintMain #boardModes, #paintMain .paintRowLabel,
     #paintMain #palette, #paintMain #compBar,
-    #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar { order: 2; }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar { order: 2; }
     #paintMain #paintActions { order: 3; }
     /* the open 3D side panel on a narrow phone caps at ~85vw
        (session 28 fixed it at 320px — 89% of a 360px screen) */
@@ -1074,14 +1074,14 @@
 
   /* ---------- one button language ---------- */
   #paintTopRow button, #boardModes button, #layerBar button, #paintActions button,
-  :is(#motorOrientRow, #compMoveRow) button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
+  :is(#motorOrientRow, #compMoveRow, #springRow) button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
   #sidePanel #editbar button, #sidePanel #bar button, #sidePanel header button,
   #instrHead button, .gLvlBtn, .gBtn, .libItem button, #exportClose, #textGenBtn {
     border-width: 1.5px; border-style: solid; border-color: var(--ui-line); background: #ffffff; color: var(--ui-ink);
     border-radius: 12px; font-family: inherit; font-weight: 700; cursor: pointer;
   }
   #generateBtn, #textGenBtn, #boardModes button.active, #layerBar #layerGhost.on,
-  :is(#motorOrientRow, #compMoveRow) button.sel, .gLvlBtn.sel, #compBar button.sel,
+  :is(#motorOrientRow, #compMoveRow, #springRow) button.sel, .gLvlBtn.sel, #compBar button.sel,
   #sidePanel #editbar #editModes button.active, #sidePanel #editbar #motorsBtn.active {
     background: var(--ui-blue); border-color: var(--ui-blue); color: #ffffff;
   }
@@ -1282,12 +1282,12 @@
     #paintMain #paintSide > * { width: 100%; }
     #paintMain #paintCount, #paintMain #saveForm { order: 2; }
     #paintMain #palette, #paintMain #paintActions > button { order: 3; }
-    #paintMain #compBar, #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar,
+    #paintMain #compBar, #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar,
     #paintMain #paintSide > .paintRowLabel { order: 4; }
     #paintMain #paintSide > #boardModes + .paintRowLabel { display: none; }
     #paintMain .arrangeCluster > button { order: 5; }
     #paintMain #boardModes { order: 6; }
-    #paintMain :is(#motorOrientRow, #compMoveRow).show { top: calc(72px + var(--ui-board)); }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow).show { top: calc(72px + var(--ui-board)); }
     /* a focused field stops below the pinned board, not under it */
     #paintMain { scroll-padding: calc(80px + var(--ui-board)) 0 66px; }
     #paintMain #paintActions > #generateBtn { order: 9; }
@@ -1341,7 +1341,7 @@
       min-height: 0; overflow-y: auto; padding: 0 2px 8px; }
     #paintMain #paintSide > #palette, #paintMain #paintActions > button,
     #paintMain #paintSide > .paintRowLabel, #paintMain #compBar,
-    #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar { order: 1; }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar { order: 1; }
     #paintMain .arrangeCluster > button { order: 2; }
     #paintMain #paintCount, #paintMain #saveForm { order: 0; }
     #paintMain #boardModes { order: 3; }
@@ -57533,6 +57533,7 @@ export {
       <button data-comp="buttonmod"><img class="compIcon" data-comp-icon="buttonmod" alt=""><span>מודול כפתור 1×1</span></button>
       <button data-comp="lamp"><img class="compIcon" data-comp-icon="lamp" alt=""><span>מנורה 1×1</span></button>
       <button data-comp="turntable"><img class="compIcon" data-comp-icon="turntable" alt=""><span>חלק מסובב 1×1</span></button>
+      <button data-comp="spring"><img class="compIcon" data-comp-icon="spring" alt=""><span>קפיץ ספירלה</span></button>
       <button data-comp="rope"><span>🪢 חבל</span></button>
       <button data-comp="led"><span>🖥️ מסך לד</span></button>
       <button data-comp="lampseq"><span>🚦 רצף מנורה</span></button>
@@ -57542,6 +57543,13 @@ export {
       <button id="moV">מאונך</button>
       <button id="moH" class="sel">מאוזן</button>
       <span class="moHint" id="moHint">הקש על מנוע קיים בלוח כדי לסובב אותו</span>
+    </div>
+    <div id="springRow">
+      <span class="moLabel">אורך הקפיץ:</span>
+      <button id="springLess" aria-label="קפיץ קצר יותר">−</button>
+      <span class="moLabel" id="springLenText" aria-live="polite"></span>
+      <button id="springMore" aria-label="קפיץ ארוך יותר">＋</button>
+      <span class="moHint">הקש על חלק מסובב כדי לחבר לו קפיץ, ואז בחר צבע והקש עליו שוב כדי לשים חלק על הקפיץ</span>
     </div>
     <div id="compMoveRow">
       <span class="moLabel" id="cmLabel"></span>
@@ -58481,6 +58489,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
   tickProg(performance.now());
+  tickSprings(performance.now());
   tickSeqs(performance.now());
   tickRotate();
   renderer.render(scene, camera);
@@ -58729,6 +58738,17 @@ function lampColorId(cp) {
   return (cp && cp.type === 'lamp' && cp.color && DATA.colors[cp.color])
     ? cp.color : 'yellow';
 }
+// ----- spiral spring (Baruch, 30.12: "קפיץ ספירלה שמתחבר לחלק מסובב
+// ... ואני יכול לחבר לו חלק קליקס, מתקדם על הקפיץ, כמו מכונת ממתקים") -----
+// The spring belongs to a rotating part: { type: 'turntable', …,
+// spring: length in cells }. It runs along the part's axle: out of the
+// front, over the cells of the layers before it; or, lying above a
+// motor, straight up from the part's own cell.
+const SPRING_MIN = 2, SPRING_MAX = 8;
+function springLenOf(o) {          // a board component or a set component; 0 = none
+  const n = o && (o.type || o.comp) === 'turntable' ? o.spring : 0;
+  return Number.isInteger(n) && n >= SPRING_MIN && n <= SPRING_MAX ? n : 0;
+}
 // ----- sequences (Baruch, 29.12: "רצף של תמונות במסך ולקבוע כמה זמן
 // כל תמונה תוצג ... רצפים של המנורה בצבעים שונים וזמנים שונים") -----
 // Plain data beside the single picture / single colour, so that a
@@ -58764,6 +58784,7 @@ function normalizeLampSeq(v) {
 }
 function framePixels(f) { return [...f.pixels].map(ch => ch === '1'); }
 function cleanSeqs(cp) {
+  if (springLenOf(cp)) cp.spring = springLenOf(cp); else delete cp.spring;
   const ls = cp.type === 'controller' ? normalizeLedSeq(cp.ledSeq) : null;
   const ps = cp.type === 'lamp' ? normalizeLampSeq(cp.lampSeq) : null;
   if (ls) {
@@ -58776,12 +58797,14 @@ function cleanSeqs(cp) {
   } else delete cp.lampSeq;
 }
 function copySeqs(from, to) {
+  if (springLenOf(from)) to.spring = springLenOf(from);
   if (from.ledSeq) to.ledSeq = JSON.parse(JSON.stringify(from.ledSeq));
   if (from.lampSeq) to.lampSeq = JSON.parse(JSON.stringify(from.lampSeq));
 }
 function secText(ms) { return ms / 1000 + ' שנ׳'; }
 // the sequence in words, for the instructions page
 function seqTextOf(cp) {
+  if (springLenOf(cp)) return 'עם קפיץ ספירלה באורך ' + springLenOf(cp);
   const ls = cp.type === 'controller' && normalizeLedSeq(cp.ledSeq);
   if (ls) return ls.frames.map(f => '"' + f.name + '" ' + secText(f.ms)).join(', ');
   const ps = cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq);
@@ -58889,6 +58912,13 @@ COLS = board[0].length;              // the drawing saved on this device may be 
 buildCells();
 // the rotating part drawn on its board cell: black tile with hinges,
 // blue insert, round hub and the plus-shaped hole
+const SPRING_SVG = d => 'url("data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="none" stroke-linecap="round">' +
+  '<path stroke="#ffffff" stroke-width="6" d="' + d + '"/><path stroke="#5d6b78" stroke-width="3" d="' + d + '"/></g></svg>') +
+  '") center / 100% no-repeat';
+// seen from its end, and from its side
+const SPRING_END_BG = SPRING_SVG('M20 20c0-4 6-4 6 1c0 7-12 7-12-1c0-10 18-10 18 1c0 13-24 13-24-1c0-13 18-17 25-8');
+const SPRING_SIDE_BG = SPRING_SVG('M6 38C6 30 34 34 34 27S6 24 6 17S34 14 34 7S20 2 12 2');
 const TURNTABLE_CELL_BG = 'url("data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">' +
   '<path fill="#1b1c20" d="M8 6h5V2h4v4h6V2h4v4h5v3h6v9h-6v4h6v9h-6v3h-5v4h-4v-4h-6v4h-4v-4H8v-3H2v-9h6v-4H2V9h6z"/>' +
@@ -58924,6 +58954,7 @@ function paintCellEl(r, c) {
     if (cp.type === 'turntable') {
       el.textContent = '';
       el.style.background = TURNTABLE_CELL_BG + ', ' + (board[r][c] ? rgbCss(board[r][c]) : '#dfe6ee');
+      if (springLenOf(cp)) el.style.background = (liesOnMotor(components, cp) ? SPRING_SIDE_BG : SPRING_END_BG) + ', ' + el.style.background;
       const held = attachedCubeColor(cp);     // the cube it carries shows as a frame
       if (held) el.style.boxShadow = 'inset 0 0 0 4px ' + rgbCss(held);
     }
@@ -58940,6 +58971,9 @@ function paintCellEl(r, c) {
     el.style.color = gcp ? COMP_DEFS[gcp.type].fg : '';
     if (gcp && gcp.r === r && gcp.c === c) el.textContent = COMP_DEFS[gcp.type].mark;
     if (g) el.classList.add('ghost');
+    // a spring that starts elsewhere passes through this cell
+    const sp = springThrough(activeLayer, r, c);
+    if (sp) el.style.background = (sp.up ? SPRING_SIDE_BG : SPRING_END_BG) + ', ' + (el.style.background || '#ffffff');
   }
   // session 27: a rope shows as a small 🪢 badge on its winch motor
   // cell and on its load's anchor cell (active layer only — the
@@ -59221,6 +59255,7 @@ function placeComp(type, r, c) {
     if (prev && prev.led) placed.led = prev.led;
     if (prev) copySeqs(prev, placed);
   }
+  if (type === 'turntable' && same) copySeqs(same, placed);      // and a rotating part its spring
   // a lamp takes the currently selected paint colour (session 17):
   // placing a lamp on a lamp replaces it, which is also how a placed
   // lamp is RECOLOURED — pick a colour, tap the lamp with the lamp
@@ -59264,7 +59299,11 @@ function eraseAt(r, c) {
       return true;
     });
   }
-  if (cp) {
+  if (springLenOf(cp)) {                     // the spring comes off first, then the part
+    delete cp.spring;
+    saveBoard();
+    renderBoard();
+  } else if (cp) {
     components = components.filter(x => x !== cp);
     saveBoard();
     renderBoard();
@@ -59427,7 +59466,85 @@ function liesOnMotor(list, cp) {
   return !motorCovering(list, cp.r, cp.c) && list.some(m => m.type === 'motor' && m.orient !== 'h' &&
     m.r === cp.r - 1 && cp.c >= m.c && cp.c < m.c + compDims(m).w);
 }
+// The spring (if any) that takes up this cell: { cp, layer, up }.
+function springThrough(layer, r, c) {
+  for (let k = 0; k < layers.length && k <= layer; k++) {
+    const list = k === activeLayer ? components : layers[k].comps;
+    for (const cp of list) {
+      const n = springLenOf(cp);
+      if (!n || cp.c !== c) continue;
+      const up = liesOnMotor(list, cp);
+      if (up ? k === layer && r >= cp.r && r < cp.r + n : cp.r === r && layer > k && layer <= k + n)
+        return { cp: cp, layer: k, up: up };
+    }
+  }
+  return null;
+}
+// the cells where a part can sit on this spring, nearest first: above
+// a spring that runs forward, in front of one that stands up
+function springSeats(cp, layer, up) {
+  const out = [];
+  for (let i = 0; i < springLenOf(cp); i++)
+    out.push(up ? { layer: layer + 1, r: cp.r + i, c: cp.c } : { layer: layer + 1 + i, r: cp.r + 1, c: cp.c });
+  return out.filter(s => s.layer < MAX_LAYERS && s.r < ROWS);
+}
+function springMessage(msg, warn) {
+  const pc = document.getElementById('paintCount');
+  pc.textContent = msg;
+  pc.classList.toggle('warn', !!warn);
+}
+let springLen = 4;                 // length of the next spring
+function handleSpringTap(r, c) {
+  let cp = compAt(r, c);
+  if (cp && cp.type !== 'turntable' && cp.type !== 'motor') {
+    springMessage('הקפיץ מתחבר לחלק מסובב', true);
+    return;
+  }
+  if (!cp || cp.type === 'motor') {        // no rotating part here yet: it comes with the spring
+    placeComp('turntable', r, c);
+    cp = compAt(r, c);
+  }
+  const up = liesOnMotor(components, cp);
+  syncActive();
+  const next = layers[activeLayer + 1];
+  if (up ? board[r][c] : next && (next.b[r][c] || compAtIn(next.comps, r, c))) {
+    springMessage('כבר מחובר משהו לחלק המסובב. מחק אותו כדי לחבר קפיץ', true);
+    return;
+  }
+  cp.spring = springLen;
+  saveBoard();
+  renderBoard();
+  springMessage('הקפיץ חובר · עכשיו בחר צבע והקש עליו כדי לשים עליו חלק');
+}
+// paint colour on a rotating part with a spring: one more part on the
+// spring, in the first free place
+function putOnSpring(cp, layer) {
+  syncActive();
+  const up = liesOnMotor(layers[layer].comps, cp);
+  const free = springSeats(cp, layer, up).find(s => {
+    const L = layers[s.layer];
+    return !L || (!L.b[s.r][s.c] && !compAtIn(L.comps, s.r, s.c) && !springThrough(s.layer, s.r, s.c));
+  });
+  if (!free) { springMessage('אין עוד מקום פנוי על הקפיץ', true); return; }
+  while (layers.length <= free.layer) layers.push(emptyLayer());
+  layers[free.layer].b[free.r][free.c] = selectedColor;
+  saveBoard();
+  renderBoard();
+  springMessage('החלק הונח על הקפיץ · הוא בשכבה ' + (free.layer + 1));
+}
+function refreshSpringRow() {
+  document.getElementById('springRow').classList.toggle('show', paintTool === 'spring');
+  document.getElementById('springLenText').textContent = springLen + ' קוביות';
+  document.getElementById('springLess').disabled = springLen <= SPRING_MIN;
+  document.getElementById('springMore').disabled = springLen >= SPRING_MAX;
+}
+document.getElementById('springLess').addEventListener('click', () => { springLen = Math.max(SPRING_MIN, springLen - 1); refreshSpringRow(); });
+document.getElementById('springMore').addEventListener('click', () => { springLen = Math.min(SPRING_MAX, springLen + 1); refreshSpringRow(); });
 function attachedCubeColor(cp) {
+  if (springLenOf(cp)) {
+    const s = springSeats(cp, activeLayer, liesOnMotor(components, cp)).find(s => layers[s.layer] && layers[s.layer].b[s.r][s.c]);
+    return s ? layers[s.layer].b[s.r][s.c] : null;
+  }
   if (liesOnMotor(components, cp)) return board[cp.r][cp.c];
   const next = layers[activeLayer + 1];
   return next ? next.b[cp.r][cp.c] : null;
@@ -59487,6 +59604,10 @@ function paintAt(x, y, isDown) {
     }
     return;
   }
+  if (paintTool === 'spring') {
+    if (isDown) handleSpringTap(r, c);
+    return;
+  }
   if (paintTool === 'lampseq') {
     if (isDown) {
       const cp = compAt(r, c);
@@ -59509,10 +59630,16 @@ function paintAt(x, y, isDown) {
   if (paintTool === 'erase') { eraseAt(r, c); return; }
   const onPart = compAt(r, c);
   if (onPart && onPart.type === 'turntable') {   // a cube can be attached to the rotating part
-    if (isDown) attachCubeOnBoard(onPart);
+    if (isDown && springLenOf(onPart)) putOnSpring(onPart, activeLayer);
+    else if (isDown) attachCubeOnBoard(onPart);
     return;
   }
   if (onPart) return;                        // components are erased, not painted over
+  const spring = !board[r][c] && springThrough(activeLayer, r, c);
+  if (spring) {                              // the spring takes up this cell
+    if (isDown) putOnSpring(spring.cp, spring.layer);
+    return;
+  }
   // paint tool: set / recolour the cell. It NEVER erases — a cell or a
   // component is deleted only through eraseAt(): the eraser tool (מחק)
   // or the right mouse button (eraseAtPoint, below).
@@ -59766,9 +59893,11 @@ function refreshPalettes() {
                               (paintTool === 'turn' && b.dataset.comp === 'turn') ||
                               (paintTool === 'select' && b.dataset.comp === 'select') ||
                               (paintTool === 'led' && b.dataset.comp === 'led') ||
+                              (paintTool === 'spring' && b.dataset.comp === 'spring') ||
                               (paintTool === 'lampseq' && b.dataset.comp === 'lampseq')));
   if (selComp && paintTool !== 'select') { selComp = null; renderBoard(); }
   refreshCompMoveRow();
+  refreshSpringRow();
   const moRow = document.getElementById('motorOrientRow');
   if (moRow) moRow.classList.toggle('show', paintTool === 'comp' && (compType === 'motor' || compType in standDefault));
 }
@@ -59798,6 +59927,12 @@ function setCompTool(type) {
     const pc = document.getElementById('paintCount');
     pc.textContent = 'לחץ על רכיב בלוח כדי לסובב אותו';
     pc.classList.remove('warn');
+    return;
+  }
+  if (type === 'spring') {
+    paintTool = 'spring';
+    refreshPalettes();
+    springMessage('הקש על חלק מסובב, או על מנוע, כדי לחבר קפיץ');
     return;
   }
   if (type === 'lampseq') {
@@ -59861,6 +59996,8 @@ refreshMotorOrientRow();
 // the big wheel's icon in its black and orange look (it replaces the
 // one in COMP_ICONS)
 COMP_ICONS.bigwheel = 'data:image/png;base64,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';
+COMP_ICONS.spring = SPRING_SVG('M3 32C3 4 13 4 13 20S7 36 10 24S21 4 21 20S15 36 18 24S29 4 29 20S23 36 26 24S37 4 37 28')
+  .slice(5, -'") center / 100% no-repeat'.length);
 document.querySelectorAll('#compBar img.compIcon').forEach(img => {
   const url = COMP_ICONS[img.dataset.compIcon];
   if (url) { img.src = url; img.classList.add('ready'); }
@@ -60481,7 +60618,7 @@ function removeCompMesh(mesh) {
   // a lamp's halo sprite owns its material (its texture is shared —
   // do not dispose that); the lamp's own material is per-mesh too
   for (const ch of mesh.children) if (ch.isSprite) ch.material.dispose();
-  for (const ch of mesh.children) if (ch.userData.axle) ch.geometry.dispose();
+  for (const ch of mesh.children) if (ch.userData.axle || ch.userData.spring) ch.geometry.dispose();
   if (mesh.userData && mesh.userData.comp === 'lamp') mesh.material.dispose();
   paintCompMeshes = paintCompMeshes.filter(m => m !== mesh);
 }
@@ -60756,7 +60893,10 @@ function refreshMotorHint() {
 function setMotorsOn(on) {
   if (on && window.__prog) window.__prog.leave();   // the motors button takes over from a program
   if (!on) { cruiseDir = 0; driveV = 0; driveLane = 0; laneView = 0; }
-  else if (!motorsOn) startCruise();
+  else if (!motorsOn) {
+    startCruise();
+    if (springs.every(sp => sp.riders.every(rd => rd.fall))) resetSprings();   // the machine is empty: fill it again
+  }
   motorsOn = !!on;
   document.body.classList.toggle('motorsOn', motorsOn);
   motorsBtn.textContent = motorsOn ? '⏹ עצור מנועים' : '⚙️ הפעל מנועים';
@@ -60972,6 +61112,7 @@ function recordVideo(seconds) {
   }
   setMotorsOn(true);
   if (!lampsLit) setLampsLit(true);
+  resetSprings();
   restartSeqs();   // the video opens with the first picture and colour
   controls.autoRotate = true;
   controls.autoRotateSpeed = 60 / seconds;   // one full orbit per recording
@@ -62447,7 +62588,11 @@ function attachCarried(s) {
 // anything back. Rope loads live in their own groups, so a model with
 // ropes keeps its groups and only takes in the new cubes.
 function reseat3d() {
-  if (paintRopes.length) { turntableSpinners.forEach(attachCarried); return; }
+  if (paintRopes.length) {
+    turntableSpinners.forEach(s => { if (!s.springCells) attachCarried(s); });
+    seatRiders();
+    return;
+  }
   const angles = turntableSpinners.filter(s => s.group).map(s => [JSON.stringify(s.mesh.userData.cell), s.axis, s.group.rotation[s.axis]]);
   applySnapshot3d(snapshot3d(), true);
   faceLikeBoard();
@@ -62455,6 +62600,7 @@ function reseat3d() {
     const was = s.group && angles.find(a => a[0] === JSON.stringify(s.mesh.userData.cell) && a[1] === s.axis);
     if (was) s.group.rotation[s.axis] = was[2];
   }
+  for (const sp of springs) sp.last = sp.s.group.rotation[sp.s.axis];
 }
 function mountComps(set) {
   wheelPivots = [];
@@ -62469,6 +62615,7 @@ function mountComps(set) {
     if (cp.type === 'controller' && cp.led) mesh.userData.led = cp.led;
     if (cp.type === 'controller' && normalizeLedSeq(cp.ledSeq)) mesh.userData.ledSeq = normalizeLedSeq(cp.ledSeq);
     if (cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq)) mesh.userData.lampSeq = normalizeLampSeq(cp.lampSeq);
+    if (springLenOf(cp)) mesh.userData.spring = springLenOf(cp);
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
     if (cp.type === 'dist' && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
@@ -62576,7 +62723,212 @@ function mountComps(set) {
     group.add(mesh);
     turntableSpinners.push({ group: group, mesh: mesh, driven: true, axis: 'z' });
   }
-  turntableSpinners.forEach(attachCarried);
+  turntableSpinners.forEach(s => { if (!mountSpring(s)) attachCarried(s); });
+  seatRiders();
+}
+// ----- the spiral spring in 3D -----
+// One winding is one cell long, so one full turn of the rotating part
+// moves whatever sits on the spring by one cell. Its winding goes the
+// way that makes the motors' usual direction push outwards.
+let springs = [];     // { s, n, up, shift, limit, last, riders: [{ group, cubes, along, fall }] }
+let springsTold = false;
+const springMaterial = new THREE.MeshStandardMaterial({ color: 0xc3ccd4, metalness: 0.55, roughness: 0.32 });
+class SpringCurve extends THREE.Curve {
+  constructor(len) { super(); this.len = len; }
+  getPoint(t, out = new THREE.Vector3()) {
+    const y = t * this.len, a = 2 * Math.PI * y / PITCH;
+    // the first bit runs out from the axle to the full width
+    const r = PITCH * (0.1 + 0.31 * Math.min(1, y / (PITCH * 0.3)));
+    return out.set(Math.sin(a) * r, y, Math.cos(a) * r);
+  }
+}
+// the cells the spring takes up, as [gx, gy, gz]
+function springCells(s) {
+  const c = s.mesh.userData.cell, n = springLenOf(s.mesh.userData), out = [];
+  for (let i = 0; i < n; i++) {
+    const at = s.axis === 'z' ? [c.col, c.row + i, c.layer] : [c.col, c.row, c.layer + 1 + i];
+    if (paintCubes.has(key3(...at))) break;      // a cube stands in its way: it ends there
+    out.push(at);
+  }
+  return out;
+}
+function mountSpring(s) {
+  const cells = springCells(s);
+  if (!cells.length) return false;
+  s.springCells = cells;
+  const len = cells.length * PITCH - (s.axis === 'z' ? PITCH * 0.2 : 0);
+  const coil = new THREE.Mesh(new THREE.TubeGeometry(new SpringCurve(len), cells.length * 40, PITCH * 0.045, 8), springMaterial);
+  coil.position.copy(TT_CENTRE);
+  coil.position.y += PITCH * 0.05;
+  coil.castShadow = true;
+  coil.userData = { spring: true };
+  s.mesh.add(coil);
+  return true;
+}
+// Finds what sits on every spring and gives each piece a group of its
+// own that slides along. Out of the front, every layer is a piece by
+// itself, like the sweets in a machine, and it falls off the end.
+// Upwards it is a lift: all that is connected goes up together and
+// stops at the top. A piece that also rests on the still model is
+// held there, so only what stands on the spring itself moves.
+function seatRiders() {
+  for (const sp of springs) for (const rd of sp.riders) {
+    for (const m of rd.group.children.slice()) paintTilt.add(m);
+    rd.group.removeFromParent();
+  }
+  springs = [];
+  springsTold = false;
+  const taken = new Set();
+  const at = (x, y, z) => {
+    const m = paintCubes.get(key3(x, y, z));
+    return m && m.parent === paintTilt && !taken.has(m) ? m : null;
+  };
+  const coils = new Set();
+  for (const s of turntableSpinners) for (const c of s.springCells || []) coils.add(key3(...c));
+  for (const s of turntableSpinners) {
+    if (!s.springCells || !s.group || !s.mesh.parent) continue;
+    const up = s.axis === 'z';
+    const sp = { s: s, n: s.springCells.length, up: up, shift: 0, last: s.group.rotation[s.axis], riders: [] };
+    const seats = s.springCells.map(c => up ? [c[0], c[1], c[2] + 1] : [c[0], c[1] + 1, c[2]]);
+    for (const seat of seats) {
+      const first = at(...seat);
+      if (!first) continue;
+      let cubes = [first];
+      taken.add(first);
+      for (let i = 0; i < cubes.length; i++) {
+        const u = cubes[i].userData;
+        for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+          if (up ? u.gz + d[2] < seat[2] : d[2] || u.gy + d[1] < seat[1]) continue;
+          const m = at(u.gx + d[0], u.gy + d[1], u.gz + d[2]);
+          if (m) { taken.add(m); cubes.push(m); }
+        }
+      }
+      if (!up && cubes.some(m => { const u = m.userData;
+        const under = key3(u.gx, u.gy - 1, u.gz);
+        return u.gx !== seat[0] && u.gy === seat[1] && (paintCubes.has(under) || coils.has(under)); })) {
+        const column = cubes.filter(m => m.userData.gx === seat[0]);
+        for (const m of cubes) if (!column.includes(m)) taken.delete(m);
+        cubes = column;
+      }
+      const group = new THREE.Group();
+      paintTilt.add(group);
+      for (const m of cubes) group.add(m);
+      const keys = new Set(cubes.map(m => key3(m.userData.gx, m.userData.gy, m.userData.gz)));
+      for (const m of paintCompMeshes) {            // a lamp on the piece goes along
+        const u = m.userData;
+        if (m.parent === paintTilt && u.cell && u.comp !== 'motor' && u.comp !== 'turntable' &&
+            keys.has(key3(u.cell.col, u.cell.row, u.cell.layer))) group.add(m);
+      }
+      // along = its place on the spring, counted from the spring's start
+      const on = cubes.filter(m => seats.some(q => q[0] === m.userData.gx && q[1] === m.userData.gy && q[2] === m.userData.gz))
+        .map(m => up ? m.userData.gy - seats[0][1] : m.userData.gz - seats[0][2]);
+      sp.riders.push({ group: group, cubes: cubes, first: Math.min(...on), along: Math.max(...on), fall: null });
+    }
+    if (sp.riders.length) springs.push(sp);
+  }
+  // how far each spring can push before a still cube is in the way
+  for (const sp of springs) {
+    sp.limit = sp.up ? Math.max(0, sp.n - 1 - Math.max(...sp.riders.map(r => r.along))) : Infinity;
+    for (const rd of sp.riders) for (const m of rd.cubes) for (const o of paintCubes.values()) {
+      if (taken.has(o)) continue;
+      const a = m.userData, b = o.userData;
+      if (a.gx !== b.gx || (sp.up ? a.gz !== b.gz : a.gy !== b.gy)) continue;
+      const gap = sp.up ? b.gy - a.gy - 1 : b.gz - a.gz - 1;
+      if (gap >= 0 && (sp.up || a.gz + gap < sp.s.springCells[0][2] + sp.n + 1)) sp.limit = Math.min(sp.limit, gap);
+    }
+  }
+}
+// everything back in its first place on the spring
+function resetSprings() {
+  springsTold = false;
+  for (const sp of springs) {
+    sp.shift = 0;
+    sp.last = sp.s.group.rotation[sp.s.axis];
+    for (const rd of sp.riders) { rd.fall = null; placeRider(sp, rd); }
+  }
+}
+function placeRider(sp, rd) {
+  const g = rd.group;
+  g.matrixAutoUpdate = true;
+  g.rotation.set(0, 0, 0);
+  g.position.set(0, sp.up ? 0 : sp.shift * PITCH, sp.up ? sp.shift * PITCH : 0);
+}
+// Where a piece leaving the spring comes to rest: straight down on the
+// ground, on the model below or on pieces that fell before; with no
+// room there it is pushed a little further.
+function landingOf(rd, shift) {
+  const floor = springFloor();
+  const solid = [];
+  for (const m of paintCubes.values()) if (m.parent === paintTilt) solid.push([m.userData.gx, m.userData.gy, m.userData.gz]);
+  for (const sp of springs) for (const o of sp.riders) if (o.fall) for (const m of o.cubes) {
+    const u = m.userData;
+    if (!o.fall.world) { solid.push([u.gx, u.gy - o.fall.drop, u.gz + o.fall.to]); continue; }
+    const p = m.position.clone().applyMatrix4(o.group.matrix);     // the model may have driven away from it
+    solid.push([p.x / PITCH, (p.z - CUBE_CZ) / PITCH, p.y / PITCH]);
+  }
+  for (let push = 0; push < 12; push++) {
+    const to = shift + push * 1.05;
+    let drop = Infinity;
+    for (const m of rd.cubes) {
+      const u = m.userData;
+      let top = floor;
+      for (const q of solid)
+        if (Math.abs(q[0] - u.gx) < 0.95 && Math.abs(q[2] - u.gz - to) < 0.95 && q[1] < u.gy + 0.05) top = Math.max(top, q[1] + 1);
+      drop = Math.min(drop, u.gy - top);
+    }
+    if (drop > 0.5) return { to: to, drop: drop };
+  }
+  return { to: shift, drop: 0 };
+}
+// the ground, in rows
+function springFloor() {
+  return -paintTilt.position.y / PITCH;
+}
+function tickSprings(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - lastSpringTick) / 1000));
+  lastSpringTick = now;
+  if (!springs.length || currentId !== 'paint_model') return;
+  const upright = onItsWheels();
+  for (const sp of springs) {
+    const angle = sp.s.group.rotation[sp.s.axis];
+    const turned = (sp.last - angle) / (2 * Math.PI);
+    sp.last = angle;
+    const on = sp.riders.filter(rd => !rd.fall);
+    if (turned && on.length) {
+      const back = -Math.min(...on.map(rd => rd.first));
+      const limit = upright || sp.up ? sp.limit : Math.min(sp.limit, sp.n - 1 - Math.max(...on.map(rd => rd.along)));
+      sp.shift = Math.max(back, Math.min(Math.max(limit, back), sp.shift + turned));
+      for (const rd of on) {
+        placeRider(sp, rd);
+        // clear of the last winding: off it goes
+        if (!sp.up && rd.along + sp.shift >= sp.n + 0.7) {
+          const land = landingOf(rd, sp.shift);
+          rd.fall = { from: sp.shift, to: land.to, drop: land.drop, t: 0, world: null };
+        }
+      }
+    }
+    for (const rd of sp.riders) if (rd.fall) fallRider(rd, dt);
+  }
+  if (motorsOn && !videoRec && !springsTold && springs.every(sp => !sp.up && sp.riders.every(rd => rd.fall && rd.fall.world))) {
+    springsTold = true;
+    showToast('הכול יצא. עצרו את המנועים והפעילו שוב כדי למלא את הקפיץ');
+  }
+}
+let lastSpringTick = 0;
+function fallRider(rd, dt) {
+  const f = rd.fall, g = rd.group;
+  if (!f.world) {
+    f.t += dt;
+    const down = Math.min(f.drop, 6 * f.t * f.t), done = down >= f.drop && f.t > 0.25;
+    g.position.set(0, (f.from + (f.to - f.from) * Math.min(1, f.t / 0.25)) * PITCH, -down * PITCH);
+    if (!done) return;
+    g.updateWorldMatrix(true, false);
+    f.world = g.matrixWorld.clone();        // on the floor it stays, also when the model drives on
+    g.matrixAutoUpdate = false;
+  }
+  paintTilt.updateWorldMatrix(true, false);
+  g.matrix.copy(paintTilt.matrixWorld).invert().multiply(f.world);
+  g.matrixWorldNeedsUpdate = true;
 }
 function buildPaintModelFromSet(set) {
   if (window.__prog) window.__prog.leave();   // a program runs on the model it started with
@@ -62591,6 +62943,7 @@ function buildPaintModelFromSet(set) {
   wheelPivots = [];
   freeWheels = [];
   turntableSpinners = [];
+  springs = [];
   resetHistory3d();          // a freshly built model starts a new history
   clearFaceMarks();
   paintTilt = new THREE.Group();
@@ -62652,6 +63005,7 @@ function buildPaintModelFromSet(set) {
     paintRopes.push(rec);
     updateRopeLine(rec);
   }
+  if (springs.length) seatRiders();      // without the cubes that hang on a rope
   document.body.classList.toggle('hasRopes', paintRopes.length > 0);
   refreshMotorHint();
   faceLikeBoard();
@@ -62870,7 +63224,7 @@ function hitFace(hit) {
 function handleFaceTap(hits) {
   for (const hit of hits) {
     const u = hit.object.userData;
-    if (u.comp) { showToast('יש כאן רכיב. סובבו את הדגם וסמנו פאה של קובייה'); return; }
+    if (u.comp || u.spring) { showToast('יש כאן רכיב. סובבו את הדגם וסמנו פאה של קובייה'); return; }
     if (u.hole) {
       const mesh = hit.object.parent, marked = !!findFaceMark(mesh, u.hole);
       toggleFaceMark(mesh, u.hole);
@@ -62913,6 +63267,34 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!paintCubes.size && !paintCompMeshes.length) return;
   handleEditTap(e);
 });
+// a tap on a spring: delete takes it off, add puts one more piece on it
+function editSpring(hit) {
+  const mesh = hit.object.userData.spring === true ? hit.object.parent : hit.object;
+  const s = turntableSpinners.find(x => x.mesh === mesh);
+  if (!s) return;
+  const pre = snapshot3d();
+  if (editMode === 'delete') {
+    delete mesh.userData.spring;
+  } else {
+    const up = s.axis === 'z';
+    const seats = (s.springCells || []).map(c => up ? [c[0], c[1], c[2] + 1] : [c[0], c[1] + 1, c[2]])
+      .filter(c => !paintCubes.has(key3(...c)));
+    if (!seats.length) { showToast('אין עוד מקום פנוי על הקפיץ'); return; }
+    // the free place nearest to the tap
+    const p = paintTilt.worldToLocal(hit.point.clone());
+    const far = c => Math.abs(up ? c[1] + 0.5 - p.z / PITCH : c[2] - p.y / PITCH);
+    seats.sort((a, b) => far(a) - far(b));
+    addCubeMesh(...seats[0], selectedColor);
+  }
+  if (paintRopes.length && editMode === 'delete') {
+    for (const ch of mesh.children.filter(o => o.userData.spring)) { mesh.remove(ch); ch.geometry.dispose(); }
+    s.springCells = null;
+  }
+  reseat3d();
+  pushUndo3d(pre);
+  if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
+  updatePaintInfo();
+}
 function handleEditTap(e) {
   const rect = renderer.domElement.getBoundingClientRect();
   const nd = new THREE.Vector2(
@@ -62920,11 +63302,13 @@ function handleEditTap(e) {
     -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(nd, camera);
   const targets = Array.from(paintCubes.values()).concat(paintCompMeshes);
+  for (const m of paintCompMeshes) targets.push(...m.children.filter(o => o.userData.spring));
   if (editMode !== 'delete') for (const m of paintCubes.values()) targets.push(...m.userData.holes);
   const hits = raycaster.intersectObjects(targets, false);
   if (!hits.length) return;
   if (editMode === 'face') { handleFaceTap(hits); return; }
   const hit = hits[0];
+  if (hit.object.userData.spring || (editMode === 'add' && springLenOf(hit.object.userData))) { editSpring(hit); return; }
   const hole = hit.object.userData.hole;       // adding on the open side of a cube
   const u = hole ? hit.object.parent.userData : hit.object.userData;
   if (editMode === 'delete') {
@@ -64203,6 +64587,7 @@ function mirrorPainting(axis) {
         r: axis === 'v' ? cp.r : ROWS - cp.r - d.h,
         c: axis === 'v' ? COLS - cp.c - d.w : cp.c };
       if (cp.type === 'lamp') { m.color = cp.color; copySeqs(cp, m); }
+      if (cp.type === 'turntable') copySeqs(cp, m);
       if (cp.type === 'motor') m.orient = cp.orient;
       if (cp.type === 'dist' && cp.orient) m.orient = cp.orient;
       // session 33: left/right trade places in a ↔ mirror; a ↕ mirror
@@ -64704,7 +65089,7 @@ function openInstructions(data) {
       (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
       (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
-      (cc.seqText ? ' · ' + (cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
+      (cc.seqText ? ' · ' + (cc.type === 'turntable' ? '' : cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
         : cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
       ' × ' + cc.count + '</div>';
   }
@@ -65897,6 +66282,8 @@ Object.assign(window.__paintTest, {
     angle: s.group ? Math.round(s.group.rotation[s.axis] * 1000) / 1000 : null,
     cubes: s.group ? s.group.children.filter(o => o.userData && o.userData.color).length : 0
   })),
+  springsInfo: () => springs.map(sp => ({ up: sp.up, n: sp.n, shift: sp.shift, limit: sp.limit,
+    riders: sp.riders.map(rd => ({ cubes: rd.cubes.length, along: rd.along, fall: rd.fall && { to: rd.fall.to, drop: rd.fall.drop, landed: !!rd.fall.world } })) })),
   wheelSpin: () => wheelPivots.map(w => ({
     orient: w.motorSet.orient || 'v',
     angle: Math.round(w.pivot.rotation.y * 1000) / 1000
@@ -66981,6 +67368,7 @@ async function progStart(program) {
   if (currentId === 'paint_model' && paintRoot) { paintRoot.position.set(0, 0, 0); paintRoot.rotation.y = 0; paintRoot.updateMatrixWorld(true); }
   run.rig = progRig();
   for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
+  resetSprings();
   if (run.rig.drive.length) { progBuildArena(); progPenMove(); }
   let usesLamp = false;
   progWalk(program.blocks, b => { if (b.t === 'led' || b.t === 'seqLamp') usesLamp = true; });
@@ -67021,6 +67409,7 @@ function progEnd(again) {
   for (const m of run.rig.lamps) delete m.userData.progHold;      // setLampsLit gives them their own colour
   setLampsLit(run.before.lit);
   progClearArena();
+  resetSprings();
   if (run.before.root === paintRoot && paintRoot) {
     paintRoot.position.copy(run.before.pos);
     paintRoot.rotation.y = run.before.yaw;
