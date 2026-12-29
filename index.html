@@ -519,6 +519,14 @@
     border: 2px solid #0b5cad; background: #eaf3fc; color: #0b3f74;
   }
   .libItem button.del { border-color: #b03a3a; background: #fdeeee; color: #8c1d1d; }
+  .libItem button.ren { border-color: #c9920e; background: #fdf6e3; padding: 6px 0; min-width: 48px; }
+  .gBtn.gRename { background: #fdf6e3; border-color: #c9920e; color: #7a5200; }
+  .libMeta b { overflow-wrap: anywhere; }
+  @media (max-width: 480px) {   /* phones: name on its own row, the three buttons below it */
+    .libItem { flex-wrap: wrap; }
+    .libMeta { flex: 1 1 100%; }
+    .libItem button { flex: 1; }
+  }
   #libEmpty { font-size: 17px; color: #6b7d8f; margin-top: 6px; }
   /* ---- 3D edit bar (paint-generated model) ---- */
   #editbar {
@@ -56972,6 +56980,17 @@ export {
     </div>
   </div>
 </div>
+<div id="renameModal" class="modalShade">
+  <div class="modalCard">
+    <div class="modalTitle">✏️ שינוי שם הדגם</div>
+    <input id="renameInput" type="text" maxlength="40" aria-label="שם חדש לדגם" autocomplete="off" enterkeyhint="done">
+    <div class="modalErr" id="renameErr" role="alert"></div>
+    <div class="modalBtns">
+      <button id="renameOkBtn">שמור שם</button>
+      <button id="renameCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
 <div id="ledEditor" class="modalShade">
   <div class="modalCard ledCard">
     <div class="modalTitle">🖥️ מסך LED · בקר</div>
@@ -60483,12 +60502,20 @@ function renderLibrary() {
     loadBtn.textContent = 'טען';
     loadBtn.dataset.act = 'load';
     loadBtn.addEventListener('click', () => loadModel(entry.id));
+    const renBtn = document.createElement('button');
+    renBtn.textContent = '✏️';
+    renBtn.className = 'ren';
+    renBtn.title = 'שנה שם';
+    renBtn.setAttribute('aria-label', 'שנה שם: ' + entry.name);
+    renBtn.dataset.act = 'rename';
+    renBtn.addEventListener('click', () => askRenameModel(entry.id));
     const delBtn = document.createElement('button');
     delBtn.textContent = 'מחק';
     delBtn.className = 'del';
     delBtn.dataset.act = 'delete';
     delBtn.addEventListener('click', () => deleteModel(entry.id));
     item.appendChild(meta);
+    item.appendChild(renBtn);
     item.appendChild(loadBtn);
     item.appendChild(delBtn);
     list.appendChild(item);
@@ -60542,6 +60569,62 @@ function deleteModel(id) {
   saveLibrary();
   renderLibrary();
 }
+// ----- rename a saved model -----
+// Same entry, same id and date; only the name changes. A name that
+// another saved model already has is refused, because saving matches
+// models by name (two equal names would make the next save ambiguous).
+// Returns '' on success, or the Hebrew message to show.
+function renameModel(id, name) {
+  const entry = library.find(e => e.id === id);
+  if (!entry) return 'הדגם לא נמצא';
+  name = (name || '').trim();
+  if (!name) return 'כתבו שם לדגם';
+  if (library.some(e => e.id !== id && e.name === name)) return 'כבר יש דגם שמור בשם הזה';
+  const oldName = entry.name;
+  if (name === oldName) return '';
+  entry.name = name;
+  saveLibrary();
+  renderLibrary();
+  // the renamed model may be the one open in 3D: its title and the
+  // names of its image / video files follow the new name
+  if (paintModelName === oldName) {
+    paintModelName = name;
+    if (currentId === 'paint_model') updatePaintInfo();
+  }
+  if (galleryEl.classList.contains('open')) renderGallery();
+  return '';
+}
+let pendingRename = null;
+function askRenameModel(id) {
+  const entry = library.find(e => e.id === id);
+  if (!entry) return;
+  pendingRename = id;
+  const input = document.getElementById('renameInput');
+  input.value = entry.name;
+  document.getElementById('renameErr').textContent = '';
+  document.getElementById('renameModal').classList.add('open');
+  input.focus();
+  input.select();
+}
+function closeRename() {
+  pendingRename = null;
+  document.getElementById('renameModal').classList.remove('open');
+}
+document.getElementById('renameCancelBtn').addEventListener('click', closeRename);
+document.getElementById('renameOkBtn').addEventListener('click', () => {
+  const err = renameModel(pendingRename, document.getElementById('renameInput').value);
+  if (err) {
+    document.getElementById('renameErr').textContent = err;
+    document.getElementById('renameInput').focus();
+    return;
+  }
+  closeRename();
+  showToast('השם עודכן ✓');
+});
+document.getElementById('renameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.isComposing) document.getElementById('renameOkBtn').click();
+  else if (e.key === 'Escape') closeRename();
+});
 renderLibrary();
 
 // ----- save form (one element, moved to the active panel) -----
@@ -61020,6 +61103,13 @@ function renderGallery() {
         bEdit.textContent = '✏️ ערוך אות';
         bEdit.addEventListener('click', e => { e.stopPropagation(); if (letter) openLetterEditor(letter); });
         btns.appendChild(bEdit);
+      }
+      if (en.kind === 'saved') {
+        const bRen = document.createElement('button');
+        bRen.className = 'gBtn gRename';
+        bRen.textContent = '✏️ שנה שם';
+        bRen.addEventListener('click', e => { e.stopPropagation(); askRenameModel(en.entryId); });
+        btns.appendChild(bRen);
       }
       if (adminOn) {
         const bAdmin = document.createElement('button');
