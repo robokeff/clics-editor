@@ -358,6 +358,40 @@
     text-align: center; color: #6b7d8f; font-size: 15px;
     border: 2px dashed #c4cfd8; border-radius: 12px; padding: 8px; }
   #saveSlot #saveForm { width: 100%; margin-top: 0; height: 100%; }
+  /* rotate the model by degrees (ברוך, 29.12): the bar lies over the
+     canvas — on a phone along its bottom, on a wide screen in a corner */
+  #rotateModelBtn { font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer; margin-top: 6px;
+    padding: 7px 14px; min-height: 40px; border-radius: 12px; border: 2px solid #0b5cad; background: #eaf3fc; color: #0b3f74; }
+  #sidePanel header #rotateModelBtn.active { background: #0b5cad; border-color: #0b5cad; color: #ffffff; }
+  #rotBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px;
+    background: rgba(255, 255, 255, .95); border: 1px solid #d3dee8; border-radius: 16px;
+    box-shadow: 0 4px 18px rgba(16, 42, 67, .18); flex-direction: column; gap: 6px;
+    max-height: calc(100% - 12px); overflow-y: auto; }
+  body.rotOpen #rotBar { display: flex; }
+  body.rotOpen #hint { display: none; }
+  #rotBar button { font-family: inherit; font-size: 15px; font-weight: 700; min-height: 40px; cursor: pointer;
+    border-radius: 11px; border: 1.5px solid #c9d8e6; background: #ffffff; color: #16293d; touch-action: manipulation; }
+  #rotBar button:active { background: #eaf3fc; }
+  #rotHead { display: flex; align-items: center; gap: 6px; }
+  #rotHead b { font-size: 16px; }
+  #rotReadout { flex: 1; font-size: 18px; font-weight: 800; color: #0b5cad; direction: ltr; text-align: center; }
+  #rotBar #rotDone { background: #0b5cad; border-color: #0b5cad; color: #ffffff; padding: 0 16px; }
+  #rotBar #rotReset { padding: 0 12px; }
+  .rotRow { display: flex; align-items: center; gap: 6px; }
+  .rotRow label { flex: 1; min-width: 0; white-space: nowrap; font-size: 14.5px; font-weight: 700; color: #16293d; }
+  .rotRow label::before { content: ''; display: inline-block; width: 14px; height: 14px; border-radius: 50%;
+    border: 4px solid var(--ring); margin-inline-end: 5px; vertical-align: -2px; }
+  .rotSet { display: flex; align-items: center; gap: 4px; direction: ltr; }
+  #rotBar .rotSet button { width: 44px; font-size: 22px; line-height: 1; }
+  .rotSet input { width: 62px; min-height: 40px; font-family: inherit; font-size: 17px; font-weight: 700; text-align: center;
+    border: 1.5px solid #c9d8e6; border-radius: 11px; background: #ffffff; color: #16293d; appearance: textfield; -moz-appearance: textfield; }
+  .rotSet input::-webkit-inner-spin-button, .rotSet input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+  #rotSteps { display: flex; align-items: center; gap: 4px; }
+  #rotSteps span { font-size: 14px; color: #52667a; margin-inline-end: 2px; }
+  #rotBar #rotSteps button { flex: 1; padding: 0; }
+  #rotBar #rotSteps button.sel { background: #0b5cad; border-color: #0b5cad; color: #ffffff; }
+  @media (max-width: 420px) { #rotBar .rotSet button { width: 42px; } .rotSet input { width: 54px; } .rotSet { gap: 3px; } .rotRow label { font-size: 13px; } }
+  @media (min-width: 600px) { #rotBar { inset: auto auto 14px 14px; width: 320px; } }
   /* session 29: create-video box */
   #videoBtn { font-family: inherit; font-size: 19px; font-weight: 700; cursor: pointer;
     min-height: 50px; border-radius: 12px; border: 2px solid #6a3fb5;
@@ -57139,6 +57173,7 @@ export {
       <button id="homeBtn">🏠 דף הבית</button>
       <button id="exportBtn">📷 הורד תמונה</button>
       <button id="wordBtn3d">✍️ כתיבת מילה</button>
+      <button id="rotateModelBtn">🔄 סובב דגם</button>
     </header>
     <div id="editbar">
       <div id="editModes">
@@ -57184,7 +57219,24 @@ export {
     <button id="adminBtn">🔑 מנהל</button>
     </div>
   </aside>
-  <div id="scene"><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div></div>
+  <div id="scene"><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
+  <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
+    <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
+    <div class="rotRow" style="--ring: #e53935">
+      <label for="rotIn0">קדימה / אחורה</label>
+      <div class="rotSet"><button data-rot="0" data-sign="-1" aria-label="קדימה ואחורה: פחות">−</button><input id="rotIn0" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="0" data-sign="1" aria-label="קדימה ואחורה: עוד">+</button></div>
+    </div>
+    <div class="rotRow" style="--ring: #2e9e44">
+      <label for="rotIn1">סביב עצמו</label>
+      <div class="rotSet"><button data-rot="1" data-sign="-1" aria-label="סביב עצמו: פחות">−</button><input id="rotIn1" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="1" data-sign="1" aria-label="סביב עצמו: עוד">+</button></div>
+    </div>
+    <div class="rotRow" style="--ring: #1e78e5">
+      <label for="rotIn2">מצד לצד</label>
+      <div class="rotSet"><button data-rot="2" data-sign="-1" aria-label="מצד לצד: פחות">−</button><input id="rotIn2" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="2" data-sign="1" aria-label="מצד לצד: עוד">+</button></div>
+    </div>
+    <div id="rotSteps"><span>קפיצות:</span><button data-step="1" aria-pressed="false">1°</button><button data-step="5" aria-pressed="false">5°</button><button data-step="15" class="sel" aria-pressed="true">15°</button><button data-step="45" aria-pressed="false">45°</button><button data-step="90" aria-pressed="false">90°</button></div>
+  </div>
+  </div>
 </div>
 <div id="paint">
   <div id="paintMain">
@@ -57800,6 +57852,17 @@ const tileMaterial = new THREE.MeshStandardMaterial({
   vertexColors: true, roughness: 0.5, metalness: 0.0
 });
 
+// The model's own rotation (see "rotate the model by degrees") sits on
+// a group between the root and the tilt, turning about the centre of
+// the model. Call once the root's bounding sphere is known.
+function addSpinGroup(root, tilt) {
+  const spin = new THREE.Group();
+  root.add(spin);
+  spin.add(tilt);
+  root.userData.spin = spin;
+  root.userData.spinCenter = root.userData.sphere.center.clone();
+  root.userData.rot = [0, 0, 0];
+}
 function buildModelRoot(model) {
   const geos = [];
   const basis = new THREE.Matrix4();
@@ -57831,6 +57894,7 @@ function buildModelRoot(model) {
   root.updateMatrixWorld(true);
   const box2 = new THREE.Box3().setFromObject(tilt);
   root.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
+  addSpinGroup(root, tilt);
   return root;
 }
 
@@ -57902,7 +57966,7 @@ function frameModel() {
   // a parked model is framed where it stands; a driving one is
   // framed on its whole lane, which is centred on the origin
   const center = s.center.clone();
-  if (!driveLane) center.add(roots[currentId].position);
+  if (!driveLane || rotMode) center.add(roots[currentId].position);
   // fit the bounding sphere against the SMALLER field of view: in a
   // portrait canvas the horizontal fov is the tight one, and a wide
   // flat model (a session-20 word, 22 cubes wide) overflowed the
@@ -57910,9 +57974,9 @@ function frameModel() {
   // (aspect >= 1) are unchanged — there the vertical fov is smaller.
   const vFov = THREE.MathUtils.degToRad(camera.fov / 2);
   const hFov = Math.atan(Math.tan(vFov) * camera.aspect);
-  const dist = s.radius / Math.sin(Math.min(vFov, hFov)) * 1.02;
+  const dist = rotMode ? rotFitDist(s) : s.radius / Math.sin(Math.min(vFov, hFov)) * 1.02;
   const dir = new THREE.Vector3(0.95, 0.52, -1.5).normalize();
-  camera.position.copy(center).addScaledVector(dir, driveLane ? laneViewDist(s) : dist);
+  camera.position.copy(center).addScaledVector(dir, driveLane && !rotMode ? laneViewDist(s) : dist);
   controls.target.copy(center);
   controls.minDistance = s.radius * 0.7;
   controls.maxDistance = dist * 3.2;
@@ -57930,6 +57994,7 @@ function frameModel() {
 // landing state — declared here, before the boot-time showModel()
 // call below, so hideHome() is safe to call from anywhere at runtime
 let homeOpen = false;
+let rotMode = false;    // the rotate-the-model mode; read by frameModel()
 // Session 19: 3D-view side panel. On DESKTOP the panel is a permanent
 // sidebar. On PHONE it collapses to a 54px rail; entering a model
 // (built-in or paint-generated) opens it — parity with the old bars,
@@ -57994,6 +58059,7 @@ showModel(new URLSearchParams(location.search).get('model') || 'cube_robot');
 renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
+  tickRotate();
   renderer.render(scene, camera);
   if (videoRec) drawVideoFrame(videoRec.film);   // same task as the render: the WebGL buffer is still readable
 });
@@ -59676,12 +59742,18 @@ let cruiseDir = 0;      // 1 | -1 while driving by itself, 0 = remote only
 let driveV = 0;         // current speed along the model's own x axis
 let laneView = 0;       // seconds left of the one-time camera step back
 controls.addEventListener('start', () => { laneView = 0; });
+// a model turned on its side or back (see "rotate the model by
+// degrees") has its wheels off the ground: they turn, it stays
+function onItsWheels() {
+  const rot = modelRot(paintRoot);
+  return Math.cos(rot[0] * Math.PI / 180) * Math.cos(rot[2] * Math.PI / 180) > 0.95;
+}
 function startCruise() {
   cruiseDir = 1;
   driveV = 0;
   driveLane = 0;
   laneView = 0;
-  if (currentId !== 'paint_model' || !paintRoot || !motorWheels().drive.length) return;
+  if (currentId !== 'paint_model' || !paintRoot || !motorWheels().drive.length || !onItsWheels()) return;
   driveLane = Math.min(DRIVE_LIMIT, Math.max(paintRoot.userData.sphere.radius * 0.8, PITCH * 2));
   laneView = 1.2;
 }
@@ -59717,18 +59789,21 @@ function tickDrive(dt) {
   if (!wheels.drive.length || currentId !== 'paint_model' || !paintRoot) return;
   const rolling = wheels.drive.concat(wheels.free);
   // session 29: while filming, the wheels turn IN PLACE
-  // (presentation first — the model never drives out of frame)
-  if (videoRec) {
+  // (presentation first — the model never drives out of frame).
+  // Also while the model is being rotated, and off its wheels.
+  if (videoRec || rotMode || !onItsWheels()) {
     for (const w of rolling) rollWheel(w, DRIVE_SPEED * dt, 0);
     return;
   }
+  if (cruiseDir && !driveLane) startCruise();   // back on its wheels
   const fwd = (driveHeld.has('up') ? 1 : 0) - (driveHeld.has('down') ? 1 : 0);
   const turn = (driveHeld.has('left') ? 1 : 0) - (driveHeld.has('right') ? 1 : 0);
   if (driveHeld.size) cruiseDir = 0;         // the remote takes over
   const pos = paintRoot.position;
   const dYaw = turn * dt * 1.5;
   paintRoot.rotation.y += dYaw;
-  const hx = Math.cos(paintRoot.rotation.y), hz = -Math.sin(paintRoot.rotation.y);
+  const yaw = paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180;   // where the turned model faces
+  const hx = Math.cos(yaw), hz = -Math.sin(yaw);
   const along = pos.x * hx + pos.z * hz;
   if (cruiseDir && along * cruiseDir > driveLane) cruiseDir = -cruiseDir;
   // ease into the wanted speed, so starts and reversals look real
@@ -59941,6 +60016,7 @@ function recordVideo(seconds) {
     return Promise.resolve(null);
   }
   if (videoRec) return videoRec.promise;
+  setRotMode(false);     // no rings in the video
   const name = currentModelName();
   const saved = {
     camPos: camera.position.clone(), target: controls.target.clone(),
@@ -60051,6 +60127,379 @@ function videoTick(now) {
   }
 }
 document.getElementById('videoBtn').addEventListener('click', () => { recordVideo(10); });
+
+// ================= rotate the model by degrees (ברוך, 29.12) =================
+// "בתצוגה התלת מימדית אני רוצה אפשרות לסובב דגם לפי מעלות מכל צד
+// כמו בכל העורכים התלת מימדיים". The MODEL turns, not the camera.
+// Three coloured rings around the model are dragged (each turns it
+// about that ring's fixed axis, snapping to the chosen step), and
+// three angle fields take exact degrees. As in other 3D editors the
+// fields are the model's absolute angles, so after turning on several
+// axes one ring can move more than one number.
+// The rotation lives on a group between the root and the tilt
+// (addSpinGroup), so driving, ropes and cube editing keep working in
+// their own frames. The model always rests on the ground; the camera
+// follows its centre, so it stays still on the screen while turning.
+// Saved as an optional `rot: [x, y, z]` (degrees) of the 3D set.
+const ROT_AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)];
+const ROT_RING = 1.08;      // ring radius, in model bounding-sphere radii
+const rotBarEl = document.getElementById('rotBar');
+const rotBtn = document.getElementById('rotateModelBtn');
+const rotInputs = [0, 1, 2].map(i => document.getElementById('rotIn' + i));
+const rotReadout = document.getElementById('rotReadout');
+let rotStep = 15;
+let rotDrag = null;         // the ring drag in progress
+let rotShownRoot = null;    // the root the mode was opened for
+let rotViewKey = '';
+
+function normDeg(d) {
+  d = ((d + 180) % 360 + 360) % 360 - 180;
+  d = Math.round(d * 10) / 10;
+  return d === -180 ? 180 : (d || 0);
+}
+// anything that is not three finite numbers (old saves, a broken
+// share link) reads as "not rotated"
+function cleanRot(r) {
+  return Array.isArray(r) && r.length === 3 && r.every(v => typeof v === 'number' && isFinite(v))
+    ? r.map(normDeg) : [0, 0, 0];
+}
+function quatFromRot(r) {
+  const k = Math.PI / 180;
+  return new THREE.Quaternion().setFromEuler(new THREE.Euler(r[0] * k, r[1] * k, r[2] * k, 'YXZ'));
+}
+// The same orientation can be written as angles in more than one way;
+// pick the writing closest to `near`, so numbers do not jump.
+function rotFromQuat(q, near) {
+  const e = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+  const d = [e.x, e.y, e.z].map(v => v * 180 / Math.PI);
+  const options = [near, d, [180 - d[0], d[1] + 180, d[2] + 180],
+    [d[0], d[1] + near[2], near[2]], [d[0], d[1] - near[2], near[2]]];
+  let best = d, bestCost = Infinity;
+  for (const o of options) {
+    if (Math.abs(quatFromRot(o).dot(q)) < 0.9999995) continue;
+    const cost = o.reduce((s, v, i) => s + Math.abs(normDeg(v - near[i])), 0);
+    if (cost < bestCost) { best = o; bestCost = cost; }
+  }
+  return best.map(normDeg);
+}
+function rotRoot() { return currentId ? roots[currentId] : null; }
+function modelRot(root) { return (root && root.userData.rot) || [0, 0, 0]; }
+function isRotated(root) { return modelRot(root).some(v => v !== 0); }
+
+// The outermost points of the model, in the spin group's frame: enough
+// to find its lowest point at any angle without visiting every vertex
+// on every frame of a drag.
+const ROT_DIRS = [];
+for (let i = 0; i < 162; i++) {
+  const y = 1 - (i + 0.5) * 2 / 162, r = Math.sqrt(1 - y * y), a = i * 2.399963;
+  ROT_DIRS.push(new THREE.Vector3(r * Math.cos(a), y, r * Math.sin(a)));
+}
+function outerPoints(root) {
+  const spin = root.userData.spin;
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(spin.matrixWorld).invert();
+  const parts = [];
+  const v = new THREE.Vector3();
+  spin.traverse(o => {
+    if (!o.isMesh || !o.geometry || !o.geometry.attributes.position) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const b = o.geometry.boundingBox;
+    const m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+    const corners = [];
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z])
+      corners.push(v.set(x, y, z).applyMatrix4(m).clone());
+    parts.push({ pos: o.geometry.attributes.position, m: m, corners: corners, pts: null });
+  });
+  const out = [];
+  for (const d of ROT_DIRS) {
+    let best = -Infinity, bx = 0, by = 0, bz = 0;
+    const order = parts.map(p => ({ p: p, reach: Math.max(...p.corners.map(c => c.dot(d))) }))
+      .sort((a, b) => b.reach - a.reach);
+    for (const { p, reach } of order) {
+      if (reach <= best) break;          // nothing further out is left
+      if (!p.pts) {
+        p.pts = new Float32Array(p.pos.count * 3);
+        for (let i = 0; i < p.pos.count; i++)
+          v.fromBufferAttribute(p.pos, i).applyMatrix4(p.m).toArray(p.pts, i * 3);
+      }
+      const a = p.pts;
+      for (let i = 0; i < a.length; i += 3) {
+        const s = a[i] * d.x + a[i + 1] * d.y + a[i + 2] * d.z;
+        if (s > best) { best = s; bx = a[i]; by = a[i + 1]; bz = a[i + 2]; }
+      }
+    }
+    if (best > -Infinity) out.push(new THREE.Vector3(bx, by, bz));
+  }
+  return out;
+}
+function applyModelRot(root, rot, points) {
+  if (!root || !root.userData.spin) return;
+  const spin = root.userData.spin, c = root.userData.spinCenter, sphere = root.userData.sphere;
+  const q = quatFromRot(rot);
+  root.userData.rot = rot.slice();
+  let lift = 0;
+  if (isRotated(root)) {
+    let low = Infinity;
+    const v = new THREE.Vector3();
+    for (const p of (points || outerPoints(root)))
+      low = Math.min(low, v.copy(p).sub(c).applyQuaternion(q).y);
+    if (isFinite(low)) lift = -(low + c.y);
+  }
+  spin.quaternion.copy(q);
+  spin.position.copy(c).sub(c.clone().applyQuaternion(q));
+  spin.position.y += lift;
+  root.updateMatrixWorld(true);
+  const dy = c.y + lift - sphere.center.y;
+  sphere.center.y += dy;
+  if (root === rotRoot()) {              // keep it still on the screen
+    camera.position.y += dy;
+    controls.target.y += dy;
+  }
+  refreshRotFields();
+}
+// one finished user action = one step of the 3D undo
+function commitModelRot(rot) {
+  const root = rotRoot();
+  if (!root) return;
+  const pre = currentId === 'paint_model' ? snapshot3d() : null;
+  applyModelRot(root, rot.map(normDeg));
+  if (pre) pushUndo3d(pre);
+}
+function refreshRotFields() {
+  const rot = modelRot(rotRoot());
+  rotInputs.forEach((el, i) => { if (document.activeElement !== el || rotDrag) el.value = String(rot[i]); });
+}
+
+// ----- the rings -----
+const rotGizmo = new THREE.Group();
+rotGizmo.visible = false;
+const rotRings = ROT_AXES.map((axis, i) => {
+  const geo = new THREE.TorusGeometry(1, 0.017, 8, 120);
+  if (i === 0) geo.rotateY(Math.PI / 2);
+  if (i === 1) geo.rotateX(Math.PI / 2);
+  // a solid pass, plus a faint one for the parts behind the model
+  const mats = [true, false].map(solid => new THREE.MeshBasicMaterial({
+    color: [0xe53935, 0x2e9e44, 0x1e78e5][i], toneMapped: false, transparent: true,
+    opacity: solid ? 1 : 0.28, depthTest: solid, depthWrite: false }));
+  for (const m of mats) {
+    const mesh = new THREE.Mesh(geo, m);
+    mesh.renderOrder = 10;
+    rotGizmo.add(mesh);
+  }
+  return mats;
+});
+scene.add(rotGizmo);
+function highlightRing(active) {
+  rotRings.forEach((mats, i) => {
+    const dim = active !== null && active !== i;
+    mats[0].opacity = dim ? 0.25 : 1;
+    mats[1].opacity = dim ? 0.08 : 0.28;
+  });
+}
+function placeRotGizmo() {
+  const root = rotRoot(), s = root.userData.sphere;
+  rotGizmo.position.copy(s.center).applyQuaternion(root.quaternion).add(root.position);
+  rotGizmo.quaternion.copy(root.quaternion);
+  rotGizmo.scale.setScalar(s.radius * ROT_RING);
+  rotGizmo.updateMatrixWorld(true);
+  camera.updateMatrixWorld();
+}
+function toScreen(p) {
+  const r = renderer.domElement.getBoundingClientRect();
+  const v = p.clone().project(camera);
+  return new THREE.Vector2(r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height);
+}
+function ringPoint(axis, a) {
+  const v = axis === 0 ? new THREE.Vector3(0, Math.cos(a), Math.sin(a))
+    : axis === 1 ? new THREE.Vector3(Math.sin(a), 0, Math.cos(a))
+      : new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+  return v.applyMatrix4(rotGizmo.matrixWorld);
+}
+// which ring is under the finger — measured on the screen, with a
+// finger-sized margin, so a thin ring is still easy to catch
+function pickRing(e) {
+  placeRotGizmo();
+  const at = new THREE.Vector2(e.clientX, e.clientY);
+  const margin = e.pointerType === 'mouse' ? 12 : 26;
+  const centerDist = camera.position.distanceTo(rotGizmo.position);
+  let best = null;
+  for (let axis = 0; axis < 3; axis++) {
+    for (let k = 0; k < 180; k++) {
+      const p = ringPoint(axis, k * Math.PI / 90);
+      const d = toScreen(p).distanceTo(at);
+      if (d > margin) continue;
+      const cost = d + (camera.position.distanceTo(p) > centerDist ? 6 : 0);
+      if (!best || cost < best.cost) best = { axis: axis, point: p, cost: cost };
+    }
+  }
+  return best;
+}
+// the pointer's angle on the ring's plane, or null when it misses it
+function planeAngle(e, axis) {
+  const r = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1,
+    1 - (e.clientY - r.top) / r.height * 2), camera);
+  const n = ROT_AXES[axis].clone().applyQuaternion(rotGizmo.quaternion);
+  const hit = raycaster.ray.intersectPlane(
+    new THREE.Plane().setFromNormalAndCoplanarPoint(n, rotGizmo.position), new THREE.Vector3());
+  if (!hit) return null;
+  rotGizmo.worldToLocal(hit);
+  return axis === 0 ? Math.atan2(hit.z, hit.y) : axis === 1 ? Math.atan2(hit.x, hit.z) : Math.atan2(hit.y, hit.x);
+}
+// Capture phase on the canvas' parent: a press on a ring never reaches
+// OrbitControls or the cube editor; any other press is theirs.
+container.addEventListener('pointerdown', e => {
+  if (rotDrag) { e.stopPropagation(); return; }     // a second finger mid-drag
+  if (!rotMode || e.target !== renderer.domElement || e.button) return;
+  const hit = pickRing(e);
+  if (!hit) return;
+  e.stopPropagation();
+  e.preventDefault();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  controls.autoRotate = false;
+  const root = rotRoot();
+  const n = ROT_AXES[hit.axis].clone().applyQuaternion(rotGizmo.quaternion);
+  const view = camera.position.clone().sub(rotGizmo.position).normalize();
+  rotDrag = { id: e.pointerId, axis: hit.axis, root: root, startRot: modelRot(root).slice(), startQ: quatFromRot(modelRot(root)),
+    pre: currentId === 'paint_model' ? snapshot3d() : null, points: outerPoints(root),
+    angle: 0, shown: 0, last: null, edge: null, x: e.clientX, y: e.clientY };
+  if (Math.abs(n.dot(view)) > 0.2) rotDrag.last = planeAngle(e, hit.axis);
+  if (rotDrag.last === null) {
+    // the ring is seen nearly edge-on: follow the finger along it
+    const tangent = n.cross(hit.point.clone().sub(rotGizmo.position));
+    rotDrag.edge = toScreen(hit.point.clone().addScaledVector(tangent, 0.01))
+      .sub(toScreen(hit.point)).multiplyScalar(100);
+  }
+  highlightRing(hit.axis);
+  rotReadout.textContent = '0°';
+  try { container.setPointerCapture(e.pointerId); } catch (err) { /* released already */ }
+}, true);
+container.addEventListener('pointermove', e => {
+  const g = rotDrag;
+  if (!g || e.pointerId !== g.id) return;
+  e.stopPropagation();
+  placeRotGizmo();
+  if (g.edge) {
+    const len2 = Math.max(g.edge.lengthSq(), 1);
+    g.angle = ((e.clientX - g.x) * g.edge.x + (e.clientY - g.y) * g.edge.y) / len2;
+  } else {
+    const a = planeAngle(e, g.axis);
+    if (a === null) return;
+    g.angle += Math.atan2(Math.sin(a - g.last), Math.cos(a - g.last));
+    g.last = a;
+  }
+  const deg = Math.round(g.angle * 180 / Math.PI / rotStep) * rotStep;
+  if (deg === g.shown) return;
+  g.shown = deg;
+  const near = g.startRot.slice();
+  near[g.axis] += deg;
+  const q = new THREE.Quaternion().setFromAxisAngle(ROT_AXES[g.axis], deg * Math.PI / 180).multiply(g.startQ);
+  applyModelRot(g.root, rotFromQuat(q, near), g.points);
+  rotReadout.textContent = (deg > 0 ? '+' : '') + deg + '°';
+}, true);
+function endRotDrag(e) {
+  const g = rotDrag;
+  if (!g || (e && e.pointerId !== g.id)) return;
+  if (e) e.stopPropagation();
+  rotDrag = null;
+  highlightRing(null);
+  rotReadout.textContent = '';
+  if (g.pre && g.root === rotRoot()) pushUndo3d(g.pre);
+}
+container.addEventListener('pointerup', endRotDrag, true);
+container.addEventListener('pointercancel', endRotDrag, true);
+
+// ----- the mode -----
+// The free part of the canvas: on a phone the bar takes its bottom
+// strip, on a phone held sideways its left side, and on a big screen
+// the bar only sits in a corner.
+function rotFreeArea() {
+  const w = container.clientWidth, h = container.clientHeight;
+  const wideBar = rotBarEl.offsetWidth > w * 0.6;
+  const bar = wideBar ? Math.min(rotBarEl.offsetHeight + 8, h * 0.6) : 0;
+  const side = !wideBar && rotBarEl.offsetHeight > h * 0.45 ? rotBarEl.offsetWidth + 14 : 0;
+  return { w: w, h: h, bar: bar, side: side };
+}
+// distance at which the rings fit the free part of the canvas
+function rotFitDist(s) {
+  const f = rotFreeArea();
+  if (!f.w || !f.h) return s.radius * 4;
+  const half = Math.min(f.w - f.side, f.h - f.bar) / f.h * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  return s.radius * ROT_RING * 1.08 / Math.sin(Math.atan(half));
+}
+function rotFitView() {
+  const root = rotRoot();
+  if (!rotMode || !root) return;
+  placeRotGizmo();
+  const dist = rotFitDist(root.userData.sphere);
+  const dir = camera.position.clone().sub(controls.target).normalize();
+  controls.maxDistance = Math.max(controls.maxDistance, dist * 3.2);
+  controls.target.copy(rotGizmo.position);
+  camera.position.copy(controls.target).addScaledVector(dir, dist);
+  controls.update();
+}
+function setRotMode(on) {
+  on = !!on && !!rotRoot() && !videoRec;
+  if (on === rotMode) return;
+  if (!on) endRotDrag();
+  rotMode = on;
+  rotShownRoot = on ? rotRoot() : null;
+  rotGizmo.visible = on;
+  rotViewKey = '';
+  document.body.classList.toggle('rotOpen', on);
+  rotBtn.classList.toggle('active', on);
+  if (!on) { camera.clearViewOffset(); return; }
+  if (editMode) setEditMode(editMode);       // rings and cube taps do not mix
+  controls.autoRotate = false;
+  highlightRing(null);
+  refreshRotFields();
+  if (window.innerWidth < 1024) {            // give the model the whole width
+    view3dEl.classList.remove('panelOpen');
+    panelToggleBtn.textContent = '☰';
+  }
+  requestAnimationFrame(() => { resize(); tickRotate(); rotFitView(); });
+}
+// every frame: the rings follow the model (it can drive), and the
+// model is centred in the part of the canvas the bar leaves free
+function tickRotate() {
+  if (!rotMode) return;
+  if (rotRoot() !== rotShownRoot) { setRotMode(false); return; }   // another model was opened
+  placeRotGizmo();
+  const f = rotFreeArea();
+  const k = f.w + 'x' + f.h + 'x' + f.bar + 'x' + f.side;
+  if (k !== rotViewKey && f.w && f.h) {
+    rotViewKey = k;
+    camera.setViewOffset(f.w, f.h, -f.side / 2, f.bar / 2, f.w, f.h);
+  }
+}
+rotBtn.addEventListener('click', () => setRotMode(!rotMode));
+document.getElementById('rotDone').addEventListener('click', () => setRotMode(false));
+document.getElementById('rotReset').addEventListener('click', () => commitModelRot([0, 0, 0]));
+rotBarEl.querySelectorAll('button[data-rot]').forEach(b => b.addEventListener('click', () => {
+  const rot = modelRot(rotRoot()).slice();
+  rot[+b.dataset.rot] += +b.dataset.sign * rotStep;
+  commitModelRot(rot);
+}));
+rotBarEl.querySelectorAll('button[data-step]').forEach(b => b.addEventListener('click', () => {
+  rotStep = +b.dataset.step;
+  rotBarEl.querySelectorAll('button[data-step]').forEach(o => {
+    o.classList.toggle('sel', o === b);
+    o.setAttribute('aria-pressed', String(o === b));
+  });
+}));
+rotInputs.forEach((el, i) => {
+  el.addEventListener('focus', () => el.select());
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') el.blur(); });
+  el.addEventListener('change', () => {
+    const v = parseFloat(el.value);
+    if (isFinite(v)) {
+      const rot = modelRot(rotRoot()).slice();
+      rot[i] = v;
+      commitModelRot(rot);
+    }
+    el.value = String(modelRot(rotRoot())[i]);
+  });
+});
 document.getElementById('videoCancelBtn').addEventListener('click', () => {
   if (videoRec) {
     videoRec.cancelled = true;
@@ -60553,6 +61002,8 @@ function renderModelForExport(areaW, areaH) {
   exportRenderer.setSize(areaW, areaH);
   const prevBg = scene.background;
   const prevGround = ground.visible;
+  const prevGizmo = rotGizmo.visible;
+  rotGizmo.visible = false;   // nor the rotation rings
   scene.background = null;    // transparent clear — composed on white
   ground.visible = false;     // the gray disk never reaches the PNG
   const root = currentId ? roots[currentId] : null;
@@ -60570,6 +61021,7 @@ function renderModelForExport(areaW, areaH) {
   exportRenderer.render(scene, exportCam);
   scene.background = prevBg;
   ground.visible = prevGround;
+  rotGizmo.visible = prevGizmo;
   return exportRenderer.domElement;
 }
 // Compose the branded PNG for ANY model name — the header export
@@ -60703,7 +61155,8 @@ function currentPaintSet() {
       if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
       return o;
     }),
-    ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells }))
+    ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells })),
+    rot: modelRot(paintRoot).slice()
   };
 }
 function swapGalleryEntryIntoViewer(en) {
@@ -61150,6 +61603,8 @@ function buildPaintModelFromSet(set) {
   paintRoot.updateMatrixWorld(true);
   const box2 = new THREE.Box3().setFromObject(paintTilt);
   paintRoot.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
+  addSpinGroup(paintRoot, paintTilt);
+  if (set.rot) applyModelRot(paintRoot, cleanRot(set.rot));
   roots['paint_model'] = paintRoot;
   showPaintModel();
   if (motorsOn) { startCruise(); if (driveLane) frameModel(); }
@@ -61190,8 +61645,10 @@ function serializePaintModel() {
     if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
     return o;
   });
-  return { cubes: cubes, comps: comps,
+  const out = { cubes: cubes, comps: comps,
     ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells })) };
+  if (isRotated(paintRoot)) out.rot = modelRot(paintRoot).slice();
+  return out;
 }
 // every layer becomes one depth step: layer k (0-based) -> gz = k,
 // and its components mount on that layer's own front (y = k * PITCH).
@@ -61313,6 +61770,7 @@ function handleEditTap(e) {
     }
     else removeCubeMesh(hit.object);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
     return;
   }
@@ -61330,6 +61788,7 @@ function handleEditTap(e) {
     const pre = snapshot3d();
     addCubeMesh(gx, gy, gz, selectedColor);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
   }
 }
@@ -61354,11 +61813,21 @@ function pushUndo3d(preSnap) {
 }
 function applySnapshot3d(snap) {
   const set = JSON.parse(snap);
+  // a step that only turned the model: turn it back and leave the
+  // parts (paired wheels, spinners, ropes) as they are
+  const now = JSON.parse(snapshot3d());
+  const rot = cleanRot(set.rot);
+  delete now.rot;
+  if (JSON.stringify(now) === JSON.stringify(Object.assign({}, set, { rot: undefined }))) {
+    applyModelRot(paintRoot, rot);
+    return;
+  }
   for (const m of Array.from(paintCubes.values())) removeCubeMesh(m);
   for (const m of paintCompMeshes.slice()) removeCompMesh(m);
   for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color);
   mountComps(set);
   refreshMotorHint();
+  applyModelRot(paintRoot, rot);
   updatePaintInfo();
 }
 function undo3d() {
@@ -63394,6 +63863,7 @@ window.__paintTest = {
     const pre = snapshot3d();
     addCubeMesh(gx, gy, gz, color);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
     return true;
   },
@@ -63403,6 +63873,7 @@ window.__paintTest = {
     const pre = snapshot3d();
     removeCubeMesh(m);
     pushUndo3d(pre);
+    if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
     return true;
   },
@@ -63652,6 +64123,12 @@ if (sharedEntry) openModelPage(sharedEntry);
 
 // extra verification hooks (session 9: big wheel, colours, landing)
 Object.assign(window.__paintTest, {
+  // rotate the model by degrees
+  setRotMode: setRotMode,
+  setModelRot: commitModelRot,
+  modelRot: () => modelRot(rotRoot()).slice(),
+  rotRingScreen: (axis, deg) => { placeRotGizmo(); return toScreen(ringPoint(axis, deg * Math.PI / 180)).toArray(); },
+  modelLowest: () => new THREE.Box3().setFromObject(rotRoot().userData.spin, true).min.y,
   compColors: () => {
     const out = {};
     for (const m of paintCompMeshes) {
