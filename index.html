@@ -441,6 +441,70 @@
   .gBtn.gDl { border-color: #6a3fb5; background: #efe8fb; color: #3d2472; }
   .gBtn:active { transform: scale(0.96); }
 
+  /* ================= PHONE LAYOUT (session 10, Baruch 29.12) =====
+     "תשפר עיצוב במוביל שיהיה נח לא חצי קבוע" — on the phone the
+     paint screen had become half chrome: session 9's 12 colours
+     wrapped the palette to two rows, the 6 component buttons wrapped
+     to two tall rows and the actions wrapped too, leaving the board
+     at 186x239 on a 390x844 screen (74x95 at 390x700 — measured,
+     see NOTES 10). Now every bar is ONE compact row: the palette,
+     the component bar and the actions scroll HORIZONTALLY inside
+     their own row (swipe to reveal the rest) instead of wrapping,
+     the labels and chrome shrink a little, and all the reclaimed
+     height goes to the board via fitGrid. Nothing is pinned or
+     floating: the paint screen stays the same single in-flow flex
+     column, window scrollY stays 0, touch targets stay >= 40px.
+     Desktop (>=1024px, next block) is NOT touched by this query. */
+  @media (max-width: 1023px) {
+    #paintMain { padding: 6px 8px 8px; }
+    #paintTopRow { gap: 6px; }
+    #paintTopRow button { min-height: 40px; font-size: 15px; padding: 4px 2px; }
+    #boardModes { margin-top: 4px; gap: 6px; }
+    #boardModes button { min-height: 40px; font-size: 16px; padding: 5px 4px; }
+    #paintSide .paintRowLabel { font-size: 13.5px; margin: 4px 0 2px; }
+    /* colours: one swipeable row (12 swatches + eraser) */
+    #palette {
+      flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+      width: min(94vw, 430px); gap: 6px; padding: 2px 1px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+    }
+    #palette::-webkit-scrollbar { display: none; }
+    #palette .swatch { flex: 0 0 auto; width: 44px; min-height: 44px; font-size: 13px; }
+    /* components: one swipeable row of compact icon buttons */
+    #compBar {
+      flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+      width: min(94vw, 430px); gap: 6px; padding: 2px 1px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+    }
+    #compBar::-webkit-scrollbar { display: none; }
+    #compBar button {
+      flex: 0 0 auto; font-size: 12.5px; padding: 4px 7px; gap: 1px;
+      border-radius: 10px;
+    }
+    #compBar button img.compIcon { width: 28px; height: 28px; }
+    #layerBar { margin-top: 4px; gap: 4px; }
+    #gridWrap { margin-top: 4px; }
+    /* actions: one swipeable row; "generate" stays first + largest */
+    #paintActions {
+      flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start;
+      margin-top: 6px; gap: 6px; padding: 2px 1px;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+      touch-action: pan-x;
+    }
+    #paintActions::-webkit-scrollbar { display: none; }
+    #paintActions button { flex: 0 0 auto; font-size: 15.5px; padding: 7px 11px; min-height: 44px; }
+    #generateBtn { font-size: 18px !important; padding: 8px 14px !important; }
+    #paintCount { font-size: 14.5px; margin-top: 4px; }
+    /* landing on a phone: the two CTAs stack full-width, the cards
+       and steps go single-column — nothing half-on/half-off screen */
+    .homeInner { padding: 20px 14px 30px; }
+    .homeCtas { flex-direction: column; align-items: stretch; }
+    .homeCta { width: 100%; }
+    .homeCards, .homeSteps { grid-template-columns: 1fr; }
+  }
+
   /* ================= DESKTOP LAYOUT (Baruch, 28.12 23:09) =========
      On a wide screen the app spreads over the WHOLE window instead
      of the narrow phone column: the paint screen becomes a workspace
