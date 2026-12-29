@@ -880,6 +880,40 @@
     .homeCta { min-width: 320px; }
   }
 </style>
+<style id="word-screen">
+  /* ===== WORD SCREEN (Baruch, 29.12) =====
+     "ביקשתי לכתוב מילים בעברית או אנגלית ולראות אותם תלת מימד או
+     דו מימד" — one screen: type, pick a colour, see it flat, and
+     switch to 3D (and back) with one button. */
+  #wordView { display: none; position: fixed; inset: 0; z-index: 54; background: #f3f7fb;
+    flex-direction: column; align-items: center; gap: 12px; overflow-y: auto; padding: 0 14px 18px; }
+  #wordView.open { display: flex; }
+  #wordView > * { flex: 0 0 auto; width: min(100%, 900px); }
+  #wordHead { position: sticky; top: 0; z-index: 1; background: #f3f7fb; display: flex; align-items: center; gap: 10px; padding: 10px 0; }
+  #wordHead h2 { flex: 1; font-size: 22px; font-weight: 800; color: #16293d; }
+  #wordView button { font-family: inherit; font-weight: 700; cursor: pointer; border-radius: 12px; }
+  #wordClose { min-height: 44px; padding: 6px 18px; font-size: 16px; border: 1.5px solid #b7c7d6; background: #fff; color: #16293d; }
+  #wordInput { font-family: inherit; font-size: 24px; font-weight: 700; text-align: center; min-height: 56px;
+    padding: 8px 12px; border: 2px solid #1565c0; border-radius: 14px; background: #fff; color: #16293d; }
+  #wordPalette { display: grid; grid-template-columns: repeat(auto-fit, minmax(46px, 1fr)); gap: 7px; }
+  #wordView #wordPalette .swatch { width: 100%; min-height: 44px; padding: 0; font-size: 13px; }
+  #wordCanvas { display: block; height: auto; background: #fff; border: 1.5px solid #d3dee8; border-radius: 14px; }
+  #wordMsg { min-height: 24px; font-size: 16px; line-height: 1.45; text-align: center; color: #52667a; }
+  #wordMsg.warn { color: #a02626; font-weight: 700; }
+  #wordModes { display: flex; gap: 8px; }
+  #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
+  #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
+  #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
+  #wordView button:disabled { opacity: 0.45; cursor: default; }
+  #sidePanel header #wordBtn3d { grid-column: 1 / -1; font-family: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+    min-height: 44px; width: 100%; margin-top: 6px; padding: 6px 10px; border-radius: 12px;
+    border: 2px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
+  body.homeOpen #wordBtn3d { display: none; }
+  #wordBack { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 2;
+    min-height: 46px; padding: 6px 18px; font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap;
+    cursor: pointer; border: 2px solid #1565c0; border-radius: 12px; background: #fff; color: #0d47a1; }
+  #wordBack.show { display: block; }
+</style>
 <!-- Three.js r160 + addons, embedded so the file works fully offline -->
 <script type="text/plain" id="three-src">/**
  * @license
@@ -56743,6 +56777,7 @@ export {
     <div class="homeCtas">
       <button id="homeStartBtn" class="homeCta primary">🎨 התחל לצייר</button>
       <button id="homeGalleryBtn" class="homeCta">🖼️ לגלריית הדגמים</button>
+      <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
     </div>
   </section>
   <section class="homeSection">
@@ -56766,6 +56801,19 @@ export {
     <p class="homeFoot">רובוכיף — טכנולוגיה חינוכית לילדים</p>
   </section>
 </div>
+<div id="wordView" role="dialog" aria-modal="true" aria-labelledby="wordTitle">
+  <div id="wordHead"><h2 id="wordTitle">✍️ כתיבת מילה</h2><button id="wordClose">סגור</button></div>
+  <input id="wordInput" type="text" dir="auto" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"
+    placeholder="עברית או English" aria-label="המילה, בעברית או באנגלית">
+  <div id="wordPalette" role="group" aria-label="צבע האותיות"></div>
+  <div id="wordModes" role="group" aria-label="תצוגה">
+    <button id="word2dBtn" aria-pressed="true">▦ דו־ממד</button>
+    <button id="word3dBtn" aria-pressed="false">🧊 תלת־ממד</button>
+  </div>
+  <canvas id="wordCanvas" role="img"></canvas>
+  <div id="wordMsg" aria-live="polite"></div>
+  <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
+</div>
 <div id="exportView">
   <div class="exportHead"><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
   <img id="exportImg" alt="תמונת הדגם">
@@ -56779,6 +56827,7 @@ export {
       <div id="info">טוען…</div>
       <button id="homeBtn">🏠 דף הבית</button>
       <button id="exportBtn">📷 הורד תמונה</button>
+      <button id="wordBtn3d">✍️ כתיבת מילה</button>
     </header>
     <div id="editbar">
       <div id="editModes">
@@ -56824,7 +56873,7 @@ export {
     <button id="adminBtn">🔑 מנהל</button>
     </div>
   </aside>
-  <div id="scene"><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div></div>
+  <div id="scene"><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div></div>
 </div>
 <div id="paint">
   <div id="paintMain">
@@ -56832,6 +56881,7 @@ export {
       <button id="exitPaintBtn">חזרה לתלת־ממד</button>
       <button id="galleryBtnPaint">גלריית דגמים</button>
       <button id="moreBtn">עוד כלים</button>
+      <button id="wordBtnPaint">✍️ מילה</button>
     </div>
     <div id="paintSide">
     <div id="boardModes">
@@ -57523,6 +57573,10 @@ function frameModel() {
   const d = s.radius * 1.5;
   Object.assign(key.shadow.camera, { left: -d, right: d, top: d, bottom: -d, far: dist * 4 });
   key.shadow.camera.updateProjectionMatrix();
+  if (wordIn3d()) {          // a word is read from the front, not from its corner
+    camera.position.copy(controls.target)
+      .addScaledVector(new THREE.Vector3(0.38, 0.3, -1.5).normalize(), dist * 1.08);
+  }
   controls.update();
 }
 
@@ -58704,13 +58758,22 @@ function composeWordRows(text) {
     return null;
   };
   const seq = [];   // glyphs in VISUAL left-to-right order
-  const wordIdx = hebrew ? [...words.keys()].reverse() : [...words.keys()];
+  // inside a Hebrew text an English word keeps its own left-to-right
+  // spelling, and neighbouring English words keep their order
+  const isHe = w => /[\u05D0-\u05EA]/.test(w);
+  const wordIdx = [];
+  for (const wi of words.keys()) {
+    if (!hebrew) { wordIdx.push(wi); continue; }
+    let at = 0;
+    if (!isHe(words[wi])) while (at < wordIdx.length && !isHe(words[wordIdx[at]])) at++;
+    wordIdx.splice(at, 0, wi);
+  }
   for (const wi of wordIdx) {
     let chars = [...words[wi]];
     if (!chars.length) return null;
     const last = chars[chars.length - 1];
     if (WORD_FINALS[last]) chars[chars.length - 1] = WORD_FINALS[last];
-    if (hebrew) chars = chars.reverse();
+    if (isHe(words[wi])) chars = chars.reverse();
     const glyphs = chars.map(glyphOf);
     if (glyphs.some(g => !g)) return null;
     if (seq.length) seq.push(null, null, null);   // word gap: 3 columns
@@ -58725,17 +58788,21 @@ function composeWordRows(text) {
   }
   return { width: width, rows: rows, cells: cells, hebrew: hebrew };
 }
+function wordColor() { return DATA.colors[selectedColor] ? selectedColor : 'black'; }
+// a word that fits the board, as board rows (floor rows, centred)
+function wordBoardRows(word, color) {
+  const rows = emptyBoard();
+  const c0 = Math.floor((COLS - word.width) / 2);
+  for (let i = 0; i < 6; i++)
+    for (let c = 0; c < word.width; c++)
+      if (word.rows[i][c] === '#') rows[5 - i][c0 + c] = color;
+  return rows;
+}
 function applyWord(word, text) {
   const msgEl = document.getElementById('textGenMsg');
-  const color = DATA.colors[selectedColor] ? selectedColor : 'black';
+  const color = wordColor();
   if (word.width <= COLS) {
-    const rows = [];
-    for (let r = 0; r < ROWS; r++) rows.push(Array(COLS).fill(null));
-    const c0 = Math.floor((COLS - word.width) / 2);
-    for (let i = 0; i < 6; i++)
-      for (let c = 0; c < word.width; c++)
-        if (word.rows[i][c] === '#') rows[5 - i][c0 + c] = color;
-    applyDesignRows(rows);
+    applyDesignRows(wordBoardRows(word, color));
     generateFromBoard();
     paintModelName = text;
     updatePaintInfo();
@@ -58747,6 +58814,7 @@ function applyWord(word, text) {
     for (let c = 0; c < word.width; c++)
       if (word.rows[i][c] === '#') cubes.push({ gx: c, gy: 5 - i, gz: 0, color: color });
   buildPaintModelFromSet({ cubes: cubes, comps: [] });
+  model3dStale = false;      // so "שמור דגם" keeps the word's cubes
   paintModelName = text;
   updatePaintInfo();
   msgEl.textContent = 'המילה "' + text + '" ארוכה מהלוח — נוצרה ישירות בתלת־ממד';
@@ -59923,6 +59991,7 @@ document.getElementById('exportClose').addEventListener('click', () =>
   document.getElementById('exportView').classList.remove('open'));
 
 function updatePaintInfo() {
+  refreshWordBtn();
   if (currentId === 'paint_model') {
     document.getElementById('info').innerHTML =
       '<b>' + (paintModelName || 'הדגם שלי') + '</b> · ' + paintCubes.size + ' קוביות · ' +
@@ -59996,6 +60065,27 @@ function updateRopeLine(rec) {
   rec.line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   rec.lineLen = len;
   rec.topZ = B.z;
+}
+// The 3D view must read like the board (Baruch, 29.12: words). The
+// camera looks at the model's front (+y), where +x runs to the
+// viewer's LEFT, so every painted model used to show as its mirror
+// image and letters were unreadable. The whole tilt group is flipped
+// left-right, once: everything inside it (cube cells, saved sets,
+// component positions, ropes, 3D editing) keeps its own coordinates.
+// Pictures on components (LED screen, microphone) are flipped back
+// inside their own plane, so they still read the right way round.
+// Built-in models do not come from the board and are not touched.
+function faceLikeBoard() {
+  paintTilt.scale.x = -1;
+  for (const m of paintCompMeshes) {
+    for (const ch of m.children) {
+      if (!ch.isMesh || !ch.material.map || ch.userData.unmirrored) continue;
+      const uv = ch.geometry.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+      uv.needsUpdate = true;
+      ch.userData.unmirrored = true;
+    }
+  }
 }
 function buildPaintModelFromSet(set) {
   if (paintRoot) {
@@ -60125,6 +60215,7 @@ function buildPaintModelFromSet(set) {
   }
   document.body.classList.toggle('hasRopes', paintRopes.length > 0);
   refreshMotorHint();
+  faceLikeBoard();
   paintRoot = new THREE.Group();
   paintRoot.add(paintTilt);
   paintRoot.updateMatrixWorld(true);
@@ -60193,6 +60284,7 @@ function generateFromBoard() {
   buildPaintModelFromSet(set);
   model3dStale = false;
   paintModelName = null;   // a fresh generation is an unsaved model
+  updatePaintInfo();
 }
 function showPaintModel() {
   hideHome();
@@ -60323,6 +60415,7 @@ function applySnapshot3d(snap) {
     paintTilt.add(mesh);
     paintCompMeshes.push(mesh);
   }
+  faceLikeBoard();
   updatePaintInfo();
 }
 function undo3d() {
@@ -60403,6 +60496,7 @@ function renderCompIcon(type) {
 window.__paintHooks = {
   onShowModel() {
     exitPaintPanel();
+    refreshWordBtn();
     barEl.classList.remove('barHidden');   // built-in models get the bar back
     editBar.classList.remove('open');
     setEditMode(null);
@@ -60702,6 +60796,10 @@ function galleryEntryThumb(en) {
   if (en.kind === 'template') return boardThumbURL(templateBoardRows(en.template), []);
   if (en.kind === 'design') return boardThumbURL(en.design.build(en.design.main, en.design.accent), []);
   if (en.kind === 'saved') {
+    // a model wider than the board (a long word) was never on the
+    // board: picture its cubes, not the drawing that was there
+    const wide = en.entry.model3d && en.entry.model3d.cubes.some(cu => cu.gx >= COLS);
+    if (wide) return flatPictureURL(en.entry.model3d.cubes);
     const norm = entryLayers(en.entry);
     if (norm) {
       // thumbnail: all layers merged into one board (the FRONT layer
@@ -62265,6 +62363,122 @@ window.__paintTest = {
     renderer.render(scene, camera);
   }
 };
+
+// ----- word screen (Baruch, 29.12) -----
+// The word builder of session 20 behind its own door: opened from the
+// landing, the paint screen and the 3D panel. The flat picture is
+// drawn here as you type; "תלת־ממד" hands the same word to applyWord.
+const wordView = document.getElementById('wordView');
+const wordInput = document.getElementById('wordInput');
+const wordCanvas = document.getElementById('wordCanvas');
+const wordMsg = document.getElementById('wordMsg');
+buildPalette(document.getElementById('wordPalette'), false);
+// flat Clics tiles on squared paper; cells = [{x, y (up), color}]
+function drawFlatCells(cv, cells, w, h, cell) {
+  cv.width = (w + 2) * cell;
+  cv.height = (h + 2) * cell;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = '#e3ebf2';
+  ctx.lineWidth = Math.max(1, cell / 24);
+  ctx.beginPath();
+  for (let x = 0; x <= w + 2; x++) { ctx.moveTo(x * cell, 0); ctx.lineTo(x * cell, cv.height); }
+  for (let y = 0; y <= h + 2; y++) { ctx.moveTo(0, y * cell); ctx.lineTo(cv.width, y * cell); }
+  ctx.stroke();
+  ctx.lineWidth = Math.max(1, cell / 14);
+  for (const q of cells) {
+    const x = (q.x + 1) * cell, y = (h - q.y) * cell, g = cell * 0.06;
+    ctx.fillStyle = rgbCss(q.color);
+    ctx.strokeStyle = 'rgba(16, 42, 67, .45)';
+    ctx.beginPath();
+    ctx.roundRect(x + g, y + g, cell - 2 * g, cell - 2 * g, cell * 0.16);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+function flatPictureURL(cubes) {
+  const cv = document.createElement('canvas');
+  const minX = Math.min(...cubes.map(q => q.gx));
+  // back to front, so the front layer wins a shared cell
+  const cells = cubes.slice().sort((a, b) => b.gz - a.gz)
+    .map(q => ({ x: q.gx - minX, y: q.gy, color: q.color }));
+  drawFlatCells(cv, cells, Math.max(...cells.map(q => q.x)) + 1, Math.max(...cells.map(q => q.y)) + 1, 14);
+  return cv.toDataURL('image/png');
+}
+let wordShownColor = null;   // colour of the word last sent to 3D
+function wordText() { return wordInput.value.trim().replace(/\s+/g, ' '); }
+function refreshWordView() {
+  const text = wordText();
+  const word = text ? composeWordRows(text) : null;
+  const cells = [];
+  if (word) {
+    for (let i = 0; i < 6; i++)
+      for (let c = 0; c < word.width; c++)
+        if (word.rows[i][c] === '#') cells.push({ x: c, y: 5 - i, color: wordColor() });
+  }
+  // a short word is drawn on a board-wide sheet, so it is not blown up
+  const w = Math.max(word ? word.width : 0, COLS);
+  const shift = word ? Math.floor((w - word.width) / 2) : 0;
+  for (const q of cells) q.x += shift;
+  drawFlatCells(wordCanvas, cells, w, 6, Math.max(12, Math.min(48, Math.floor(1800 / (w + 2)))));
+  wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
+  const fits = !!word && word.width <= COLS;
+  document.getElementById('word3dBtn').disabled = !word;
+  document.getElementById('wordToBoard').disabled = !fits;
+  wordMsg.classList.toggle('warn', !!text && !word);
+  wordMsg.textContent = !text ? 'כתבו מילה והיא תופיע כאן'
+    : !word ? 'אפשר לכתוב רק אותיות בעברית או באנגלית, בלי מספרים וסימנים'
+    : cells.length + ' קוביות' + (fits
+        ? (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '')
+        : ' · המילה רחבה מהלוח, ולכן אי אפשר לערוך אותה עליו');
+}
+function openWordView() {
+  // coming back from a word in 3D, that word is still in the box
+  wordView.classList.add('open');
+  refreshPalettes();
+  refreshWordView();
+  if (!wordInput.value) wordInput.focus();
+}
+function closeWordView() { wordView.classList.remove('open'); }
+function showWord3d() {
+  const text = wordText();
+  const word = text ? composeWordRows(text) : null;
+  if (!word) { refreshWordView(); return; }
+  // the same word is standing right behind this screen: go back to it
+  // as it is, with any cubes that were added or removed in 3D
+  const behind = wordIn3d() && wordShownColor === wordColor() && !homeOpen &&
+    !document.body.classList.contains('paintOpen');
+  closeWordView();
+  wordInput.blur();
+  if (behind) return;
+  wordShownColor = wordColor();
+  applyWord(word, text);
+  // on a phone the open tools panel covers the model; a word is here
+  // to be seen, so the panel starts closed (☰ opens it)
+  if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) panelToggleBtn.click();
+}
+function wordIn3d() {
+  return currentId === 'paint_model' && !!paintModelName && paintModelName === wordText();
+}
+function refreshWordBtn() {
+  document.getElementById('wordBack').classList.toggle('show', wordIn3d());
+}
+wordInput.addEventListener('input', refreshWordView);
+wordInput.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) showWord3d(); });
+wordView.addEventListener('keydown', e => { if (e.key === 'Escape') closeWordView(); });
+document.getElementById('wordPalette').addEventListener('click', refreshWordView);
+document.getElementById('word3dBtn').addEventListener('click', showWord3d);
+document.getElementById('wordClose').addEventListener('click', closeWordView);
+document.getElementById('wordToBoard').addEventListener('click', () => {
+  const word = composeWordRows(wordText());
+  if (!word || word.width > COLS) return;
+  applyDesignRows(wordBoardRows(word, wordColor()));
+  closeWordView();
+  openPaintPanel();
+});
+for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
+  document.getElementById(id).addEventListener('click', openWordView);
 
 // ----- landing / home page (Baruch, 28.12 23:47, item 9) -----
 // A designed home view, shown first on load: the RoboKeff logo,
