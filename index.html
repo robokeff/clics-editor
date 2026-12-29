@@ -59707,7 +59707,9 @@ function motorWheels() {
 // turn a wheel by the distance its own contact point travelled
 function rollWheel(w, dx, dYaw) {
   const z = paintTilt.position.z - w.pivot.position.y;
-  w.pivot.rotation.y += (dx + dYaw * z) / WHEEL_R[w.mesh.userData.comp];
+  // the tilt group is flipped left-right (faceLikeBoard), which turns
+  // a wheel's spin around as well
+  w.pivot.rotation.y += Math.sign(paintTilt.scale.x) * (dx + dYaw * z) / WHEEL_R[w.mesh.userData.comp];
 }
 function tickDrive(dt) {
   const wheels = motorWheels();
