@@ -464,8 +464,20 @@
   #layerBar button:disabled:active { transform: none; }
   #layerBar #layerGhost.on { background: #274b63; color: #ffffff; }
   #layerLabel { font-size: 15px; font-weight: 800; color: #274b63; white-space: nowrap; }
-  /* ghost cells: the previous layer showing faintly through this one */
-  #grid .cell.ghost { opacity: 0.35; border-style: dashed; }
+  /* ghost cells: the other shown layers, faintly, through this one */
+  #grid .cell.ghost { opacity: 0.35; border-style: dashed; border-color: #5b7a94; }
+  /* one row per layer: tap the name to work on it, tap the mark to
+     show or hide it on the board */
+  #paintMain #layerBar { flex-wrap: wrap; }
+  #layerList { flex: 1 0 100%; min-width: 0; max-width: 100%; display: flex; flex-direction: column; gap: 4px; }
+  .layerRow { display: flex; gap: 4px; }
+  #paintMain #layerBar .layerRow button { min-height: 44px; font-size: 14.5px; padding: 4px 10px; }
+  #paintMain #layerBar .layerPick { flex: 1 1 0; min-width: 0; text-align: start; }
+  #paintMain #layerBar .layerEye { flex: 0 0 112px; padding-inline: 2px; }
+  .layerCount { display: inline-block; font-weight: 400; margin-inline-start: 8px; }
+  #paintMain #layerBar .layerRow.active .layerPick { background: #1565c0; border-color: #1565c0; color: #ffffff; }
+  #paintMain #layerBar .layerRow.active .layerEye { opacity: 1; background: none; border-color: transparent; color: #0d47a1; }
+  #paintMain #layerBar .layerRow.off button { background: #e9eef3; color: #52667a; border-style: dashed; }
   /* ---- create from text (יצירה מטקסט) ---- */
   #textGen {
     display: flex; flex-direction: column; gap: 8px; margin-top: 2px;
@@ -57181,7 +57193,8 @@ export {
       <button id="layerNext" aria-label="שכבה הבאה" title="שכבה הבאה">›</button>
       <button id="layerAdd">＋ שכבה</button>
       <button id="layerDel">מחק</button>
-      <button id="layerGhost" class="on" aria-label="הצג או הסתר רוח־רפאים של השכבה הקודמת" title="רוח־רפאים של השכבה הקודמת">👁</button>
+      <button id="layerGhost" class="on" aria-label="הצג או הסתר את כל שאר השכבות" title="הצג או הסתר את כל שאר השכבות">👁</button>
+      <div id="layerList"></div>
     </div>
     <div id="paintActions">
       <button id="generateBtn">צור דגם תלת־ממדי</button>
@@ -58187,8 +58200,24 @@ let ropePick = null;   // session 27: the winch motor chosen by the rope tool, a
 // every mutation path ends in saveBoard(), which syncs first.
 let board = layers[activeLayer].b;
 let components = layers[activeLayer].comps;
-let ghostOn = true;                // show the previous layer faintly
+// layerHidden[k]: layer k is hidden on the board. View state only: it
+// is not saved, is no undo step, and never changes the 3D model. The
+// layer being worked on is always shown.
+let layerHidden = [];
+function layerShown(k) { return !layerHidden[k]; }
+function ghostOn() {               // is any OTHER layer shown?
+  return layers.some((L, k) => k !== activeLayer && layerShown(k));
+}
+// the layer whose cube or component shows faintly at an empty cell of
+// the active layer: the nearest previous one, then the nearest later one
+function ghostLayerAt(r, c) {
+  const has = k => layerShown(k) && (layers[k].b[r][c] || compAtIn(layers[k].comps, r, c));
+  for (let k = activeLayer - 1; k >= 0; k--) if (has(k)) return layers[k];
+  for (let k = activeLayer + 1; k < layers.length; k++) if (has(k)) return layers[k];
+  return null;
+}
 function bindActive() {
+  layerHidden[activeLayer] = false;
   board = layers[activeLayer].b;
   components = layers[activeLayer].comps;
 }
@@ -58200,6 +58229,7 @@ function resetToSingleLayer() {
   layers = [emptyLayer()];
   activeLayer = 0;
   ropes = [];
+  layerHidden = [];
   bindActive();
 }
 let selectedColor = 'blue';
@@ -58263,27 +58293,16 @@ function paintCellEl(r, c) {
   } else if (board[r][c]) {
     el.style.background = rgbCss(board[r][c]);
     el.style.color = '';
-  } else if (ghostOn && activeLayer > 0) {
-    // ghost: the previous layer (the one in FRONT of this layer) shows
-    // faintly through the empty cells, so cubes can be aligned behind
-    // cubes — CSS only (faded + dashed), never painted over by accident
-    const prev = layers[activeLayer - 1];
-    const pcp = compAtIn(prev.comps, r, c);
-    if (pcp) {
-      el.style.background = compBgOf(pcp);
-      el.style.color = '';
-      el.classList.add('ghost');
-    } else if (prev.b[r][c]) {
-      el.style.background = rgbCss(prev.b[r][c]);
-      el.style.color = '';
-      el.classList.add('ghost');
-    } else {
-      el.style.background = '#ffffff';
-      el.style.color = '';
-    }
   } else {
-    el.style.background = '#ffffff';
-    el.style.color = '';
+    // ghost: the other shown layers show faintly through the empty
+    // cells, so cubes can be aligned layer over layer — CSS only
+    // (faded + dashed), never painted over by accident
+    const g = ghostLayerAt(r, c);
+    const gcp = g && compAtIn(g.comps, r, c);
+    el.style.background = gcp ? compBgOf(gcp) : g ? rgbCss(g.b[r][c]) : '#ffffff';
+    el.style.color = gcp ? COMP_DEFS[gcp.type].fg : '';
+    if (gcp && gcp.r === r && gcp.c === c) el.textContent = COMP_DEFS[gcp.type].mark;
+    if (g) el.classList.add('ghost');
   }
   // session 27: a rope shows as a small 🪢 badge on its winch motor
   // cell and on its load's anchor cell (active layer only — the
@@ -58353,6 +58372,7 @@ function drawRopeLines() {
   for (const x of ropes) {
     const a = ropeMotorPoint(x.motor);
     if (!a) continue;
+    if (!layerShown(x.motor.layer) && !layerShown(x.anchor.layer)) continue;
     const here = x.motor.layer === activeLayer && x.anchor.layer === activeLayer;
     out += ropeSvgLine(a, ropeCellPoint(x.anchor), here ? '' : 'otherLayer');
   }
@@ -58372,6 +58392,7 @@ function updateBoardCount() {
   pc.classList.remove('warn');
   pc.textContent =
     countBoard() + ' קוביות מצוירות · ' + totalComps() + ' רכיבים על הלוח';
+  updateLayerCounts();
 }
 // the shared "counters changed" refresh (board counter + the 3D
 // panel's info line) — sessions 15/24/25 call it after discrete
@@ -58768,6 +58789,7 @@ function pushUndoIfChanged(preSnap) {
 function applySnapshot(snap) {
   const norm = layersFromSaved(JSON.parse(snap));
   if (!norm) return;
+  if (norm.layers.length !== layers.length) layerHidden = [];   // the rows no longer match
   layers = norm.layers;
   activeLayer = norm.activeLayer;
   ropes = norm.ropes || [];
@@ -58812,7 +58834,56 @@ function updateLayerBar() {
   document.getElementById('layerNext').disabled = activeLayer >= layers.length - 1;
   document.getElementById('layerAdd').disabled = layers.length >= MAX_LAYERS;
   document.getElementById('layerDel').disabled = layers.length <= 1;
-  document.getElementById('layerGhost').classList.toggle('on', ghostOn);
+  document.getElementById('layerGhost').classList.toggle('on', ghostOn());
+  document.getElementById('layerGhost').disabled = layers.length <= 1;
+  renderLayerList();
+}
+// The layer list: one row per layer. The rows are kept and only
+// updated, so a tap never loses its button (or the keyboard focus).
+const layerListEl = document.getElementById('layerList');
+function renderLayerList() {
+  while (layerListEl.children.length > layers.length) layerListEl.lastChild.remove();
+  while (layerListEl.children.length < layers.length) {
+    const k = layerListEl.children.length;
+    const row = document.createElement('div');
+    row.className = 'layerRow';
+    const pick = document.createElement('button');
+    pick.className = 'layerPick';
+    pick.textContent = 'שכבה ' + (k + 1);
+    const n = document.createElement('span');
+    n.className = 'layerCount';
+    pick.appendChild(n);
+    pick.addEventListener('click', () => setActiveLayer(k));
+    const eye = document.createElement('button');
+    eye.className = 'layerEye';
+    eye.addEventListener('click', () => toggleLayerShown(k));
+    row.append(pick, eye);
+    layerListEl.appendChild(row);
+  }
+  [...layerListEl.children].forEach((row, k) => {
+    const on = k === activeLayer, shown = layerShown(k), eye = row.lastChild;
+    row.classList.toggle('active', on);
+    row.classList.toggle('off', !shown);
+    row.firstChild.setAttribute('aria-pressed', on);
+    eye.disabled = on;
+    eye.textContent = on ? '✏️ עובדים כאן' : shown ? '👁 מוצגת' : '✕ מוסתרת';
+    eye.setAttribute('aria-label', 'שכבה ' + (k + 1) + ': ' +
+      (on ? 'עובדים עליה עכשיו, תמיד מוצגת' : shown ? 'מוצגת, הקש להסתרה' : 'מוסתרת, הקש להצגה'));
+  });
+  updateLayerCounts();
+}
+function updateLayerCounts() {
+  document.querySelectorAll('#layerList .layerCount').forEach((el, k) => {
+    if (!layers[k]) return;
+    const n = countLayerCells(layers[k]), m = layers[k].comps.length;
+    el.textContent = (n === 1 ? 'קובייה אחת' : n + ' קוביות') +
+      (m ? ' · ' + (m === 1 ? 'רכיב אחד' : m + ' רכיבים') : '');
+  });
+}
+function toggleLayerShown(k) {
+  if (k === activeLayer || !layers[k]) return;
+  layerHidden[k] = !layerHidden[k];
+  renderBoard();
 }
 function setActiveLayer(k) {
   if (k < 0 || k >= layers.length) return;
@@ -58840,6 +58911,7 @@ function deleteLayer() {
   const snap = snapshotState();
   syncActive();
   layers.splice(activeLayer, 1);
+  layerHidden.splice(activeLayer, 1);
   if (activeLayer >= layers.length) activeLayer = layers.length - 1;
   bindActive();
   validateRopes();
@@ -58848,7 +58920,8 @@ function deleteLayer() {
   pushUndoIfChanged(snap);
 }
 function toggleGhost() {
-  ghostOn = !ghostOn;
+  const hide = ghostOn();          // all the other layers at once
+  layerHidden = layers.map((L, k) => hide && k !== activeLayer);
   renderBoard();
 }
 document.getElementById('layerPrev').addEventListener('click', () => setActiveLayer(activeLayer - 1));
@@ -61473,6 +61546,7 @@ function loadModel(id) {
   const snap = snapshotState();
   const norm = entryLayers(JSON.parse(JSON.stringify(entry)));
   layers = norm ? norm.layers : [emptyLayer()];
+  layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   ropes = norm && norm.ropes ? norm.ropes : [];
   bindActive();
@@ -62530,6 +62604,7 @@ function viewSharedEntry(en) {
   hideHome();
   const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
   layers = norm ? norm.layers : [emptyLayer()];
+  layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   bindActive();
   saveBoard();
@@ -63187,7 +63262,9 @@ window.__paintTest = {
   addLayer: addLayer,
   deleteLayer: deleteLayer,
   layerLabel: () => document.getElementById('layerLabel').textContent,
-  ghostOn: () => ghostOn,
+  ghostOn: ghostOn,
+  layerShown: layerShown,
+  toggleLayerShown: toggleLayerShown,
   toggleGhost: toggleGhost,
   ghostAt: (r, c) => cellEls[r][c].classList.contains('ghost'),
   compTotal: () => totalComps(),
