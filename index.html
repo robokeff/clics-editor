@@ -1063,6 +1063,14 @@
   .gcard .gBtn.gRemove, .gcard .gBtn.gDel { background: #fdeaea; color: #8c2323; }
   .gcard .gBtn.gUnhide, .gcard .gBtn.gUnqueue { background: #e8f6ec; color: #1e5c2e; }
 
+  /* the admin entry: a clear button in the 3D panel's button grid and
+     in the gallery head; both give way to the admin strip */
+  #sidePanel #bar #adminBtn, #galleryAdminBtn { font-weight: 700; color: #7a2e0e; background: #fff4ec;
+    border: 1.5px solid #d9a184; border-radius: 12px; cursor: pointer; }
+  #sidePanel #bar #adminBtn { grid-column: 1 / -1; margin: 0; font-size: 16px; }
+  #galleryAdminBtn { font-family: inherit; font-size: 15px; min-height: 44px; padding: 4px 12px; white-space: nowrap; }
+  body.adminOn #sidePanel #bar #adminBtn, body.adminOn #galleryAdminBtn { display: none; }
+
   /* ---------- landing ---------- */
   .homeHero { display: grid; justify-items: center; align-content: center; gap: 0 48px; }
   #homeLogo { width: 118px; border-radius: 16px; }
@@ -57131,8 +57139,8 @@ export {
       <button id="paintBtn">לוח צביעה</button>
       <button id="galleryBtn">גלריית דגמים</button>
       <button id="reset">↺ איפוס תצוגה</button>
+      <button id="adminBtn">🔑 כניסת מנהל</button>
     </div>
-    <button id="adminBtn">🔑 מנהל</button>
     </div>
   </aside>
   <div id="scene"><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div></div>
@@ -57252,6 +57260,7 @@ export {
   <div id="galleryHead">
     <button id="galleryBack">חזרה</button>
     <div id="galleryTitle">גלריית דגמים</div>
+    <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
   </div>
   <input id="gallerySearch" type="search" placeholder="חיפוש דגם…">
   <div id="galleryLevels">
@@ -61872,7 +61881,9 @@ function setAdmin(on) {
 const adminModalEl = document.getElementById('adminModal');
 const adminCodeInput = document.getElementById('adminCodeInput');
 const adminErrEl = document.getElementById('adminErr');
-document.getElementById('adminBtn').addEventListener('click', () => {
+// two entries: the 3D panel, and the gallery, where models are
+// actually hidden, deleted and renamed
+for (const id of ['adminBtn', 'galleryAdminBtn']) document.getElementById(id).addEventListener('click', () => {
   adminCodeInput.value = '';
   adminErrEl.textContent = '';
   adminModalEl.classList.add('open');
