@@ -1339,6 +1339,125 @@
   }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<style id="prog-style">
+  /* ===== PROGRAMMING (Baruch, 29.12) =====
+     "לקחת את התכנות אלפא עם פקודות כמו באפליקציה ולהוסיף לי לכאן" —
+     the blocks of the Aikeff app, with its names, emojis and block
+     colours, running the model in the 3D view.
+       1024px and up  a panel beside the 3D view, always together
+       below that     writing fills the screen; running shows the
+                      model with a small control bar */
+  #prog { display: none; background: #f4f6fb; color: #14213d; min-height: 0; min-width: 0; }
+  body.progOpen #prog { display: flex; flex-direction: column; }
+  #prog button, .pSheet button { font-family: inherit; font-weight: 700; cursor: pointer; color: inherit;
+    border: 1.5px solid #d3dee8; background: #fff; border-radius: 12px; min-height: 44px; padding: 6px 12px; font-size: 16px; }
+  #prog button:disabled { opacity: .45; cursor: default; }
+  #prog button.pMain, .pSheet button.pMain { background: #2457f5; border-color: #2457f5; color: #fff; }
+  #prog button.pStop { background: #d7263d; border-color: #d7263d; color: #fff; }
+  #prog button.pIcon, .pSheet button.pIcon { min-width: 44px; padding: 4px; font-size: 18px; }
+  #sidePanel header #progBtn { grid-column: 1 / -1; font-family: inherit; font-weight: 700; font-size: 17px; cursor: pointer;
+    min-height: 46px; border-radius: 12px; border: 1.5px solid #7c3aed; background: #f1eafe; color: #4c1d95; }
+  #progMain { display: contents; }
+  .pHead { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #d3dee8; }
+  .pHead h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pTabs { flex: 0 0 auto; display: flex; gap: 6px; padding: 10px 12px 0; }
+  .pTabs button { flex: 1; font-size: 15px !important; }
+  #prog .pTabs button[aria-selected="true"] { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+  .pBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px; overscroll-behavior: contain; }
+  .pBody > * { max-width: 640px; margin-inline: auto; }
+  .pNote { font-size: 15px; line-height: 1.45; color: #4a5578; margin-bottom: 10px; }
+  .pFoot { flex: 0 0 auto; display: flex; gap: 8px; padding: 10px 12px; background: #fff; border-top: 1px solid #d3dee8; }
+  .pFoot button { flex: 1; min-height: 52px !important; font-size: 18px !important; }
+  .pLevel { font-size: 18px; font-weight: 800; margin: 16px auto 6px; }
+  .pCard { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; padding: 0; background: #fff; border: 1px solid #d3dee8; border-radius: 14px; }
+  #prog .pCard > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-align: start; border: 0; background: none; padding: 10px 12px; }
+  .pCard .pNum { flex: 0 0 34px; height: 34px; border-radius: 50%; background: #7c3aed; color: #fff; display: grid; place-items: center; font-size: 15px; }
+  .pCard b { display: block; font-size: 17px; }
+  .pCard small { display: block; font-size: 14px; font-weight: 400; color: #4a5578; line-height: 1.35; }
+  #prog .pCard .pIcon { border: 0; background: none; flex: 0 0 44px; }
+
+  /* the blocks */
+  .pBlock { --c: #2457f5; display: flex; align-items: center; gap: 6px; border-radius: 14px; padding: 4px;
+    background: color-mix(in srgb, var(--c) 13%, #fff); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .pGrip { flex: 0 0 30px; align-self: stretch; min-height: 40px; display: grid; place-items: center; cursor: grab; touch-action: none;
+    border-radius: 10px; background: var(--c); color: #fff; font-size: 17px; }
+  #prog .pBlock > .pName { flex: 1; min-width: 0; text-align: start; border: 0; background: none; padding: 6px 4px; font-size: 16px; line-height: 1.3; }
+  #prog .pBlock > .pIcon { border: 0; background: none; font-size: 20px; }
+  .pBlock.now { outline: 3px solid #f08a00; }
+  .pBlock.drag { opacity: .35; }
+  .pIn { margin-inline-start: 16px; padding-inline-start: 8px; border-inline-start: 3px solid var(--c); margin-top: 4px; }
+  .pWord { font-size: 15px; font-weight: 700; color: #4a5578; }
+  .pDrop { height: 4px; border-radius: 8px; }
+  body.progDrag .pDrop { height: 16px; margin: 2px 0; background: rgba(36, 87, 245, .10); border: 1px solid rgba(36, 87, 245, .3); }
+  body.progDrag .pDrop.no { visibility: hidden; }
+  body.progDrag .pDrop.hot { height: 38px; background: rgba(255, 179, 71, .45); border-color: #f08a00; }
+  #prog button.pAdd { border: 0; background: none; color: #2457f5; min-height: 40px; padding: 2px 6px; font-size: 15px; }
+  #progGhost { position: fixed; z-index: 95; pointer-events: none; max-width: 280px; padding: 10px 14px; border-radius: 14px; color: #fff;
+    font-size: 16px; font-weight: 700; box-shadow: 0 8px 24px rgba(16, 42, 67, .35); transform: translate(-50%, -50%); }
+
+  /* sheets: the palette, a block's settings, a lesson, questions */
+  .pShade { position: fixed; inset: 0; z-index: 65; background: rgba(20, 30, 40, .5); display: flex; align-items: flex-end; justify-content: center; }
+  .pSheet { width: min(100%, 560px); max-height: 82dvh; overflow-y: auto; background: #fff; color: #14213d; border-radius: 20px 20px 0 0; padding: 18px 16px 16px; }
+  .pSheet h3 { font-size: 20px; font-weight: 800; margin-bottom: 10px; line-height: 1.3; }
+  .pSheet h4 { font-size: 16px; font-weight: 800; margin: 14px 0 6px; }
+  .pSheet p { font-size: 15px; line-height: 1.45; color: #4a5578; margin: 8px 0; }
+  .pChips { display: flex; flex-wrap: wrap; gap: 7px; }
+  .pSheet .pChips button { min-height: 42px; font-size: 15px; padding: 4px 10px; display: inline-flex; align-items: center; gap: 6px; }
+  .pSheet .pChips button.blk { border-color: var(--c); background: color-mix(in srgb, var(--c) 13%, #fff); }
+  .pSheet .pChips button[aria-pressed="true"] { background: #14213d; border-color: #14213d; color: #fff; }
+  .pSheet .pChips canvas { width: 38px; height: 28px; border-radius: 4px; }
+  .pDot { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(16, 42, 67, .35); display: inline-block; }
+  .pSheet input[type=text] { width: 100%; font-family: inherit; font-size: 19px; padding: 10px; min-height: 50px; border: 1.5px solid #8fa5ba; border-radius: 12px; }
+  .pSlide { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; margin: 10px 0; }
+  .pSlide input { flex: 1; min-width: 0; height: 36px; accent-color: #2457f5; }
+  .pSlide output { min-width: 72px; text-align: center; }
+  .pStep { display: flex; align-items: center; justify-content: center; gap: 24px; font-size: 32px; font-weight: 800; }
+  .pSheetBtns { display: flex; gap: 8px; margin-top: 16px; }
+  .pSheetBtns button { flex: 1; min-height: 50px; font-size: 17px; }
+  .pLines { background: #eef2fb; border-radius: 12px; padding: 10px; font-size: 15px; line-height: 1.6; }
+
+  /* running */
+  #progRun { display: none; flex: 0 0 auto; max-height: 100%; overflow-y: auto; padding: 10px 12px; background: #fff; border-top: 1px solid #d3dee8; }
+  body.progRun #progRun { display: block; }
+  body.progRun #prog .pFoot { display: none; }
+  #progStatus { font-size: 16px; font-weight: 700; background: #e3e9f6; border-radius: 12px; padding: 9px 12px; }
+  #progMissing { font-size: 14.5px; line-height: 1.45; background: #fff1dc; border-radius: 12px; padding: 8px 12px; margin-top: 8px; }
+  #prog #progMissing button { min-height: 40px; margin-top: 6px; font-size: 15px; }
+  #progSense .pSlide { margin: 6px 0 0; font-size: 15px; }
+  .pPads { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  #prog .pPads button { flex: 1; font-size: 15px; touch-action: none; -webkit-user-select: none; user-select: none; }
+  #prog .pPads button.held { background: #1f8a5b; border-color: #1f8a5b; color: #fff; }
+  #progPens { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+  #prog #progPens button { min-width: 0; min-height: 40px; flex: 1; padding: 2px; font-size: 17px; }
+  #prog #progPens button[aria-pressed="true"] { border: 2.5px solid #14213d; }
+  #progPens .pDot { vertical-align: middle; }
+  .pRunBtns { display: flex; gap: 8px; margin-top: 10px; }
+  #prog .pRunBtns button { flex: 1; white-space: nowrap; padding: 4px 6px; min-height: 52px; font-size: 17px; }
+  #progHud { position: absolute; top: 10px; left: 10px; z-index: 3; display: none; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
+  body.progRun #progHud { display: flex; }
+  #progHud canvas { width: 104px; height: 78px; border-radius: 8px; display: none; }
+  #progHud span { display: none; background: rgba(11, 21, 48, .82); color: #fff; border-radius: 10px; padding: 5px 10px; font-size: 15px; font-weight: 700; }
+  #progHud .show { display: block; }
+  body.progRun #hint, body.progRun #wordBack { display: none !important; }
+
+  @media (min-width: 1024px) {
+    body.progOpen #prog { order: 3; flex: 0 0 392px; border-inline-start: 1px solid #d3dee8; }
+    #progRun { max-height: 62%; }
+    .pShade { align-items: center; }
+    .pSheet { border-radius: 20px; }
+    body.progRun #sidePanel[inert] { opacity: .5; }
+  }
+  @media (max-width: 1023px) {
+    body.progOpen:not(.progRun) #prog { position: fixed; inset: 0; z-index: 29; }
+    body.progRun #sidePanel, body.progRun #prog > :not(#progRun) { display: none; }
+    body.progRun #prog { flex: 0 0 300px; order: 3; }
+    body.progRun #progRun { flex: 1 1 auto; }
+  }
+  @media (max-width: 599px), (max-width: 1023px) and (orientation: portrait) {
+    /* #view3d is column-reverse here: the first item is the bottom one */
+    body.progRun #prog { flex: 0 1 auto; order: -1; width: 100%; max-height: 52dvh; }
+  }
+</style>
 <!-- Three.js r160 + addons, embedded so the file works fully offline -->
 <script type="text/plain" id="three-src">/**
  * @license
@@ -57205,6 +57324,7 @@ export {
       <button id="homeStartBtn" class="homeCta primary">🎨 התחל לצייר</button>
       <button id="homeGalleryBtn" class="homeCta">🖼️ לגלריית הדגמים</button>
       <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
+      <button id="homeProgBtn" class="homeCta">🧩 תכנות</button>
     </div>
     </div>
     <img id="homeArt" alt="">
@@ -57256,6 +57376,7 @@ export {
       <div id="info">טוען…</div>
       <button id="homeBtn">🏠 דף הבית</button>
       <button id="exportBtn">📷 הורד תמונה</button>
+      <button id="progBtn">🧩 תכנות הדגם</button>
       <button id="wordBtn3d">✍️ כתיבת מילה</button>
       <button id="rotateModelBtn">🔄 סובב דגם</button>
     </header>
@@ -57304,6 +57425,20 @@ export {
     </div>
     </div>
   </aside>
+  <section id="prog" aria-label="תכנות הדגם">
+    <div id="progMain"></div>
+    <div id="progRun">
+      <div id="progStatus" role="status"></div>
+      <div id="progMissing" hidden></div>
+      <div id="progSense"></div>
+      <div id="progPens" role="group" aria-label="עט שמסמן את המסלול"></div>
+      <div class="pRunBtns">
+        <button id="progStopBtn" class="pStop">■ עצור!</button>
+        <button id="progAgainBtn">↻ שוב</button>
+        <button id="progDoneBtn">סיום</button>
+      </div>
+    </div>
+  </section>
   <div id="scene"><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
   <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
     <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
@@ -58142,6 +58277,7 @@ panelToggleBtn.addEventListener('click', () => {
   requestAnimationFrame(() => { resize(); frameModel(); });
 });
 function showModel(id) {
+  if (window.__prog) window.__prog.leave();
   hideHome();
   openPanelMobile();
   if (window.__paintHooks) window.__paintHooks.onShowModel();
@@ -58179,6 +58315,7 @@ showModel(new URLSearchParams(location.search).get('model') || 'cube_robot');
 renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
+  tickProg(performance.now());
   tickSeqs(performance.now());
   tickRotate();
   renderer.render(scene, camera);
@@ -60364,6 +60501,7 @@ function refreshMotorHint() {
   motorHintEl.classList.toggle('show', undriven);
 }
 function setMotorsOn(on) {
+  if (on && window.__prog) window.__prog.leave();   // the motors button takes over from a program
   if (!on) { cruiseDir = 0; driveV = 0; driveLane = 0; laneView = 0; }
   else if (!motorsOn) startCruise();
   motorsOn = !!on;
@@ -60539,6 +60677,7 @@ function recordVideo(seconds) {
     return Promise.resolve(null);
   }
   if (videoRec) return videoRec.promise;
+  if (window.__prog) window.__prog.leave(true);
   setRotMode(false);     // no rings in the video
   if (editMode === 'face') setEditMode(null);     // no marks in the video
   const name = currentModelName();
@@ -62111,6 +62250,7 @@ function mountComps(set) {
   }
 }
 function buildPaintModelFromSet(set) {
+  if (window.__prog) window.__prog.leave();   // a program runs on the model it started with
   restartSeqs();
   if (paintRoot) {
     scene.remove(paintRoot);
@@ -65271,6 +65411,1180 @@ Object.assign(window.__paintTest, {
     cells: countLayerCells(L),
     comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c, orient: cp.orient || null, color: cp.color || null }))
   }))
+});
+
+// ============================================================
+// ----- block programming (Baruch, 29.12) -----
+// "לקחת את התכנות אלפא עם פקודות כמו באפליקציה ולהוסיף לי לכאן".
+// The blocks, their names, emojis, colours, defaults, limits, the
+// 30-lesson course and the melodies come from the Aikeff app
+// (robokeff/robokeff-ai-play, lib/blocks, lib/media). A program is
+// kept in the app's own JSON ({name, blocks:[{t, …}]}), so programs
+// can travel between the two later. In the app a program runs a flat
+// robot; here it runs the MODEL: wheels on motors drive it, rotating
+// parts turn, ropes wind, lamps light and the controller's screen
+// draws. A command whose part is missing still takes its time but
+// does nothing, and the run bar says which part to add.
+// Nothing is sent anywhere, and no real controller is involved.
+// ============================================================
+const PROG_KEY = 'clicsProgramsV1';
+const PROG_MELODIES = [["נצנץ כוכב קטן",110,"⭐","לחן עממי · עיבוד לימודי לבקר",[[523,1],[523,1],[784,1],[784,1],[880,1],[880,1],[784,2],[698,1],[698,1],[659,1],[659,1],[587,1],[587,1],[523,2],[784,1],[784,1],[698,1],[698,1],[659,1],[659,1],[587,2],[784,1],[784,1],[698,1],[698,1],[659,1],[659,1],[587,2],[523,1],[523,1],[784,1],[784,1],[880,1],[880,1],[784,2],[698,1],[698,1],[659,1],[659,1],[587,1],[587,1],[523,2]]],["אחינו יעקב",112,"🔔","לחן מסורתי · Frère Jacques",[[523,1],[587,1],[659,1],[523,1],[523,1],[587,1],[659,1],[523,1],[659,1],[698,1],[784,2],[659,1],[698,1],[784,2],[784,0.5],[880,0.5],[784,0.5],[698,0.5],[659,1],[523,1],[784,0.5],[880,0.5],[784,0.5],[698,0.5],[659,1],[523,1],[523,1],[392,1],[523,2],[523,1],[392,1],[523,2]]],["מרי והכבש",116,"🐑","לחן מסורתי · עיבוד קצר לבקר",[[659,1],[587,1],[523,1],[587,1],[659,1],[659,1],[659,2],[587,1],[587,1],[587,2],[659,1],[784,1],[784,2],[659,1],[587,1],[523,1],[587,1],[659,1],[659,1],[659,1],[659,1],[587,1],[587,1],[659,1],[587,1],[523,2]]],["גשר לונדון",120,"🌉","לחן עממי · עיבוד קצר לבקר",[[784,1.5],[880,0.5],[784,1],[698,1],[659,1],[698,1],[784,2],[587,1],[659,1],[698,2],[659,1],[698,1],[784,2],[784,1.5],[880,0.5],[784,1],[698,1],[659,1],[698,1],[784,2],[587,2],[784,2],[659,1],[523,2]]],["אודה לשמחה",116,"🌈","בטהובן · מנגינת הנושא בעיבוד לימודי",[[659,1],[659,1],[698,1],[784,1],[784,1],[698,1],[659,1],[587,1],[523,1],[523,1],[587,1],[659,1],[659,1.5],[587,0.5],[587,2],[659,1],[659,1],[698,1],[784,1],[784,1],[698,1],[659,1],[587,1],[523,1],[523,1],[587,1],[659,1],[587,1.5],[523,0.5],[523,2]]],["חתור בסירה",108,"🚣","לחן מסורתי · עיבוד קצר לבקר",[[523,1.5],[523,1.5],[523,1],[587,0.5],[659,1.5],[659,1],[587,0.5],[659,1],[698,0.5],[784,3],[1047,0.5],[1047,0.5],[1047,0.5],[784,0.5],[784,0.5],[784,0.5],[659,0.5],[659,0.5],[659,0.5],[523,0.5],[523,0.5],[523,0.5],[784,1],[698,0.5],[659,1],[587,0.5],[523,3]]],["מעוז צור · פתיחה",105,"🕎","חנוכה · לחן אשכנזי מסורתי, פתיחה בעיבוד קצר",[[523,1],[784,1],[523,1],[698,1],[659,0.5],[587,0.5],[523,1],[784,1],[880,1],[587,1],[698,1],[659,0.5],[587,0.5],[523,2],[0,0.5],[523,1],[784,1],[523,1],[698,1],[659,0.5],[587,0.5],[523,1],[784,1],[880,1],[587,1],[698,1],[659,0.5],[587,0.5],[523,2]]],["ריקוד הרובוטים לפורים",150,"🎭","מנגינה מקורית של Robokeff לפורים",[[587,0.5],[698,0.5],[880,1],[880,0.5],[784,0.5],[698,1],[659,1],[587,0.5],[659,0.5],[698,1],[880,2],[0,0.5],[587,0.5],[698,0.5],[880,1],[1047,0.5],[880,0.5],[784,1],[698,1],[659,0.5],[698,0.5],[659,1],[587,2]]],["אביב של רובוטים",100,"🌸","מנגינה מקורית של Robokeff לפסח ולאביב",[[523,1],[659,1],[784,2],[880,1],[784,1],[659,2],[698,1],[659,1],[587,1],[523,1],[587,1],[659,1],[784,2],[0,0.5],[659,1],[784,1],[1047,2],[988,1],[880,1],[784,2],[698,1],[880,1],[784,1],[659,1],[587,1],[523,2]]],["שנה טובה לרובוט",104,"🍎","מנגינה מקורית של Robokeff לראש השנה",[[523,0.5],[523,0.5],[784,2],[659,0.5],[784,0.5],[1047,2],[0,0.5],[880,1],[784,1],[698,1],[659,1],[587,2],[784,2],[659,1],[698,1],[784,1],[880,1],[784,1],[659,1],[587,1],[523,2]]]];
+// name, emoji, steps [command, ms, speed]: f/b drive, l/r turn, s stand
+const PROG_ACTIONS = {
+  forward: ['קדימה', '⬆', [['f', 900]]],
+  backward: ['אחורה', '⬇', [['b', 900]]],
+  left: ['שמאלה', '⬅', [], -90],
+  right: ['ימינה', '➡', [], 90],
+  stop: ['עצור', '■', [['s', 400]]],
+  wave: ['נפנוף', '👋', [['l', 200], ['r', 200], ['l', 200], ['r', 200]]],
+  armsUp: ['ידיים למעלה', '🙌', [['s', 1000]]],
+  jump: ['קפיצה', '⤴', [['f', 350, 1], ['s', 300]]],
+  dance: ['ריקוד', '💃', [['l', 400], ['r', 800], ['l', 400], ['f', 300]]],
+  spin: ['סיבוב', '🔄', [['r', 1400]]],
+  nod: ['הנהון', '🙂', [['f', 150, 0.4], ['s', 150], ['f', 150, 0.4]]],
+  beep: ['צפצוף', '🔔', [['s', 400]]],
+  forwardNonStop: ['קדימה בלי הגבלה', '⏫', []],
+  backwardNonStop: ['אחורה בלי הגבלה', '⏬', []],
+  left90: ['שמאלה 90°', '↰', [], -90],
+  right90: ['ימינה 90°', '↱', [], 90],
+  left45: ['שמאלה 45°', '↖', [], -45],
+  right45: ['ימינה 45°', '↗', [], 45],
+  straightSync: ['ישר מסונכרן', '🎯', [['f', 2000]]]
+};
+const PROG_COLORS = { action: '#2457f5', motorOn: '#2457f5', stop: '#2457f5', turnDeg: '#1d4ed8', driveCm: '#1d4ed8',
+  driveSync: '#1d4ed8', motorDeg: '#1d4ed8', waitVoice: '#db2777', ifVoice: '#db2777', led: '#f08a00', beep: '#f08a00',
+  wait: '#0891b2', waitUntil: '#0891b2', repeat: '#7c3aed', forever: '#7c3aed', ifSensor: '#1f8a5b',
+  drawing: '#c0306a', melody: '#c0306a', text: '#c0306a', seqScreen: '#c0306a', seqLamp: '#f08a00' };
+const PROG_MOTORS = { forward: 'נסיעה קדימה', backward: 'נסיעה אחורה', turnLeft: 'פנייה שמאלה', turnRight: 'פנייה ימינה' };
+// the app's lamp codes -> the editor's own colours
+const PROG_LED = { 0: ['כבוי', null], 1: ['אדום', 'red'], 2: ['ירוק', 'green'], 3: ['כחול', 'blue'], 4: ['צהוב', 'yellow'],
+  7: ['לבן', 'white'], 6: ['תכלת', 'lightblue'], 5: ['סגול', 'purple'] };
+const PROG_LED_ORDER = [0, 1, 2, 3, 4, 7, 6, 5];
+const PROG_SENSORS = { distance: 'מרחק', tiltX: 'הטיה X', tiltY: 'הטיה Y', color: 'חיישן צבע',
+  touchLeft: 'מגע שמאל', touchRight: 'מגע ימין', touchExt: 'חיישן מגע' };
+const PROG_SENSOR_PART = { distance: 'dist', tiltX: 'tilt', tiltY: 'tilt', color: 'colorsensor',
+  touchLeft: 'controller', touchRight: 'controller', touchExt: 'buttonmod' };
+const PROG_CMP = { less: 'קטן מ־', greater: 'גדול מ־', equal: 'שווה ל־' };
+const progIsTouch = s => s.startsWith('touch');
+const progIsBox = b => b.t === 'repeat' || b.t === 'forever' || b.t === 'ifSensor' || b.t === 'ifVoice';
+const progNum = (v, lo, hi, def) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def;
+
+// ----- melodies -----
+const PROG_NOTES = ['דו', 'דו♯', 'רה', 'רה♯', 'מי', 'פה', 'פה♯', 'סול', 'סול♯', 'לה', 'לה♯', 'סי'];
+function progNoteLabel(f) {
+  if (!f) return 'הפסקה';
+  const n = Math.round(69 + 12 * Math.log2(f / 440));
+  return PROG_NOTES[n % 12] + ' ' + (Math.floor(n / 12) - 1);
+}
+function progMelody(i) {
+  const [name, bpm, , , notes] = PROG_MELODIES[i];
+  return { type: 'robokeff-melody', schema: 1, name: name, bpm: bpm,
+    notes: notes.map(n => ({ frequency: n[0], beats: n[1], label: progNoteLabel(n[0]) })) };
+}
+function progCleanMelody(m) {
+  if (!m || m.type !== 'robokeff-melody' || !Array.isArray(m.notes) || !m.notes.length || m.notes.length > 128) return null;
+  if (!(m.bpm >= 40 && m.bpm <= 240)) return null;
+  if (m.notes.some(n => !n || !(n.frequency === 0 || (n.frequency >= 100 && n.frequency <= 4000)) || !(n.beats >= 0.25 && n.beats <= 4))) return null;
+  return { type: 'robokeff-melody', schema: 1, name: String(m.name || 'המנגינה שלי').slice(0, 80), bpm: m.bpm,
+    notes: m.notes.map(n => ({ frequency: n.frequency, beats: n.beats, label: String(n.label || progNoteLabel(n.frequency)) })) };
+}
+const progMelodySeconds = m => m.notes.reduce((a, n) => a + n.beats * 60 / m.bpm, 0);
+
+// ----- the letters of the 7x5 screen (the app's Hebrew font + A-Z) -----
+const PROG_GLYPHS = {};
+('א 10010 01010 00100 01010 10001|ב 11110 00010 00010 00010 11111|ג 00110 00010 00010 00110 01010|ד 11111 00010 00010 00010 00010|' +
+ 'ה 11111 00001 10001 10001 10001|ו 00110 00010 00010 00010 00010|ז 01111 00100 00100 00100 00100|ח 11111 10001 10001 10001 10001|' +
+ 'ט 10011 10101 10001 10001 11111|י 00110 00010 00000 00000 00000|כ 11110 00010 00010 00010 11110|ך 11110 00010 00010 00010 00010|' +
+ 'ל 10000 10000 11110 00010 00100|מ 01110 11001 10001 10001 10001|ם 11111 10001 10001 10001 11111|נ 00110 00010 00010 00010 01110|' +
+ 'ן 00110 00010 00010 00010 00010|ס 01110 10001 10001 10001 01110|ע 10010 10010 10010 01010 11110|פ 11111 10001 11101 00001 11111|' +
+ 'ף 11111 10001 11101 00001 00001|צ 10010 01010 00100 00010 11111|ץ 10010 01010 00100 00100 00100|ק 11111 00001 10001 10010 10000|' +
+ 'ר 11110 00010 00010 00010 00010|ש 10101 10101 10101 10101 11111|ת 11110 01010 01010 01010 11010|' +
+ '0 01110 10001 10001 10001 01110|1 00100 01100 00100 00100 01110|2 11110 00001 01110 10000 11111|3 11110 00001 01110 00001 11110|' +
+ '4 10010 10010 11111 00010 00010|5 11111 10000 11110 00001 11110|6 01111 10000 11110 10001 01110|7 11111 00001 00010 00100 00100|' +
+ '8 01110 10001 01110 10001 01110|9 01110 10001 01111 00001 11110|. 00000 00000 00000 00000 00100|, 00000 00000 00000 00100 01000|' +
+ '! 00100 00100 00100 00000 00100|? 01110 00010 00100 00000 00100|: 00000 00100 00000 00100 00000|- 00000 00000 01110 00000 00000|' +
+ 'A 01110 10001 11111 10001 10001|B 11110 10001 11110 10001 11110|C 01111 10000 10000 10000 01111|D 11110 10001 10001 10001 11110|' +
+ 'E 11111 10000 11110 10000 11111|F 11111 10000 11110 10000 10000|G 01111 10000 10011 10001 01111|H 10001 10001 11111 10001 10001|' +
+ 'I 01110 00100 00100 00100 01110|J 00111 00010 00010 10010 01100|K 10010 10100 11000 10100 10010|L 10000 10000 10000 10000 11111|' +
+ 'M 10001 11011 10101 10001 10001|N 10001 11001 10101 10011 10001|O 01110 10001 10001 10001 01110|P 11110 10001 11110 10000 10000|' +
+ 'Q 01110 10001 10101 10010 01101|R 11110 10001 11110 10010 10001|S 01111 10000 01110 00001 11110|T 11111 00100 00100 00100 00100|' +
+ 'U 10001 10001 10001 10001 01110|V 10001 10001 10001 01010 00100|W 10001 10001 10101 11011 10001|X 10001 01010 00100 01010 10001|' +
+ 'Y 10001 01010 00100 00100 00100|Z 11111 00010 00100 01000 11111')
+  .split('|').forEach(g => { const p = g.split(' '); PROG_GLYPHS[p[0]] = p.slice(1); });
+PROG_GLYPHS[' '] = ['00000', '00000', '00000', '00000', '00000'];
+const progHasHebrew = t => /[\u05D0-\u05EA]/.test(t);
+function progTextChars(t) {
+  return [...String(t).replace(/[\u0591-\u05BD\u05BF-\u05C7]/g, '').toUpperCase()].filter(ch => PROG_GLYPHS[ch]);
+}
+// the pictures (35 dots each) that a text shows, one after the other
+function progTextFrames(text, moving) {
+  const chars = progTextChars(text);
+  const glyph = ch => PROG_GLYPHS[ch].map(r => '0' + r + '0');
+  if (!moving) return chars.map(ch => [...glyph(ch).join('')].map(c => c === '1'));
+  // a moving Hebrew word enters from the left, an English one from the right
+  const he = progHasHebrew(text);
+  const row = [0, 1, 2, 3, 4].map(y => (he ? [...chars].reverse() : chars).map(ch => glyph(ch)[y] + '0').join(''));
+  const width = chars.length * 8, frames = [];
+  for (let s = 0; s <= width + 7; s++) {
+    const at = he ? s - width : 7 - s;
+    frames.push(Array.from({ length: 35 }, (_, i) => row[Math.floor(i / 7)][i % 7 - at] === '1'));
+  }
+  return frames;
+}
+
+// ----- blocks -----
+function progClean(j, depth) {
+  const t = j && PROG_COLORS[j.t] ? j.t : null;
+  if (!t || depth > 12) return null;
+  const list = v => (Array.isArray(v) ? v : []).map(x => progClean(x, depth + 1)).filter(Boolean);
+  const pick = (map, v, def) => Object.prototype.hasOwnProperty.call(map, v) ? v : def;
+  const b = { t: t };
+  if (t === 'action') b.a = pick(PROG_ACTIONS, j.a, 'wave');
+  if (t === 'motorOn') b.m = pick(PROG_MOTORS, j.m, 'forward');
+  if (t === 'turnDeg') { b.m = j.m === 'turnLeft' ? 'turnLeft' : 'turnRight'; b.v = progNum(Math.abs(j.v), 5, 360, 90); }
+  if (t === 'driveCm') { b.m = j.m === 'backward' ? 'backward' : 'forward'; b.v = progNum(Math.abs(j.v), 5, 200, 30); }
+  if (t === 'driveSync') { b.m = j.m === 'backward' ? 'backward' : 'forward'; b.s = progNum(j.s, 0.5, 10, 2); }
+  if (t === 'motorDeg') { b.n = j.n === 2 ? 2 : 1; b.v = progNum(j.v, -1080, 1080, 180); }
+  if (t === 'led') b.l = pick(PROG_LED, j.l, 2);
+  if (t === 'wait') b.s = progNum(j.s, 0.1, 60, 1);
+  if (t === 'repeat') b.n = Math.round(progNum(j.n, 1, 100, 3));
+  if (t === 'ifSensor' || t === 'waitUntil') {
+    b.sn = pick(PROG_SENSORS, j.sn, 'distance');
+    b.c = pick(PROG_CMP, j.c, 'less');
+    b.v = progNum(j.v, -200, 200, 20);
+  }
+  if (t === 'drawing') {
+    b.d = normalizeLedDrawing(j.d);
+    if (!b.d) return null;
+    b.ds = progNum(j.ds, 0.1, 60, 1);
+  }
+  if (t === 'melody') { b.ml = progCleanMelody(j.ml); if (!b.ml) return null; }
+  if (t === 'text') { b.tx = String(j.tx == null ? 'שלום' : j.tx).slice(0, 40); b.sc = j.sc === true; b.ds = progNum(j.ds, 0.05, 5, 1); }
+  if (t === 'waitVoice' || t === 'ifVoice') b.tx = String(j.tx == null ? '' : j.tx).slice(0, 30);
+  if (progIsBox(b)) b.b = list(j.b);
+  if (t === 'ifSensor') b.e = list(j.e);
+  return b;
+}
+const progCopy = b => progClean(JSON.parse(JSON.stringify(b)), 0);
+function progCondition(b) {
+  if (progIsTouch(b.sn)) return PROG_SENSORS[b.sn] + (b.v > 0 ? ' לחוץ' : ' לא לחוץ');
+  return PROG_SENSORS[b.sn] + ' ' + PROG_CMP[b.c] + '\u2066' + b.v + '\u2069';
+}
+const progSec = s => s === 1 ? 'שנייה אחת' : s + ' שניות';
+function progDescribe(b) {
+  switch (b.t) {
+    case 'action': return PROG_ACTIONS[b.a][1] + ' ' + PROG_ACTIONS[b.a][0];
+    case 'motorOn': return '🚗 ' + PROG_MOTORS[b.m] + ' (ממשיך)';
+    case 'turnDeg': return (b.m === 'turnLeft' ? '↰ שמאלה ' : '↱ ימינה ') + b.v + '°';
+    case 'driveCm': return '🎯 ' + (b.m === 'backward' ? 'אחורה' : 'קדימה') + ' ישר ' + b.v + ' ס״מ';
+    case 'driveSync': return '🎯 ' + (b.m === 'backward' ? 'אחורה' : 'קדימה') + ' ישר ' + progSec(b.s);
+    case 'motorDeg': return '⚙️ מנוע M' + b.n + ' \u2066' + b.v + '°\u2069';
+    case 'waitVoice': return '🎤 חכה עד שאומרים "' + b.tx + '"';
+    case 'ifVoice': return '🎤 אם שומעים "' + b.tx + '"';
+    case 'stop': return '■ עצור';
+    case 'led': return '💡 נורה: ' + PROG_LED[b.l][0];
+    case 'beep': return '🔔 צפצוף';
+    case 'wait': return '⏱ חכה ' + progSec(b.s);
+    case 'repeat': return '🔁 חזור ' + b.n + ' פעמים';
+    case 'forever': return '♾ חזור לתמיד';
+    case 'ifSensor': return '❓ אם ' + progCondition(b);
+    case 'waitUntil': return '⏳ חכה עד ש' + progCondition(b);
+    case 'drawing': return '🖼 ציור: ' + b.d.name + ' · ' + b.ds + ' ש׳';
+    case 'melody': return '🎵 מנגינה: ' + b.ml.name;
+    case 'text': return '🔤 על המסך: "' + b.tx + '"' + (b.sc ? ' (נע)' : '');
+    case 'seqScreen': return '🎞 רצף הציורים שעל הבקר';
+    case 'seqLamp': return '🌈 רצף הצבעים של המנורה';
+  }
+  return b.t;
+}
+function progWalk(list, fn) {
+  for (const b of list) { fn(b); if (b.b) progWalk(b.b, fn); if (b.e) progWalk(b.e, fn); }
+}
+function progCount(list) { let n = 0; progWalk(list, () => n++); return n; }
+function progLines(list, depth) {
+  const out = [];
+  for (const b of list) {
+    out.push([depth, progDescribe(b)]);
+    if (b.b) out.push(...progLines(b.b, depth + 1));
+    if (b.e && b.e.length) out.push([depth, 'אחרת:'], ...progLines(b.e, depth + 1));
+  }
+  return out;
+}
+
+// ----- the app's course: 30 lessons -----
+const PB = {
+  a: a => ({ t: 'action', a: a }), w: s => ({ t: 'wait', s: s }), led: l => ({ t: 'led', l: l }), on: m => ({ t: 'motorOn', m: m }),
+  stop: () => ({ t: 'stop' }), beep: () => ({ t: 'beep' }), tx: (s, ds, sc) => ({ t: 'text', tx: s, ds: ds || 0.6, sc: !!sc }),
+  d: (i, ds) => ({ t: 'drawing', d: LED_PRESETS[i], ds: ds }), ml: i => ({ t: 'melody', ml: progMelody(i) }),
+  rep: (n, ...b) => ({ t: 'repeat', n: n, b: b }), ever: (...b) => ({ t: 'forever', b: b }),
+  iff: (sn, c, v, b, e) => ({ t: 'ifSensor', sn: sn, c: c, v: v, b: b, e: e || [] }),
+  until: (sn, c, v) => ({ t: 'waitUntil', sn: sn, c: c, v: v }), cm: v => ({ t: 'driveCm', m: 'forward', v: v }),
+  turn: (m, v) => ({ t: 'turnDeg', m: m, v: v }), hear: (tx, ...b) => ({ t: 'ifVoice', tx: tx, b: b })
+};
+const PROG_LEVELS = ['צעדים ראשונים', 'לולאות', 'אור, צליל ומסך', 'תנועה מדויקת', 'חיישנים ותנאים', 'רובוט שמקשיב', 'פרויקט סיום'];
+const PROG_COURSE = [
+  [0, 'שלום רובוט', 'פקודה ראשונה: נופפים ומצפצפים.', () => [PB.a('wave'), PB.beep()]],
+  [0, 'קדימה ואחורה', 'רצף: נוסעים קדימה, עוצרים, וחוזרים אחורה.', () => [PB.a('forward'), PB.w(0.5), PB.a('backward')]],
+  [0, 'רמזור', 'נורה מחליפה צבע: אדום, צהוב, ירוק — עם המתנה בין הצבעים.', () => [PB.led(1), PB.w(1.5), PB.led(4), PB.w(1), PB.led(2), PB.w(1.5), PB.led(0)]],
+  [0, 'ריקוד קטן', 'כמה תנועות אחת אחרי השנייה.', () => ['dance', 'spin', 'armsUp', 'nod'].map(PB.a)],
+  [0, 'שלום על המסך', 'כותבים מילה על מסך הבקר.', () => [PB.tx('שלום'), PB.tx('HI')]],
+  [0, 'ציור חיוך', 'מציגים ציור על מסך הלד.', () => [PB.d(0, 2)]],
+  [1, 'צפצוף 3 פעמים', 'במקום לכתוב 3 בלוקים — "חזור 3 פעמים".', () => [PB.rep(3, PB.beep(), PB.w(0.4))]],
+  [1, 'נורה מהבהבת', 'לולאה שמדליקה ומכבה את הנורה.', () => [PB.rep(5, PB.led(3), PB.w(0.3), PB.led(0), PB.w(0.3))]],
+  [1, 'ריבוע', 'קדימה ופנייה 90° — ארבע פעמים = ריבוע.', () => [PB.rep(4, PB.a('forward'), PB.a('right90'))]],
+  [1, 'משולש', 'שלוש פניות של 120° יוצרות משולש.', () => [PB.rep(3, PB.cm(25), PB.turn('turnRight', 120))]],
+  [1, 'מסיבת אורות', 'לולאה בתוך לולאה: צבעים מתחלפים וריקוד.', () => [
+    PB.rep(2, PB.rep(3, PB.led(1), PB.w(0.2), PB.led(2), PB.w(0.2), PB.led(3), PB.w(0.2)), PB.a('dance')), PB.led(0)]],
+  [1, 'זיגזג', 'פונים ימינה ושמאלה לסירוגין.', () => [PB.rep(3, PB.a('forward'), PB.a('right45'), PB.a('forward'), PB.a('left45'))]],
+  [2, 'מנגינה ונורה', 'מנגנים מנגינה ומדליקים נורה.', () => [PB.led(4), PB.ml(0), PB.led(0)]],
+  [2, 'כרטיס ברכה', 'לב על המסך, מילה ומנגינה.', () => [PB.d(1, 1.5), PB.tx('מזל טוב', 0.1, true), PB.ml(9)]],
+  [2, 'חץ מראה דרך', 'ציור חץ ואז פנייה לכיוון שלו.', () => [PB.d(2, 1), PB.a('right90'), PB.a('forward')]],
+  [2, 'ספירה לאחור', 'ספירה על המסך ואז זינוק.', () => [PB.tx('3', 0.8), PB.tx('2', 0.8), PB.tx('1', 0.8), PB.beep(), PB.a('forward')]],
+  [3, 'ישר 50 ס״מ', 'נסיעה ישרה למרחק מדויק.', () => [PB.cm(50)]],
+  [3, 'סיבוב שלם', 'פנייה של 360° במקום.', () => [PB.turn('turnLeft', 360)]],
+  [3, 'הלוך וחזור', 'נוסעים, מסתובבים 180° וחוזרים לנקודת ההתחלה.', () => [PB.cm(40), PB.turn('turnRight', 180), PB.cm(40)]],
+  [3, 'מנוע לפי מעלות', 'מסובבים מנוע M1 בדיוק 360°, ואז חזרה.', () => [{ t: 'motorDeg', n: 1, v: 360 }, PB.w(0.5), { t: 'motorDeg', n: 1, v: -360 }]],
+  [4, 'עוצר לפני קיר', 'נוסעים עד שהמרחק קטן מ־15 ס״מ.', () => [PB.on('forward'), PB.until('distance', 'less', 15), PB.stop(), PB.beep()]],
+  [4, 'שומר על מרחק', 'לתמיד: קרוב מדי — אחורה, רחוק — קדימה.', () => [PB.ever(
+    PB.iff('distance', 'less', 20, [PB.on('backward')], [PB.on('forward')]), PB.w(0.1))]],
+  [4, 'נמנע ממכשולים', 'מכשול? מסתובבים ובוחרים דרך אחרת.', () => [PB.ever(
+    PB.iff('distance', 'less', 20, [PB.stop(), PB.led(1), PB.a('right90'), PB.led(2)], [PB.on('forward')]), PB.w(0.1))]],
+  [4, 'לחצן מתחיל', 'מחכים ללחיצה על כפתור הבקר ורק אז נוסעים.', () => [PB.tx('GO?'), PB.until('touchLeft', 'less', 1), PB.a('forward')]],
+  [4, 'מד הטיה', 'הרובוט מוטה — הנורה נהיית אדומה.', () => [PB.ever(
+    PB.iff('tiltX', 'greater', 20, [PB.led(1), PB.beep()], [PB.led(2)]), PB.w(0.2))]],
+  [4, 'אזעקה', 'מישהו מתקרב? אורות וצפצופים.', () => [PB.ever(
+    PB.iff('distance', 'less', 30, [PB.rep(2, PB.led(1), PB.beep(), PB.led(3), PB.w(0.2))], [PB.led(0)]), PB.w(0.1))]],
+  [5, 'מחכה לפקודה', 'התוכנית מחכה עד שאומרים "קדימה".', () => [PB.tx('?'), { t: 'waitVoice', tx: 'קדימה' }, PB.a('forward'), PB.beep()]],
+  [5, 'שלט קולי', 'מקשיבים כל הזמן: קדימה, ימינה, שמאלה, עצור.', () => [PB.ever(PB.hear('קדימה', PB.a('forward')),
+    PB.hear('ימינה', PB.a('right90')), PB.hear('שמאלה', PB.a('left90')), PB.hear('עצור', PB.stop()), PB.w(0.1))]],
+  [5, 'מסיבה קולית', 'אומרים "מסיבה" — ריקוד, אורות ומנגינה.', () => [PB.ever(
+    PB.hear('מסיבה', PB.led(5), PB.ml(7), PB.a('dance'), PB.led(0)), PB.w(0.1))]],
+  [6, 'רובוט שומר', 'הכול יחד: מקשיב, מרגיש, מאיר ומצייר.', () => [PB.d(3, 1), PB.tx('שומר'), PB.ever(
+    PB.iff('distance', 'less', 25, [PB.led(1), PB.beep(), PB.a('backward')], [PB.led(2)]),
+    PB.hear('סיור', PB.rep(4, PB.cm(20), PB.a('right90'))),
+    PB.hear('שלום', PB.a('wave'), PB.d(0, 1)), PB.w(0.1))]]
+].map((l, i) => ({ n: i + 1, level: l[0], title: l[1], goal: l[2],
+  program: () => ({ name: (i + 1) + '. ' + l[1], blocks: l[3]().map(b => progClean(b, 0)) }) }));
+
+// ----- storage -----
+function progLoad() {
+  try {
+    const v = JSON.parse(localStorage.getItem(PROG_KEY) || '[]');
+    return (Array.isArray(v) ? v : []).filter(p => p && Array.isArray(p.blocks)).map(p => ({
+      name: String(p.name || 'תוכנית').slice(0, 40), blocks: p.blocks.map(b => progClean(b, 0)).filter(Boolean) }));
+  } catch (e) { return []; }
+}
+const progState = { programs: progLoad(), view: 'home', tab: 'mine', program: null };
+function progSave() {
+  try { localStorage.setItem(PROG_KEY, JSON.stringify(progState.programs)); }
+  catch (e) { showToast('אין מקום לשמור את התוכנית במכשיר'); }
+}
+
+// ----- small DOM helpers (text always goes in as text, never as HTML) -----
+function pEl(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k === 'on') for (const [ev, fn] of Object.entries(v)) el.addEventListener(ev, fn);
+    else if (k === 'css') for (const [p, x] of Object.entries(v)) el.style.setProperty(p, x);
+    else if (k in el && typeof v !== 'string') el[k] = v;
+    else if (k === 'cls') el.className = v;
+    else el.setAttribute(k, v);
+  }
+  for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid);
+  return el;
+}
+const pBtn = (text, fn, cls, more) => pEl('button', Object.assign({ type: 'button', cls: cls || '', on: { click: fn } }, more || {}), text);
+let pSheetClose = null;
+// fill(sheet, close, redraw) builds the content; onClose runs once
+function pSheet(fill, onClose) {
+  if (pSheetClose) pSheetClose();
+  const back = document.activeElement;
+  const sheet = pEl('div', { cls: 'pSheet', role: 'dialog', 'aria-modal': 'true', tabindex: '-1' });
+  const shade = pEl('div', { cls: 'pShade', on: { click: e => { if (e.target === shade) close(); } } }, sheet);
+  function close() {
+    if (pSheetClose !== close) return;
+    pSheetClose = null;
+    shade.remove();
+    if (back && back.isConnected) back.focus({ preventScroll: true });
+    if (onClose) onClose();
+  }
+  const redraw = () => { const y = sheet.scrollTop; sheet.replaceChildren(); fill(sheet, close, redraw); sheet.scrollTop = y; };
+  pSheetClose = close;
+  redraw();
+  document.body.append(shade);
+  sheet.focus({ preventScroll: true });
+}
+window.addEventListener('keydown', e => { if (e.key === 'Escape' && pSheetClose) pSheetClose(); });
+function pAsk(title, text, yes, fn) {
+  pSheet((s, close) => s.append(pEl('h3', {}, title), pEl('p', {}, text),
+    pEl('div', { cls: 'pSheetBtns' }, pBtn(yes, () => { close(); fn(); }, 'pStopText'), pBtn('ביטול', close))));
+}
+function pLedThumb(pixels) {
+  const cv = pEl('canvas', { width: 188, height: 140 });
+  drawLedCanvas(cv.getContext('2d'), pixels);
+  return cv;
+}
+
+// ----- screens: the list, the course, the editor -----
+const progMain = document.getElementById('progMain');
+let progBlockEls = new Map();
+function progShow() {
+  progBlockEls = new Map();
+  progMain.replaceChildren(...(progState.view === 'edit' ? progEditorView() : progHomeView()));
+}
+function progHead(title, back) {
+  return pEl('div', { cls: 'pHead' },
+    back && pBtn('→', back, 'pIcon', { 'aria-label': 'חזרה לרשימת התוכניות' }),
+    pEl('h2', {}, title),
+    progState.view === 'edit' && pBtn('✎', progRename, 'pIcon', { 'aria-label': 'שינוי שם' }),
+    pBtn('✕', closeProg, 'pIcon', { 'aria-label': 'סגירת התכנות' }));
+}
+function progHomeView() {
+  const tab = (id, text) => pBtn(text, () => { progState.tab = id; progShow(); }, '',
+    { role: 'tab', 'aria-selected': String(progState.tab === id) });
+  const body = pEl('div', { cls: 'pBody' });
+  if (progState.tab === 'mine') {
+    if (!progState.programs.length) body.append(pEl('p', { cls: 'pNote' },
+      'עוד אין תוכניות. לוחצים "תוכנית חדשה" — או מתחילים מהקורס.'));
+    else body.append(pEl('p', { cls: 'pNote' }, 'התוכניות נשמרות במכשיר הזה, ואפשר להריץ כל תוכנית על כל דגם.'));
+    progState.programs.forEach(p => body.append(pEl('div', { cls: 'pCard' },
+      pBtn([pEl('span', { cls: 'pNum' }, '🧩'), pEl('span', {}, pEl('b', {}, p.name), pEl('small', {}, progCount(p.blocks) + ' בלוקים'))]
+        , () => progOpen(p)),
+      pBtn('🗑', () => pAsk('למחוק את "' + p.name + '"?', 'אי אפשר לבטל.', 'מחיקה', () => {
+        progState.programs = progState.programs.filter(x => x !== p);
+        progSave();
+        progShow();
+      }), 'pIcon', { 'aria-label': 'מחיקת ' + p.name }))));
+  } else {
+    body.append(pEl('p', { cls: 'pNote' }, '30 תוכניות לדוגמה — מהצעד הראשון ועד רובוט שמקשיב ומרגיש. פותחים, מריצים, ומעתיקים כדי לשנות.'));
+    PROG_LEVELS.forEach((name, lv) => {
+      body.append(pEl('div', { cls: 'pLevel' }, name));
+      for (const l of PROG_COURSE.filter(x => x.level === lv)) body.append(pEl('div', { cls: 'pCard' },
+        pBtn([pEl('span', { cls: 'pNum' }, String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal))], () => progLesson(l))));
+    });
+  }
+  return [progHead('🧩 מתכנתים בבלוקים'),
+    pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · 30 דוגמאות')),
+    body,
+    pEl('div', { cls: 'pFoot' }, pBtn('＋ תוכנית חדשה', () => {
+      const p = { name: 'תוכנית ' + (progState.programs.length + 1), blocks: [] };
+      progState.programs.push(p);
+      progSave();
+      progOpen(p);
+    }, 'pMain'))];
+}
+function progOpen(p) { progState.program = p; progState.view = 'edit'; progShow(); }
+function progLesson(l) {
+  const p = l.program();
+  pSheet((s, close) => s.append(
+    pEl('p', {}, 'שיעור ' + l.n + ' · ' + PROG_LEVELS[l.level]), pEl('h3', {}, l.title), pEl('p', {}, l.goal),
+    pEl('div', { cls: 'pLines' }, progLines(p.blocks, 0).map(([d, t]) => pEl('div', { css: { 'padding-inline-start': d * 18 + 'px' } }, t))),
+    pEl('div', { cls: 'pSheetBtns' },
+      pBtn('▶ הרצה על הדגם', () => { close(); progStart(p); }, 'pMain'),
+      pBtn('להעתיק ולשנות', () => {
+        close();
+        let mine = progState.programs.find(x => x.name === p.name);
+        if (mine) showToast('התוכנית כבר אצלכם — פותחים אותה');
+        else { mine = p; progState.programs.push(p); progSave(); }
+        progState.tab = 'mine';
+        progOpen(mine);
+      }))));
+}
+function progRename() {
+  const p = progState.program;
+  pSheet((s, close) => {
+    const input = pEl('input', { type: 'text', maxlength: '24', 'aria-label': 'שם התוכנית' });
+    input.value = p.name;
+    const ok = () => { if (input.value.trim()) { p.name = input.value.trim(); progSave(); progShow(); } close(); };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) ok(); });
+    s.append(pEl('h3', {}, 'שם התוכנית'), input, pEl('div', { cls: 'pSheetBtns' }, pBtn('שמירה', ok, 'pMain'), pBtn('ביטול', close)));
+    setTimeout(() => input.focus(), 0);
+  });
+}
+function progChanged() { progSave(); progRedrawBlocks(); }
+function progRedrawBlocks() {
+  const body = progMain.querySelector('.pBody');
+  const y = body ? body.scrollTop : 0;
+  progShow();
+  const now = progMain.querySelector('.pBody');
+  if (now) now.scrollTop = y;
+}
+function progEditorView() {
+  const p = progState.program;
+  const body = pEl('div', { cls: 'pBody' },
+    pEl('p', { cls: 'pNote' }, p.blocks.length
+      ? '✋ גוררים בלוק מהידית הצבעונית, או בלחיצה ארוכה עליו, כדי לשנות סדר או להכניס ללולאה או לתנאי.'
+      : 'התוכנית ריקה. לחצו "הוספת בלוק" כדי להתחיל.'),
+    progListView(p.blocks, 0));
+  return [progHead(p.name, () => { progState.view = 'home'; progShow(); }), body,
+    pEl('div', { cls: 'pFoot' }, pBtn('▶ הרצה על הדגם', () => progStart(p), 'pMain', { disabled: !p.blocks.length }))];
+}
+function progListView(list, depth) {
+  const box = pEl('div', {});
+  const drop = i => { const d = pEl('div', { cls: 'pDrop' }); d.pInto = list; d.pAt = i; return d; };
+  list.forEach((b, i) => box.append(drop(i), progBlockView(list, i, depth)));
+  box.append(drop(list.length), pBtn(depth ? '⊕ הוספה בפנים' : '⊕ הוספת בלוק', () => progPalette(list), 'pAdd'));
+  return box;
+}
+function progBlockView(list, i, depth) {
+  const b = list[i], color = PROG_COLORS[b.t], text = progDescribe(b);
+  const grip = pEl('div', { cls: 'pGrip', 'aria-hidden': 'true' }, '⠿');
+  const tile = pEl('div', { cls: 'pBlock', css: { '--c': color } }, grip,
+    pBtn(text, () => progEdit(b), 'pName'),
+    pBtn('⋮', () => pSheet((s, close) => {
+      const act = (t, fn) => pBtn(t, () => { close(); fn(); progChanged(); });
+      const move = d => () => { if (list[i + d]) { list.splice(i, 1); list.splice(i + d, 0, b); } };
+      s.append(pEl('h3', {}, text), pEl('div', { cls: 'pChips' },
+        i > 0 && act('↑ למעלה', move(-1)), i < list.length - 1 && act('↓ למטה', move(1)),
+        act('⧉ שכפול', () => list.splice(i + 1, 0, progCopy(b))), act('🗑 מחיקה', () => list.splice(i, 1))),
+        pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close)));
+    }), 'pIcon', { 'aria-label': 'פעולות: ' + text }));
+  progBlockEls.set(b, tile);
+  progDraggable(tile, grip, list, b);
+  if (!progIsBox(b)) return tile;
+  return pEl('div', { css: { '--c': color } }, tile, pEl('div', { cls: 'pIn' },
+    b.t === 'ifSensor' && pEl('div', { cls: 'pWord' }, 'אז:'), progListView(b.b, depth + 1),
+    b.t === 'ifSensor' && pEl('div', { cls: 'pWord' }, 'אחרת:'), b.t === 'ifSensor' && progListView(b.e, depth + 1)));
+}
+// ----- dragging: from the handle at once, from the block after a long press -----
+let progDrag = null;
+const progInside = (b, list) => b.b === list || b.e === list ||
+  [...(b.b || []), ...(b.e || [])].some(c => progInside(c, list));
+function progDraggable(tile, grip, from, b) {
+  let timer = 0, x0 = 0, y0 = 0;
+  const begin = e => {
+    progDrag = { from: from, b: b, id: e.pointerId, target: null,
+      ghost: pEl('div', { id: 'progGhost', css: { background: PROG_COLORS[b.t] } }, progDescribe(b)) };
+    document.body.append(progDrag.ghost);
+    document.body.classList.add('progDrag');
+    tile.classList.add('drag');
+    for (const d of progMain.querySelectorAll('.pDrop')) d.classList.toggle('no', progInside(b, d.pInto));
+    progDragTo(e.clientX, e.clientY);
+  };
+  grip.addEventListener('pointerdown', e => { if (e.button === 0) { e.preventDefault(); begin(e); } });
+  tile.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || grip.contains(e.target)) return;
+    x0 = e.clientX; y0 = e.clientY;
+    clearTimeout(timer);
+    timer = setTimeout(() => begin({ pointerId: e.pointerId, clientX: x0, clientY: y0 }), 450);
+  });
+  const cancel = () => clearTimeout(timer);
+  tile.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - x0, e.clientY - y0) > 8) cancel(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) tile.addEventListener(ev, cancel);
+  tile.addEventListener('contextmenu', e => e.preventDefault());
+}
+function progDragTo(x, y) {
+  const g = progDrag;
+  g.ghost.style.left = x + 'px';
+  g.ghost.style.top = y - 34 + 'px';
+  let best = null, near = 60;
+  for (const d of progMain.querySelectorAll('.pDrop:not(.no)')) {
+    const r = d.getBoundingClientRect();
+    const dy = Math.max(r.top - y, y - r.bottom, 0);
+    // beside equal heights, the narrowest place that holds the pointer
+    const off = dy + (x < r.left || x > r.right ? 25 : 0) + r.width / 1000;
+    if (off < near) { near = off; best = d; }
+  }
+  if (g.target !== best) {
+    if (g.target) g.target.classList.remove('hot');
+    if (best) best.classList.add('hot');
+    g.target = best;
+  }
+  const body = progMain.querySelector('.pBody'), r = body.getBoundingClientRect();
+  if (y < r.top + 40) body.scrollTop -= 12;
+  if (y > r.bottom - 40) body.scrollTop += 12;
+}
+function progDragEnd(drop) {
+  const g = progDrag;
+  if (!g) return;
+  progDrag = null;
+  g.ghost.remove();
+  document.body.classList.remove('progDrag');
+  if (drop && g.target) {
+    const into = g.target.pInto, old = g.from.indexOf(g.b);
+    let at = g.target.pAt;
+    if (old >= 0) {
+      if (into === g.from && old < at) at--;
+      g.from.splice(old, 1);
+      into.splice(at, 0, g.b);
+      progSave();
+    }
+  }
+  progRedrawBlocks();
+}
+window.addEventListener('pointermove', e => { if (progDrag && e.pointerId === progDrag.id) progDragTo(e.clientX, e.clientY); });
+window.addEventListener('pointerup', e => {
+  if (!progDrag || e.pointerId !== progDrag.id) return;
+  // the click that follows a long press must not open the block
+  window.addEventListener('click', c => { c.stopPropagation(); c.preventDefault(); }, { capture: true, once: true, signal: AbortSignal.timeout(80) });
+  progDragEnd(true);
+});
+window.addEventListener('pointercancel', e => { if (progDrag && e.pointerId === progDrag.id) progDragEnd(false); });
+window.addEventListener('touchmove', e => { if (progDrag) e.preventDefault(); }, { passive: false });
+
+// ----- the palette -----
+function progPalette(into) {
+  const ds = [...readLedGallery(), ...LED_PRESETS].slice(0, 12);
+  const groups = [
+    ['תנועה', [...Object.keys(PROG_ACTIONS).filter(a => a !== 'beep').map(PB.a), PB.on('forward'), PB.on('backward'), PB.stop()]],
+    ['תנועה מדויקת', [PB.turn('turnRight', 90), PB.turn('turnLeft', 90), PB.turn('turnRight', 45), PB.turn('turnLeft', 45), PB.cm(30),
+      { t: 'driveCm', m: 'backward', v: 20 }, { t: 'driveSync', m: 'forward', s: 2 }, { t: 'motorDeg', n: 1, v: 180 }, { t: 'motorDeg', n: 2, v: 360 }]],
+    ['אור וצליל', [...[2, 1, 3, 4, 7, 0].map(PB.led), PB.beep(), { t: 'seqLamp' }]],
+    ['לולאות והמתנה', [PB.rep(3), PB.ever(), PB.w(1)]],
+    ['חיישנים', [PB.iff('distance', 'less', 15, []), PB.until('distance', 'less', 15), PB.iff('touchLeft', 'less', 1, []), PB.until('touchRight', 'less', 1),
+      PB.iff('touchExt', 'less', 1, []), PB.until('touchExt', 'less', 1), PB.iff('tiltX', 'greater', 30, []), PB.iff('color', 'equal', 1, [])]],
+    ['🎤 פקודות קוליות', [{ t: 'waitVoice', tx: 'קדימה' }, PB.hear('ימינה'), PB.hear('עצור')]],
+    ['ציורים, טקסט ומנגינות', [PB.tx('שלום', 0.4), PB.tx('Hello', 0.4), { t: 'seqScreen' }, ...ds.map(d => ({ t: 'drawing', d: d, ds: 2 })),
+      ...PROG_MELODIES.map((m, i) => PB.ml(i))]]
+  ];
+  pSheet((s, close) => {
+    s.append(pEl('h3', {}, 'הוספת בלוק'));
+    for (const [title, blocks] of groups) s.append(pEl('h4', {}, title), pEl('div', { cls: 'pChips' },
+      blocks.map(j => progClean(j, 0)).filter(Boolean).map(b => pBtn([b.t === 'drawing' && pLedThumb(b.d.pixels), progDescribe(b)], () => {
+        into.push(b);
+        close();
+        progChanged();
+        if (progHasSettings(b) && b.t !== 'action' && b.t !== 'melody') progEdit(b);
+      }, 'blk', { css: { '--c': PROG_COLORS[b.t] } }))));
+    s.append(pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close)));
+  });
+}
+const progHasSettings = b => !['stop', 'beep', 'forever', 'seqScreen', 'seqLamp'].includes(b.t);
+
+// ----- a block's settings (the app's own choices and ranges) -----
+function progEdit(b) {
+  pSheet((s, close, redraw) => {
+    const title = pEl('h3', {}, progDescribe(b));
+    const set = (k, v) => () => { b[k] = v; redraw(); };
+    const chips = (opts, k, label) => pEl('div', { cls: 'pChips' }, opts.map(([v, kids]) =>
+      pBtn(kids, set(k, v), '', { 'aria-pressed': String(b[k] === v) })), label);
+    const slide = (k, min, max, step, unit) => {
+      const out = pEl('output', {}, b[k] + unit);
+      const input = pEl('input', { type: 'range', min: String(min), max: String(max), step: String(step), 'aria-label': 'ערך' });
+      input.value = b[k];
+      input.addEventListener('input', () => { b[k] = Number(input.value); out.textContent = b[k] + unit; title.textContent = progDescribe(b); });
+      input.addEventListener('change', redraw);
+      return pEl('div', { cls: 'pSlide' }, input, out);
+    };
+    const word = (k, max, label) => {
+      const input = pEl('input', { type: 'text', maxlength: String(max), 'aria-label': label });
+      input.value = b[k];
+      input.addEventListener('input', () => { b[k] = input.value; title.textContent = progDescribe(b); });
+      return input;
+    };
+    s.append(title);
+    const p = t => pEl('p', {}, t);
+    if (b.t === 'action') s.append(chips(Object.entries(PROG_ACTIONS).map(([a, v]) => [a, v[1] + ' ' + v[0]]), 'a'));
+    else if (b.t === 'motorOn') s.append(chips(Object.entries(PROG_MOTORS), 'm'));
+    else if (b.t === 'turnDeg') s.append(chips([['turnLeft', '↰ שמאלה'], ['turnRight', '↱ ימינה']], 'm'), pEl('h4', {}, 'כמה מעלות?'),
+      chips([15, 30, 45, 90, 135, 180, 360].map(d => [d, d + '°']), 'v'), slide('v', 5, 360, 5, '°'));
+    else if (b.t === 'driveCm') s.append(chips([['forward', 'קדימה'], ['backward', 'אחורה']], 'm'), slide('v', 5, 200, 5, ' ס״מ'),
+      p('קובייה אחת בדגם היא בערך 6 ס״מ.'));
+    else if (b.t === 'driveSync') s.append(chips([['forward', 'קדימה'], ['backward', 'אחורה']], 'm'), slide('s', 0.5, 10, 0.5, ' שניות'));
+    else if (b.t === 'motorDeg') s.append(chips([[1, 'מנוע M1'], [2, 'מנוע M2']], 'n'), pEl('h4', {}, 'כמה מעלות?'),
+      chips([45, 90, 180, 360, 720, -90, -180, -360].map(d => [d, '\u2066' + d + '°\u2069']), 'v'), slide('v', -1080, 1080, 15, '°'),
+      p('מספר שלילי = הכיוון ההפוך. M1 הוא המנוע השמאלי בלוח, ו־M2 הבא אחריו.'));
+    else if (b.t === 'led') s.append(chips(PROG_LED_ORDER.map(c => [String(c), [pEl('span', { cls: 'pDot',
+      css: { background: c ? rgbCss(PROG_LED[c][1]) : '#3a3f4b' } }), PROG_LED[c][0]]]), 'l'));
+    else if (b.t === 'wait') s.append(slide('s', 0.2, 10, 0.2, ' שניות'));
+    else if (b.t === 'repeat') s.append(pEl('div', { cls: 'pStep' },
+      pBtn('−', set('n', Math.max(1, b.n - 1)), 'pIcon', { 'aria-label': 'פחות' }), String(b.n),
+      pBtn('＋', set('n', Math.min(100, b.n + 1)), 'pIcon', { 'aria-label': 'יותר' })));
+    else if (b.t === 'ifSensor' || b.t === 'waitUntil') {
+      s.append(pEl('h4', {}, 'חיישן'), pEl('div', { cls: 'pChips' }, Object.entries(PROG_SENSORS).map(([k, name]) => pBtn(name, () => {
+        b.sn = k;
+        b.v = progIsTouch(k) ? 1 : k === 'distance' ? 15 : k === 'color' ? 1 : 30;
+        redraw();
+      }, '', { 'aria-pressed': String(b.sn === k) }))), pEl('h4', {}, 'מתי?'));
+      if (progIsTouch(b.sn)) s.append(chips([[1, 'לחוץ'], [0, 'לא לחוץ']], 'v'));
+      else s.append(chips(Object.entries(PROG_CMP).map(([k, t]) => [k, t.replace('־', '')]), 'c'),
+        b.sn === 'distance' ? slide('v', 0, 200, 1, ' ס״מ') : b.sn === 'color' ? slide('v', 0, 10, 1, '') : slide('v', -90, 90, 1, '°'),
+        b.sn === 'color' && p('קוד הצבע שהחיישן מחזיר'));
+      s.append(p('החיישן שצריך על הדגם: ' + COMP_DEFS[PROG_SENSOR_PART[b.sn]].name));
+    } else if (b.t === 'text') s.append(word('tx', 40, 'מה לכתוב על מסך הבקר'), p('אותיות בעברית או באנגלית, מספרים וסימני פיסוק.'),
+      pEl('div', { cls: 'pChips' }, [[false, 'אות אחר אות', 0.4], [true, 'מילה נעה', 0.1]].map(([v, t, d]) =>
+        pBtn(t, () => { b.sc = v; b.ds = d; redraw(); }, '', { 'aria-pressed': String(b.sc === v) }))),
+      pEl('h4', {}, b.sc ? 'שניות לכל צעד' : 'שניות לכל אות'), slide('ds', 0.05, 2, 0.05, ''));
+    else if (b.t === 'drawing') s.append(pEl('h4', {}, 'איזה ציור?'), pEl('div', { cls: 'pChips' },
+      [...readLedGallery(), ...LED_PRESETS.map(normalizeLedDrawing)].slice(0, 30).map(d => pBtn([pLedThumb(d.pixels), d.name], set('d', d), '',
+        { 'aria-pressed': String(b.d.name === d.name && String(b.d.pixels) === String(d.pixels)) }))),
+      pEl('h4', {}, 'כמה זמן להציג את הציור?'), slide('ds', 0.5, 20, 0.5, ' שניות'));
+    else if (b.t === 'melody') s.append(pEl('div', { cls: 'pChips' }, PROG_MELODIES.map((m, i) =>
+      pBtn(m[2] + ' ' + m[0], set('ml', progMelody(i)), '', { 'aria-pressed': String(b.ml.name === m[0]), title: m[3] }))));
+    else if (b.t === 'waitVoice' || b.t === 'ifVoice') s.append(word('tx', 30, 'מה אומרים'),
+      pEl('div', { cls: 'pChips', css: { 'margin-top': '8px' } }, ['קדימה', 'אחורה', 'ימינה', 'שמאלה', 'עצור', 'רקוד', 'אדום', 'שלום'].map(w => pBtn(w, set('tx', w)))),
+      p('בזמן ההרצה מופיע כפתור לכל מילה, ולחיצה עליו היא כמו לומר אותה.' +
+        (b.t === 'ifVoice' ? ' שמים בתוך "חזור לתמיד" כדי להקשיב כל הזמן.' : '')));
+    else if (b.t === 'seqScreen') s.append(p('מציג פעם אחת את רצף הציורים ששמור על הבקר של הדגם, עם הזמנים שלו.'));
+    else if (b.t === 'seqLamp') s.append(p('מפעיל פעם אחת את רצף הצבעים ששמור על המנורה של הדגם, עם הזמנים שלו.'));
+    else s.append(p('לבלוק הזה אין הגדרות.'));
+    s.append(pEl('div', { cls: 'pSheetBtns' }, pBtn('סיום', close, 'pMain')));
+  }, () => {
+    if (b.t === 'led') b.l = Number(b.l);
+    if (b.tx != null) b.tx = b.tx.trim();
+    progChanged();
+  });
+}
+
+// ============================ running ============================
+// One unit of the scene is taken as one centimetre, and the speeds are
+// those of the app's simulator: 25 cm/s and 2.2 rad/s at full power.
+const PROG_CM_S = 25, PROG_RAD_S = 2.2, PROG_MOTOR_RAD_S = 3;
+const PROG_MAX_STEPS = 5000, PROG_MAX_MS = 120000;
+const progSleepers = new Set();
+let progRun = null;      // the run on screen (also after it has ended)
+let progTickAt = 0;
+const progHand = { distance: 200, tiltX: 0, tiltY: 0, color: 0, touchLeft: 0, touchRight: 0, touchExt: 0 };
+class ProgStop extends Error {}
+
+// What the model on screen can do: its motors (left to right on the
+// board, so M1 is the leftmost) with everything each one turns.
+function progRig() {
+  const rig = { motors: [], drive: [], rolling: [], stuck: false, lamps: [], screens: [], has: new Set() };
+  if (currentId !== 'paint_model' || !paintRoot) return rig;
+  const alive = m => { for (let o = m; o; o = o.parent) if (o === paintRoot) return true; return false; };
+  const parts = paintCompMeshes.filter(alive);
+  for (const m of parts) rig.has.add(m.userData.comp);
+  rig.lamps = parts.filter(m => m.userData.comp === 'lamp');
+  rig.screens = parts.filter(m => m.userData.comp === 'controller' && m.ledScreen);
+  const wheels = motorWheels();
+  rig.stuck = wheels.drive.length > 0 && !onItsWheels();
+  if (!rig.stuck) { rig.drive = wheels.drive; rig.rolling = wheels.drive.concat(wheels.free); }
+  const same = (cp, m) => cp && cp.x === m.userData.pos.x && cp.y === m.userData.pos.y && cp.z === m.userData.pos.z;
+  const set = serializePaintModel();
+  rig.motors = parts.filter(m => m.userData.comp === 'motor')
+    .sort((a, b) => a.userData.pos.y - b.userData.pos.y || a.userData.pos.x - b.userData.pos.x || a.userData.pos.z - b.userData.pos.z)
+    .map(m => {
+      const cp = set.comps.find(c => c.type === 'motor' && same(c, m));
+      const over = cp ? turntablesAbove(set, cp).map(compCellOf) : [];
+      return {
+        drive: rig.drive.filter(w => same(w.motorSet, m)),
+        wheels: wheels.drive.concat(wheels.spin).filter(w => same(w.motorSet, m) && !rig.drive.includes(w)),
+        tables: turntableSpinners.filter(s => s.driven && s.group && (same(s.mesh.userData.pairedMotor, m) ||
+          over.some(c => c.col === s.mesh.userData.cell.col && c.row === s.mesh.userData.cell.row && c.layer === s.mesh.userData.cell.layer))),
+        ropes: paintRopes.filter(r => r.motorMesh === m)
+      };
+    });
+  return rig;
+}
+// the parts a program needs and this model does not have
+function progMissing(blocks, rig) {
+  const miss = new Set();
+  const lack = type => { if (!rig.has.has(type)) miss.add(COMP_DEFS[type].name); };
+  progWalk(blocks, b => {
+    const moves = ['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a));
+    if (moves && !rig.motors.some(m => m.drive.length || m.wheels.length || m.tables.length || m.ropes.length)) miss.add('מנוע עם גלגל');
+    if (b.t === 'motorDeg' && !rig.motors[b.n - 1]) miss.add(b.n === 2 ? 'מנוע שני (M2)' : 'מנוע');
+    if (b.t === 'led') lack('lamp');
+    if (b.t === 'text' || b.t === 'drawing') lack('controller');
+    if (b.t === 'seqScreen' && !rig.screens.some(m => m.userData.ledSeq)) miss.add('רצף ציורים על הבקר');
+    if (b.t === 'seqLamp' && !rig.lamps.some(m => m.userData.lampSeq)) miss.add('רצף צבעים על המנורה');
+    if (b.t === 'ifSensor' || b.t === 'waitUntil') lack(PROG_SENSOR_PART[b.sn]);
+  });
+  return [...miss];
+}
+
+// ----- the arena: walls to stop at, and the pen's line -----
+const progArena = { group: null, half: 0, body: 0, trail: null, pen: '#e11d48', last: null };
+const PROG_PENS = ['#e11d48', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed', '#111827'];
+const PROG_TRAIL_MAX = 6000;
+function progBuildArena() {
+  progClearArena();
+  const box = new THREE.Box3().setFromObject(paintTilt), size = box.getSize(new THREE.Vector3());
+  progArena.body = Math.max(size.x, size.z) / 2;
+  progArena.half = progArena.body + 65;
+  const g = new THREE.Group(), h = progArena.half, mat = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.9 });
+  for (const [x, z, w, d] of [[0, h, 2 * h + 2, 2], [0, -h, 2 * h + 2, 2], [h, 0, 2, 2 * h + 2], [-h, 0, 2, 2 * h + 2]]) {
+    const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), mat);
+    wall.position.set(x, 2, z);
+    g.add(wall);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PROG_TRAIL_MAX * 18), 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PROG_TRAIL_MAX * 18), 3));
+  geo.setDrawRange(0, 0);
+  progArena.trail = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+  progArena.trail.frustumCulled = false;
+  progArena.trail.userData.n = 0;
+  g.add(progArena.trail);
+  progArena.group = g;
+  progArena.last = null;
+  scene.add(g);
+}
+function progClearArena() {
+  if (!progArena.group) return;
+  scene.remove(progArena.group);
+  progArena.group.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
+  progArena.group = progArena.trail = progArena.last = null;
+}
+function progPenMove() {
+  if (!progArena.trail) return;
+  const p = paintRoot.position, a = progArena.last;
+  if (!progArena.pen) { progArena.last = null; return; }
+  if (!a) { progArena.last = { x: p.x, z: p.z }; return; }
+  const dx = p.x - a.x, dz = p.z - a.z, len = Math.hypot(dx, dz), n = progArena.trail.userData.n;
+  if (len < 0.4 || n >= PROG_TRAIL_MAX) return;
+  const w = 0.9 / len, ex = dx * w * 0.5, ez = dz * w * 0.5, sx = -dz * w, sz = dx * w, y = 0.06;
+  const A = [a.x - ex + sx, y, a.z - ez + sz], B = [a.x - ex - sx, y, a.z - ez - sz],
+    C = [p.x + ex + sx, y, p.z + ez + sz], D = [p.x + ex - sx, y, p.z + ez - sz];
+  const geo = progArena.trail.geometry, col = new THREE.Color(progArena.pen);
+  geo.attributes.position.array.set([...A, ...B, ...C, ...B, ...D, ...C], n * 18);
+  for (let i = 0; i < 6; i++) col.toArray(geo.attributes.color.array, n * 18 + i * 3);
+  geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true;
+  geo.setDrawRange(0, (n + 1) * 6);
+  progArena.trail.userData.n = n + 1;
+  progArena.last = { x: p.x, z: p.z };
+}
+const progYaw = () => paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180;
+// Distance from the model's front to the wall ahead, or to the hand
+// that the slider holds in front of the sensor. The sensor is taken to
+// look where the model drives, wherever it is mounted.
+function progDistance() {
+  let d = 200;
+  if (progArena.group) {
+    const yaw = progYaw(), dir = [Math.cos(yaw), -Math.sin(yaw)], at = [paintRoot.position.x, paintRoot.position.z];
+    const lim = progArena.half - progArena.body;
+    for (const i of [0, 1]) if (Math.abs(dir[i]) > 1e-6) d = Math.min(d, ((dir[i] > 0 ? lim : -lim) - at[i]) / dir[i]);
+  }
+  return Math.max(0, Math.min(d, progHand.distance));
+}
+
+// ----- moving -----
+// A motion lasts `t` seconds of its own time, counted frame by frame,
+// so distances and angles come out exact on a slow device too.
+function progMove(run, motion) {
+  progHalt(run);
+  if (!(motion.t > 0)) return Promise.resolve();
+  run.motion = motion;
+  if (motion.t === Infinity) return Promise.resolve();
+  return new Promise(res => { motion.done = res; });
+}
+function progHalt(run) {
+  const m = run.motion;
+  run.motion = null;
+  if (m && m.done) m.done();
+}
+const progGo = (run, speed, sec) => progMove(run, { v: speed * PROG_CM_S, w: 0, p: Math.abs(speed), t: sec });
+const progTurn = (run, right, sec, power) => progMove(run, { v: 0, w: -right * PROG_RAD_S * (power || 1), p: power || 1, t: sec });
+function progDriveBy(rig, dx, dYaw) {
+  const pos = paintRoot.position, lim = progArena.half - progArena.body;
+  const x0 = pos.x, z0 = pos.z;
+  paintRoot.rotation.y += dYaw;
+  const yaw = progYaw(), hx = Math.cos(yaw), hz = -Math.sin(yaw);
+  pos.x = Math.max(-lim, Math.min(lim, x0 + hx * dx));
+  pos.z = Math.max(-lim, Math.min(lim, z0 + hz * dx));
+  const mx = pos.x - x0, mz = pos.z - z0;
+  for (const w of rig.rolling) rollWheel(w, mx * hx + mz * hz, dYaw);
+  camera.position.x += mx; camera.position.z += mz;      // the view goes along
+  controls.target.x += mx; controls.target.z += mz;
+  aimKeyLight();
+  progPenMove();
+}
+// turn what hangs on a motor, other than wheels that drive the model
+function progSpin(m, ang) {
+  for (const w of m.wheels) w.pivot.rotation.y -= ang;
+  for (const s of m.tables) s.group.rotation[s.axis] -= ang;
+  for (const r of m.ropes) {
+    const to = Math.max(r.minLift, Math.min(r.maxLift, r.lift + ang * 0.5));
+    if (to === r.lift) continue;
+    r.lift = to;
+    r.group.position.z = to * PITCH;
+    updateRopeLine(r);
+  }
+}
+function tickProg(now) {
+  const dt = Math.min(0.25, Math.max(0, (now - progTickAt) / 1000));
+  progTickAt = now;
+  const run = progRun;
+  if (!run) return;
+  const m = run.motion;
+  if (m && dt > 0) {
+    const step = Math.min(dt, m.t), rig = run.rig;
+    if (m.motor) {                                     // one motor by degrees
+      const ang = m.rate * step;
+      progSpin(m.motor, ang);
+      if (m.motor.drive.length) progDriveBy(rig, ang * WHEEL_R[m.motor.drive[0].mesh.userData.comp], 0);
+    } else {
+      if (rig.drive.length) progDriveBy(rig, m.v * step, m.w * step);
+      // forward: all motors one way; a turn: the motors work in pairs, one against the other
+      rig.motors.forEach((mo, i) => progSpin(mo,
+        (m.v ? Math.sign(m.v) : (i % 2 ? 1 : -1) * Math.sign(m.w)) * m.p * PROG_MOTOR_RAD_S * step));
+    }
+    m.t -= step;
+    if (m.t <= 1e-9) progHalt(run);
+  }
+  if (run.showsDistance) progHudDistance.textContent = 'מרחק: ' + Math.round(progDistance()) + ' ס״מ';
+}
+
+// ----- lamps, screen, sound -----
+function progLamps(run, code) {
+  const id = PROG_LED[code][1];
+  if (!run.rig.lamps.length) return;
+  setLampsLit(!!id);           // this brings every lamp back to its own colour, so it goes first
+  for (const m of run.rig.lamps) { m.userData.progHold = true; if (id) setLampMeshColor(m, id); }
+}
+const progHud = pEl('div', { id: 'progHud' });
+const progHudLed = pEl('canvas', { width: 188, height: 140 }), progHudDistance = pEl('span', {}), progHudToast = pEl('span', {});
+progHud.append(progHudLed, progHudDistance, progHudToast);
+sceneEl.append(progHud);
+function progScreen(run, pixels, mesh) {
+  for (const m of mesh ? [mesh] : run.rig.screens) { m.userData.progHold = true; redrawLedScreen(m, makeLedDrawing('t', pixels)); }
+  drawLedCanvas(progHudLed.getContext('2d'), pixels);
+  progHudLed.classList.add('show');
+}
+function progScreenBack(run) {
+  progHudLed.classList.remove('show');
+  // back to the controller's own picture (or its own sequence)
+  for (const m of run.rig.screens) if (m.userData.progHold) { delete m.userData.progHold; redrawLedScreen(m, m.userData.led); }
+}
+let progFlashTimer = 0;
+function progFlash(t) {
+  progHudToast.textContent = t;
+  progHudToast.classList.add('show');
+  clearTimeout(progFlashTimer);
+  progFlashTimer = setTimeout(() => progHudToast.classList.remove('show'), 700);
+}
+let progAudio = null;
+function progSound(run, notes) {      // [frequency, seconds] one after the other
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!progAudio) progAudio = new AC();
+    if (progAudio.state === 'suspended') progAudio.resume();
+    let at = progAudio.currentTime + 0.03;
+    for (const [f, sec] of notes) {
+      if (f) {
+        const o = progAudio.createOscillator(), g = progAudio.createGain(), fade = Math.min(sec / 8, 0.02);
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0, at);
+        g.gain.linearRampToValueAtTime(0.25, at + fade);
+        g.gain.setValueAtTime(0.25, at + sec - fade);
+        g.gain.linearRampToValueAtTime(0, at + sec);
+        o.connect(g).connect(progAudio.destination);
+        o.start(at);
+        o.stop(at + sec);
+        run.sounds.add(o);
+        o.onended = () => run.sounds.delete(o);
+      }
+      at += sec;
+    }
+  } catch (e) { /* no sound on this device: the program goes on */ }
+}
+
+// ----- the interpreter (the app's BlockRunner) -----
+function progSleep(run, sec) {
+  if (run.cancelled) return Promise.reject(new ProgStop());
+  return new Promise((res, rej) => {
+    const s = { stop: () => { clearTimeout(s.id); progSleepers.delete(s); rej(new ProgStop()); } };
+    s.id = setTimeout(() => { progSleepers.delete(s); res(); }, sec * 1000);
+    progSleepers.add(s);
+  });
+}
+function progGuard(run) {
+  if (run.cancelled) throw new ProgStop();
+  if (++run.steps > PROG_MAX_STEPS) { run.why = 'יותר מדי צעדים — התוכנית נעצרה'; throw new ProgStop(); }
+  if (performance.now() - run.start > PROG_MAX_MS) { run.why = 'עברו שתי דקות — התוכנית נעצרה'; throw new ProgStop(); }
+}
+function progTest(run, b) {
+  if (!run.rig.has.has(PROG_SENSOR_PART[b.sn])) return false;     // no such sensor: never true
+  const v = b.sn === 'distance' ? progDistance() : progHand[b.sn];
+  if (progIsTouch(b.sn)) return (v > 0) === (b.v > 0);
+  return b.c === 'less' ? v < b.v : b.c === 'greater' ? v > b.v : Math.abs(v - b.v) < 0.5;
+}
+function progHeard(run, phrase) {
+  const i = phrase ? run.heard.indexOf(phrase) : -1;
+  if (i < 0) return false;
+  run.heard.splice(0, i + 1);
+  return true;
+}
+async function progList(run, list) { for (const b of [...list]) await progOne(run, b); }
+async function progOne(run, b) {
+  progGuard(run);
+  progNow(run, b);
+  switch (b.t) {
+    case 'action': {
+      const [, , steps, deg] = PROG_ACTIONS[b.a];
+      if (deg) await progTurn(run, Math.sign(deg), Math.abs(deg) * Math.PI / 180 / PROG_RAD_S);
+      else if (b.a.endsWith('NonStop')) progGo(run, b.a === 'forwardNonStop' ? 0.8 : -0.8, Infinity);
+      else {
+        if (b.a === 'beep') { progFlash('🔔 ביפ!'); progSound(run, [[1047, 0.2]]); }
+        for (const [cmd, ms, speed = 0.8] of steps) {
+          progGuard(run);
+          if (cmd === 's') { progHalt(run); await progSleep(run, ms / 1000); }
+          else if (cmd === 'f' || cmd === 'b') await progGo(run, cmd === 'f' ? speed : -speed, ms / 1000);
+          else await progTurn(run, cmd === 'r' ? 1 : -1, ms / 1000, speed);
+        }
+      }
+      break;
+    }
+    case 'motorOn':
+      if (b.m === 'forward' || b.m === 'backward') progGo(run, b.m === 'forward' ? 0.8 : -0.8, Infinity);
+      else progTurn(run, b.m === 'turnRight' ? 1 : -1, Infinity);
+      break;
+    case 'turnDeg': await progTurn(run, b.m === 'turnLeft' ? -1 : 1, b.v * Math.PI / 180 / PROG_RAD_S); break;
+    case 'driveCm': await progGo(run, b.m === 'backward' ? -0.8 : 0.8, b.v / (0.8 * PROG_CM_S)); break;
+    case 'driveSync': await progGo(run, b.m === 'backward' ? -0.8 : 0.8, b.s); break;
+    case 'motorDeg': {
+      const motor = run.rig.motors[b.n - 1], sec = Math.max(0.3, Math.min(4, Math.abs(b.v) / 360));
+      progFlash('⚙️ M' + b.n + ' \u2066' + b.v + '°\u2069');
+      if (motor) await progMove(run, { motor: motor, rate: b.v * Math.PI / 180 / sec, t: sec });
+      else { progHalt(run); await progSleep(run, sec); }
+      break;
+    }
+    case 'stop': progHalt(run); break;
+    case 'led': progLamps(run, b.l); break;
+    case 'beep': progFlash('🔔 ביפ!'); progSound(run, [[1047, 0.2]]); await progSleep(run, 0.3); break;
+    case 'wait': await progSleep(run, b.s); break;
+    case 'repeat': for (let i = 0; i < b.n; i++) { await progList(run, b.b); progGuard(run); } break;
+    case 'forever': for (;;) { await progList(run, b.b); progGuard(run); await progSleep(run, 0.02); }
+    case 'ifSensor': await progList(run, progTest(run, b) ? b.b : b.e); break;
+    case 'waitUntil': while (!progTest(run, b)) { progGuard(run); await progSleep(run, 0.05); } break;
+    case 'waitVoice': while (!progHeard(run, b.tx)) { progGuard(run); await progSleep(run, 0.12); } break;
+    case 'ifVoice': if (progHeard(run, b.tx)) await progList(run, b.b); break;
+    case 'drawing': progScreen(run, b.d.pixels); await progSleep(run, b.ds); progScreenBack(run); break;
+    case 'text':
+      for (const f of progTextFrames(b.tx, b.sc)) { progScreen(run, f); await progSleep(run, b.ds); }
+      progScreenBack(run);
+      break;
+    case 'melody':
+      progSound(run, b.ml.notes.map(n => [n.frequency, n.beats * 60 / b.ml.bpm]));
+      await progSleep(run, progMelodySeconds(b.ml));
+      break;
+    // the sequences saved on the model's own parts, played once
+    case 'seqScreen':
+      await Promise.all(run.rig.screens.filter(m => m.userData.ledSeq).map(async m => {
+        for (const f of m.userData.ledSeq.frames) { progScreen(run, [...f.pixels].map(c => c === '1' || c === true), m); await progSleep(run, f.ms / 1000); }
+      }));
+      progScreenBack(run);
+      break;
+    case 'seqLamp':
+      await Promise.all(run.rig.lamps.filter(m => m.userData.lampSeq).map(async m => {
+        m.userData.progHold = true;
+        for (const s of m.userData.lampSeq.steps) {
+          if (s.color !== 'off') setLampMeshColor(m, s.color);
+          progLampOnly(m, s.color !== 'off');
+          await progSleep(run, s.ms / 1000);
+        }
+        progLampOnly(m, false);
+      }));
+      break;
+  }
+}
+function progLampOnly(m, on) {
+  m.material.emissiveIntensity = on ? LAMP_EMISSIVE_ON : LAMP_EMISSIVE_OFF;
+  const halo = m.children.find(o => o.isSprite);
+  if (halo) halo.visible = on;
+}
+
+// ----- the run bar -----
+const progStatusEl = document.getElementById('progStatus'), progMissingEl = document.getElementById('progMissing'),
+  progSenseEl = document.getElementById('progSense'), progPensEl = document.getElementById('progPens');
+function progNow(run, b) {
+  progStatusEl.textContent = 'עכשיו: ' + progDescribe(b);
+  if (run.nowEl) run.nowEl.classList.remove('now');
+  run.nowEl = progBlockEls.get(b) || null;
+  if (run.nowEl) run.nowEl.classList.add('now');
+}
+function progRunControls(run) {
+  const used = new Set(), words = new Set();
+  progWalk(run.program.blocks, b => {
+    if ((b.t === 'ifSensor' || b.t === 'waitUntil') && run.rig.has.has(PROG_SENSOR_PART[b.sn])) used.add(b.sn);
+    if ((b.t === 'waitVoice' || b.t === 'ifVoice') && b.tx) words.add(b.tx);
+  });
+  run.showsDistance = used.has('distance');
+  progHudDistance.classList.toggle('show', run.showsDistance);
+  const slider = (k, label, min, max, unit) => {
+    const text = () => k === 'distance' && progHand[k] >= 200 ? 'אין' : progHand[k] + unit;
+    const out = pEl('output', {}, text());
+    const input = pEl('input', { type: 'range', min: String(min), max: String(max), step: '1', 'aria-label': label });
+    input.value = progHand[k];
+    input.addEventListener('input', () => { progHand[k] = Number(input.value); out.textContent = text(); });
+    return pEl('div', { cls: 'pSlide' }, label, input, out);
+  };
+  const pad = k => {
+    const hold = on => () => { progHand[k] = on ? 1 : 0; b.classList.toggle('held', on); };
+    const b = pEl('button', { type: 'button', on: { pointerdown: hold(true), pointerup: hold(false), pointerleave: hold(false),
+      pointercancel: hold(false), contextmenu: e => e.preventDefault(),
+      keydown: e => { if (e.key === ' ' || e.key === 'Enter') hold(true)(); }, keyup: hold(false), blur: hold(false) } }, PROG_SENSORS[k] + ' (החזיקו)');
+    return b;
+  };
+  const touches = [...used].filter(progIsTouch);
+  progSenseEl.replaceChildren(...[
+    used.has('distance') && slider('distance', '🖐 מכשול לפני החיישן', 0, 200, ' ס״מ'),
+    used.has('tiltX') && slider('tiltX', 'הטיה X', -90, 90, '°'),
+    used.has('tiltY') && slider('tiltY', 'הטיה Y', -90, 90, '°'),
+    used.has('color') && slider('color', 'צבע', 0, 10, ''),
+    touches.length && pEl('div', { cls: 'pPads' }, touches.map(pad)),
+    words.size && pEl('div', { cls: 'pPads' }, [...words].map(w => pBtn('🎤 ' + w, () => {
+      if (!progRun || progRun.ended) return;
+      progRun.heard.push(w);
+      if (progRun.heard.length > 10) progRun.heard.shift();
+      progFlash('🎤 ' + w);
+    })))
+  ].filter(Boolean));
+  progPensEl.hidden = !run.rig.drive.length;
+  progPensEl.style.display = run.rig.drive.length ? '' : 'none';
+  const pen = (c, kids, label) => pBtn(kids, () => { progArena.pen = c; progArena.last = null; progPenMove(); progRunControlsPens(); }, '', { 'aria-label': label, 'data-pen': c || '' });
+  progPensEl.replaceChildren('✏️', ...PROG_PENS.map((c, i) => pen(c, pEl('span', { cls: 'pDot', css: { background: c } }), 'עט ' + (i + 1))),
+    pen(null, '✋', 'להרים את העט'),
+    pBtn('🧹', () => { if (progArena.trail) { progArena.trail.userData.n = 0; progArena.trail.geometry.setDrawRange(0, 0); progArena.last = null; } }, '', { 'aria-label': 'ניקוי המסלול' }));
+  progRunControlsPens();
+  const miss = progMissing(run.program.blocks, run.rig);
+  progMissingEl.hidden = !miss.length && !run.rig.stuck;
+  progMissingEl.replaceChildren(...(miss.length
+    ? ['חסר בדגם הזה: ' + miss.join(', ') + '. פקודות שצריכות את זה לא יעשו כלום. אפשר להוסיף רכיבים בלוח הצביעה, או: ', pBtn('🤖 להריץ על רובוט לתרגול', () => { const p = run.program; progBuildPractice(); progStart(p); })]
+    : run.rig.stuck ? ['הדגם מסובב ולא עומד על הגלגלים, ולכן הוא לא ייסע.'] : []));
+}
+function progRunControlsPens() {
+  for (const b of progPensEl.querySelectorAll('[data-pen]')) b.setAttribute('aria-pressed', String(b.dataset.pen === (progArena.pen || '')));
+}
+function progBusy(on) {        // while a program runs, nothing else changes it or the model
+  document.getElementById('sidePanel').inert = on;
+  progMain.querySelectorAll(':scope > *').forEach(el => { el.inert = on; });
+}
+function progRefit() { requestAnimationFrame(() => { if (videoRec) return; resize(); if (progRun) progFrame(progRun); else frameModel(); }); }
+function progFrame(run) {
+  frameModel();
+  if (!run.rig.drive.length) return;
+  // step back, so there is ground to see the model drive on
+  const arm = camera.position.clone().sub(controls.target);
+  arm.y *= 1.35;
+  arm.setLength(Math.min(arm.length() * 1.45, controls.maxDistance));
+  camera.position.copy(controls.target).add(arm);
+  controls.update();
+}
+
+// ----- start, stop, finish -----
+async function progStart(program) {
+  if (videoRec) { showToast('קודם מסיימים את הקלטת הסרטון'); return; }
+  progEnd(true);
+  setRotMode(false);
+  setEditMode(null);
+  setMotorsOn(false);
+  if (!document.body.classList.contains('progOpen')) openProg();
+  controls.autoRotate = false;
+  const run = progRun = { program: program, rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
+    why: '', heard: [], sounds: new Set(), nowEl: null, showsDistance: false,
+    before: { lit: lampsLit, root: paintRoot, pos: paintRoot && paintRoot.position.clone(), yaw: paintRoot ? paintRoot.rotation.y : 0 } };
+  if (currentId === 'paint_model' && paintRoot) { paintRoot.position.set(0, 0, 0); paintRoot.rotation.y = 0; paintRoot.updateMatrixWorld(true); }
+  run.rig = progRig();
+  for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
+  if (run.rig.drive.length) { progBuildArena(); progPenMove(); }
+  let usesLamp = false;
+  progWalk(program.blocks, b => { if (b.t === 'led' || b.t === 'seqLamp') usesLamp = true; });
+  if (usesLamp) setLampsLit(false);
+  document.body.classList.add('progRun');
+  document.getElementById('progStopBtn').disabled = false;
+  progBusy(true);
+  progRunControls(run);
+  progStatusEl.textContent = 'רץ…';
+  progRefit();
+  try { await progList(run, program.blocks); }
+  catch (e) { if (!(e instanceof ProgStop)) { console.error(e); run.why = 'משהו השתבש — התוכנית נעצרה'; } }
+  if (progRun === run && !run.ended) progFinish(run);
+}
+function progFinish(run) {
+  run.ended = true;
+  progHalt(run);
+  for (const s of [...progSleepers]) s.stop();
+  for (const o of run.sounds) { try { o.stop(); } catch (e) { } }
+  progScreenBack(run);
+  if (run.nowEl) run.nowEl.classList.remove('now');
+  document.getElementById('progStopBtn').disabled = true;
+  progBusy(false);
+  progStatusEl.textContent = run.why || (run.cancelled ? 'נעצר' : 'התוכנית הסתיימה ✓');
+}
+function progCancel() {
+  const run = progRun;
+  if (!run || run.ended) return;
+  run.cancelled = true;
+  progFinish(run);
+}
+// put the model back as it was before the run
+function progEnd(again) {
+  const run = progRun;
+  if (!run) return;
+  progCancel();
+  progRun = null;
+  for (const m of run.rig.lamps) delete m.userData.progHold;      // setLampsLit gives them their own colour
+  setLampsLit(run.before.lit);
+  progClearArena();
+  if (run.before.root === paintRoot && paintRoot) {
+    paintRoot.position.copy(run.before.pos);
+    paintRoot.rotation.y = run.before.yaw;
+    ropeLift = 0;
+    for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
+  }
+  for (const k in progHand) progHand[k] = k === 'distance' ? 200 : 0;
+  if (again) return;
+  document.body.classList.remove('progRun');
+  progRefit();
+}
+document.getElementById('progStopBtn').addEventListener('click', progCancel);
+document.getElementById('progAgainBtn').addEventListener('click', () => { if (progRun) progStart(progRun.program); });
+document.getElementById('progDoneBtn').addEventListener('click', () => progEnd());
+
+// ----- the practice robot: every part that the commands use -----
+function progPracticeSet() {
+  const L = emptyLayer();
+  const fill = (r0, r1, c0, c1, color) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) L.b[r][c] = color; };
+  fill(1, 3, 3, 10, 'blue');
+  fill(4, 5, 5, 8, 'yellow');
+  const put = (type, r, c, more) => L.comps.push(Object.assign({ type: type, r: r, c: c }, more || {}));
+  put('motor', 0, 3, { orient: 'v' }); put('bigwheel', 0, 3);
+  put('motor', 0, 9, { orient: 'v' }); put('bigwheel', 0, 9);
+  put('controller', 2, 6);
+  put('dist', 5, 6, { orient: 'v' });
+  put('lamp', 5, 5, { color: 'yellow' }); put('lamp', 5, 8, { color: 'yellow' });
+  put('buttonmod', 4, 5); put('tilt', 4, 6); put('mic', 4, 7); put('colorsensor', 4, 8);
+  return setFromLayers([L]);
+}
+// shown in 3D only: the drawing on the board stays as it is
+function progBuildPractice() {
+  buildPaintModelFromSet(progPracticeSet());
+  paintModelName = 'רובוט לתרגול';
+  updatePaintInfo();
+}
+
+// ----- opening and closing -----
+function openProg() {
+  hideHome();
+  exitPaintPanel();
+  if (rotMode) setRotMode(false);
+  if (editMode) setEditMode(null);
+  document.body.classList.add('progOpen');
+  progShow();
+  progRefit();
+}
+function closeProg() {
+  if (pSheetClose) pSheetClose();
+  progEnd();
+  document.body.classList.remove('progOpen');
+  progRefit();
+}
+document.getElementById('progBtn').addEventListener('click', openProg);
+document.getElementById('homeProgBtn').addEventListener('click', () => {
+  // from the landing there is no chosen model yet: start with the practice robot
+  hideHome();
+  if (currentId !== 'paint_model') progBuildPractice();
+  openProg();
+});
+// called when another model is shown, or the motors or a video start
+window.__prog = { leave: now => {
+  if (!progRun || !progRun.rig) return;
+  progEnd();
+  if (now) { resize(); frameModel(); }
+} };
+Object.assign(window.__paintTest, {
+  prog: { state: progState, course: () => PROG_COURSE.map(l => l.program()), start: progStart, stop: progCancel, end: () => progEnd(),
+    practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand,
+    distance: progDistance, buildSet: s => buildPaintModelFromSet(s), setFromLayers: setFromLayers,
+    hear: w => { if (progRun) progRun.heard.push(w); }, describe: progDescribe,
+    info: () => ({ running: !!progRun && !progRun.ended, status: progStatusEl.textContent, steps: progRun ? progRun.steps : 0,
+      missing: progMissingEl.hidden ? '' : progMissingEl.textContent,
+      pos: paintRoot ? [paintRoot.position.x, paintRoot.position.z, paintRoot.rotation.y] : null,
+      motors: progRun ? progRun.rig.motors.map(m => ({ drive: m.drive.length, wheels: m.wheels.length, tables: m.tables.map(s => s.group.rotation[s.axis]), ropes: m.ropes.map(r => r.lift) })) : [],
+      lit: lampsLit, trail: progArena.trail ? progArena.trail.userData.n : 0, arena: progArena.half - progArena.body }) }
 });
 
 window.__viewerReady = true;
