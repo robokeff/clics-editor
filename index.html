@@ -460,6 +460,40 @@
   #ledPresets button { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   #ledPresets canvas { display: block; }
   #ledSaveBtn { background: #4c9a4c; border-color: #4c9a4c; }
+  .ledNameRow input { min-width: 0; }
+  /* saving stays in sight however long the card is */
+  .ledCard .modalBtns { position: sticky; bottom: -22px; z-index: 2; background: #fff; margin: 0 -22px -22px; padding: 10px 22px 16px; }
+  /* sequences: pictures on the LED screen, colours of a lamp */
+  .seqStrip { display: flex; gap: 6px; overflow-x: auto; padding: 5px; margin: 0 -5px; flex: none; }
+  .seqStrip button { flex: none; min-width: 66px; min-height: 66px; padding: 4px; border-radius: 10px;
+    border: 2px solid #c3d0dc; background: #fff; color: #274b63; font-family: inherit; font-size: 13.5px;
+    font-weight: 700; cursor: pointer; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 4px; position: relative; }
+  .seqStrip .seqNo { position: absolute; top: -3px; inset-inline-start: -3px; min-width: 20px; height: 20px; line-height: 20px;
+    border-radius: 10px; background: #274b63; color: #fff; font-size: 12.5px; }
+  .seqStrip button.sel .seqNo { background: #0b5cad; }
+  .seqStrip button.sel { border-color: #0b5cad; box-shadow: 0 0 0 2px #0b5cad; }
+  .seqStrip button.seqAdd { border-style: dashed; border-color: #0b5cad; color: #0b5cad; font-size: 14.5px; }
+  .seqStrip button:disabled { opacity: 0.45; cursor: default; }
+  .seqStrip canvas { display: block; width: 56px; height: 42px; border-radius: 4px; }
+  .seqTime { display: flex; align-items: center; gap: 5px; font-size: 15px; font-weight: 700; color: #274b63; white-space: nowrap; }
+  .seqTime button { font-family: inherit; font-size: 20px; font-weight: 800; width: 44px; height: 44px;
+    border-radius: 10px; border: 2px solid #8fa5ba; background: #fff; color: #274b63; cursor: pointer; }
+  .modalCard .seqTime input { width: 62px; height: 44px; font-size: 18px; padding: 4px; border: 2px solid #8fa5ba; border-radius: 10px; }
+  .seqBox { display: flex; flex-direction: column; gap: 8px; flex: none; }
+  .seqBox .ledRow { margin-top: 0; flex-wrap: nowrap; }
+  .seqBox .ledRow button { flex: 1 1 auto; padding: 6px 4px; font-size: 15px; white-space: nowrap; }
+  .seqBox .ledRow button:disabled { opacity: 0.45; cursor: default; }
+  .seqBox [hidden] { display: none; }
+  .lampDot { display: block; width: 34px; height: 34px; border-radius: 50%; border: 2px solid rgba(20, 40, 60, .35); }
+  .lampDot.off { background: repeating-linear-gradient(45deg, #dfe5ea 0 5px, #f7f9fb 5px 10px); }
+  #lampPreview { width: 76px; height: 76px; margin: 0 auto; flex: none; }
+  #lampColors { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 6px; }
+  #lampColors button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px;
+    min-height: 60px; border-radius: 10px; border: 2px solid #c3d0dc; background: #fff; color: #274b63;
+    font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  #lampColors button[aria-pressed="true"] { border-color: #0b5cad; box-shadow: 0 0 0 2px #0b5cad; }
+  #lampColors .lampDot { width: 26px; height: 26px; }
   #templates button, #paintActions button {
     font-family: inherit; font-size: 17px; font-weight: 700; cursor: pointer;
     border-radius: 12px; border: 2px solid #0b5cad; background: #eaf3fc;
@@ -57349,6 +57383,7 @@ export {
       <button data-comp="turntable"><img class="compIcon" data-comp-icon="turntable" alt=""><span>חלק מסובב 1×1</span></button>
       <button data-comp="rope"><span>🪢 חבל</span></button>
       <button data-comp="led"><span>🖥️ מסך לד</span></button>
+      <button data-comp="lampseq"><span>🚦 רצף מנורה</span></button>
     </div>
     <div id="motorOrientRow">
       <span class="moLabel" id="moLabel">כיוון מנוע:</span>
@@ -57508,9 +57543,24 @@ export {
     </div>
   </div>
 </div>
+<div id="lampEditor" class="modalShade">
+  <div class="modalCard ledCard">
+    <div class="modalTitle">🚦 רצף צבעים · מנורה</div>
+    <span id="lampPreview" class="lampDot"></span>
+    <div id="lampSeq" class="seqBox"></div>
+    <div class="ledLabel" id="lampColorsLabel"></div>
+    <div id="lampColors" role="group" aria-label="בחירת צבע"></div>
+    <div class="modalText" id="lampMsg"></div>
+    <div class="modalBtns">
+      <button id="lampSaveBtn">💾 שמור למנורה</button>
+      <button id="lampCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
 <div id="ledEditor" class="modalShade">
   <div class="modalCard ledCard">
     <div class="modalTitle">🖥️ מסך LED · בקר</div>
+    <div id="ledSeq" class="seqBox"></div>
     <label class="ledNameRow">שם הציור <input id="ledName" type="text" maxlength="80" value="הציור שלי"></label>
     <div id="ledGrid" role="group" aria-label="ציור על מסך בקר 7 על 5"></div>
     <div class="ledRow">
@@ -58277,6 +58327,7 @@ showModel(new URLSearchParams(location.search).get('model') || 'cube_robot');
 renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
+  tickSeqs(performance.now());
   tickRotate();
   renderer.render(scene, camera);
   if (videoRec) drawVideoFrame(videoRec.film);   // same task as the render: the WebGL buffer is still readable
@@ -58448,6 +58499,7 @@ function layersFromSaved(parsed) {
           const d = normalizeLedDrawing(cp.led);
           if (d) cp.led = d; else delete cp.led;
         }
+        cleanSeqs(cp);
       }
       return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes) };
     }
@@ -58513,6 +58565,65 @@ function compAt(r, c) { return compAtIn(components, r, c); }
 function lampColorId(cp) {
   return (cp && cp.type === 'lamp' && cp.color && DATA.colors[cp.color])
     ? cp.color : 'yellow';
+}
+// ----- sequences (Baruch, 29.12: "רצף של תמונות במסך ולקבוע כמה זמן
+// כל תמונה תוצג ... רצפים של המנורה בצבעים שונים וזמנים שונים") -----
+// Plain data beside the single picture / single colour, so that a
+// program can write and drive it later:
+//   controller.ledSeq = { type: 'robokeff-led-sequence', schema: 1,
+//     frames: [{ name, pixels: '0110…' (35 dots, row-major), ms }] }
+//   lamp.lampSeq = { type: 'robokeff-lamp-sequence', schema: 1,
+//     steps: [{ color: palette id | 'off', ms }] }
+// Both exist only with two items or more. `led` always holds the first
+// picture in the shared drawing format and `color` the first colour,
+// so whatever knows nothing of sequences still reads the model.
+// The shortest time is 0.2s: lamps never flash more than 3 times a
+// second, which can be harmful to people sensitive to flashing.
+const SEQ_MAX = 20, SEQ_MIN_MS = 200, SEQ_MAX_MS = 60000, SEQ_NEW_MS = 1000;
+function seqMs(v) {
+  const n = Math.round(Number(v));
+  return n > 0 ? Math.max(SEQ_MIN_MS, Math.min(SEQ_MAX_MS, n)) : SEQ_NEW_MS;
+}
+function normalizeLedSeq(v) {
+  if (!v || v.type !== 'robokeff-led-sequence' || v.schema !== 1 || !Array.isArray(v.frames)) return null;
+  const frames = v.frames.slice(0, SEQ_MAX);
+  if (frames.length < 2 || !frames.every(f => f && typeof f.pixels === 'string' && /^[01]{35}$/.test(f.pixels))) return null;
+  return { type: v.type, schema: 1, frames: frames.map(f =>
+    ({ name: String(f.name || 'ציור לד').trim().slice(0, 80) || 'ציור לד', pixels: f.pixels, ms: seqMs(f.ms) })) };
+}
+function normalizeLampSeq(v) {
+  if (!v || v.type !== 'robokeff-lamp-sequence' || v.schema !== 1 || !Array.isArray(v.steps)) return null;
+  const steps = v.steps.slice(0, SEQ_MAX);
+  const known = id => typeof id === 'string' && Array.isArray(DATA.colors[id]);
+  if (steps.length < 2 || !steps.every(x => x && (x.color === 'off' || known(x.color))) ||
+      !steps.some(x => x.color !== 'off')) return null;
+  return { type: v.type, schema: 1, steps: steps.map(x => ({ color: x.color, ms: seqMs(x.ms) })) };
+}
+function framePixels(f) { return [...f.pixels].map(ch => ch === '1'); }
+function cleanSeqs(cp) {
+  const ls = cp.type === 'controller' ? normalizeLedSeq(cp.ledSeq) : null;
+  const ps = cp.type === 'lamp' ? normalizeLampSeq(cp.lampSeq) : null;
+  if (ls) {
+    cp.ledSeq = ls;
+    cp.led = makeLedDrawing(ls.frames[0].name, framePixels(ls.frames[0]));
+  } else delete cp.ledSeq;
+  if (ps) {
+    cp.lampSeq = ps;
+    cp.color = ps.steps.find(x => x.color !== 'off').color;
+  } else delete cp.lampSeq;
+}
+function copySeqs(from, to) {
+  if (from.ledSeq) to.ledSeq = JSON.parse(JSON.stringify(from.ledSeq));
+  if (from.lampSeq) to.lampSeq = JSON.parse(JSON.stringify(from.lampSeq));
+}
+function secText(ms) { return ms / 1000 + ' שנ׳'; }
+// the sequence in words, for the instructions page
+function seqTextOf(cp) {
+  const ls = cp.type === 'controller' && normalizeLedSeq(cp.ledSeq);
+  if (ls) return ls.frames.map(f => '"' + f.name + '" ' + secText(f.ms)).join(', ');
+  const ps = cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq);
+  if (ps) return ps.steps.map(x => (x.color === 'off' ? 'כבוי' : colorName(x.color)) + ' ' + secText(x.ms)).join(', ');
+  return undefined;
 }
 // the board/thumbnail background of a component cell: a lamp shows
 // ITS colour, every other component its fixed COMP_DEFS colour
@@ -58674,11 +58785,12 @@ function paintCellEl(r, c) {
     el.appendChild(b);
   }
   // session 30: a controller carrying an LED drawing shows a ▦ badge
-  if (cp && cp.type === 'controller' && cp.r === r && cp.c === c &&
-      cp.led && cp.led.pixels && cp.led.pixels.some(Boolean)) {
+  // (▶ = a sequence of pictures; a lamp with one shows ▶ as its mark)
+  if (cp && cp.type === 'controller' && cp.r === r && cp.c === c && (cp.ledSeq ||
+      (cp.led && cp.led.pixels && cp.led.pixels.some(Boolean)))) {
     const b = document.createElement('span');
     b.className = 'ledBadge';
-    b.textContent = '▦';
+    b.textContent = cp.ledSeq ? '▶' : '▦';
     el.appendChild(b);
   }
 }
@@ -58935,6 +59047,7 @@ function placeComp(type, r, c) {
   if (type === 'controller') {
     const prev = components.find(cp => cp.type === 'controller' && cp.r === ar && cp.c === ac);
     if (prev && prev.led) placed.led = prev.led;
+    if (prev) copySeqs(prev, placed);
   }
   // a lamp takes the currently selected paint colour (session 17):
   // placing a lamp on a lamp replaces it, which is also how a placed
@@ -59154,13 +59267,28 @@ function paintAt(x, y, isDown) {
     if (isDown) {
       const cp = compAt(r, c);
       const pc = document.getElementById('paintCount');
-      if (cp && cp.type === 'controller') openLedEditor(cp);
+      if (cp && cp.type === 'controller') { dropTapClick(); openLedEditor(cp); }
       else { pc.textContent = 'בחר בקר כדי לצייר על המסך שלו'; pc.classList.add('warn'); }
     }
     return;
   }
+  if (paintTool === 'lampseq') {
+    if (isDown) {
+      const cp = compAt(r, c);
+      const pc = document.getElementById('paintCount');
+      if (cp && cp.type === 'lamp') { dropTapClick(); openLampEditor(cp); }
+      else { pc.textContent = 'בחר מנורה כדי לקבוע לה רצף צבעים'; pc.classList.add('warn'); }
+    }
+    return;
+  }
   if (paintTool === 'comp') {
-    if (isDown && compType) placeComp(compType, r, c);
+    if (isDown && compType) {
+      // a lamp with a sequence opens its editor: a stray tap must not
+      // replace the whole sequence with one colour
+      const lamp = compType === 'lamp' ? compAt(r, c) : null;
+      if (lamp && lamp.lampSeq) { dropTapClick(); openLampEditor(lamp); }
+      else placeComp(compType, r, c);
+    }
     return;
   }
   if (paintTool === 'erase') { eraseAt(r, c); return; }
@@ -59417,7 +59545,8 @@ function refreshPalettes() {
                               (paintTool === 'rope' && b.dataset.comp === 'rope') ||
                               (paintTool === 'turn' && b.dataset.comp === 'turn') ||
                               (paintTool === 'select' && b.dataset.comp === 'select') ||
-                              (paintTool === 'led' && b.dataset.comp === 'led')));
+                              (paintTool === 'led' && b.dataset.comp === 'led') ||
+                              (paintTool === 'lampseq' && b.dataset.comp === 'lampseq')));
   if (selComp && paintTool !== 'select') { selComp = null; renderBoard(); }
   refreshCompMoveRow();
   const moRow = document.getElementById('motorOrientRow');
@@ -59448,6 +59577,14 @@ function setCompTool(type) {
     refreshPalettes();
     const pc = document.getElementById('paintCount');
     pc.textContent = 'לחץ על רכיב בלוח כדי לסובב אותו';
+    pc.classList.remove('warn');
+    return;
+  }
+  if (type === 'lampseq') {
+    paintTool = 'lampseq';
+    refreshPalettes();
+    const pc = document.getElementById('paintCount');
+    pc.textContent = 'בחר מנורה כדי לקבוע לה רצף צבעים';
     pc.classList.remove('warn');
     return;
   }
@@ -60183,13 +60320,68 @@ function getMicGlyphTexture() {
   micGlyphTexture = new THREE.CanvasTexture(cv);
   return micGlyphTexture;
 }
-function applyLampGlow(mesh) {
-  if (!mesh || !mesh.userData || mesh.userData.comp !== 'lamp') return;
-  if (mesh.material) mesh.material.emissiveIntensity = lampsLit ? LAMP_EMISSIVE_ON : LAMP_EMISSIVE_OFF;
+// All sequences run on one clock, so a screen and lamps that were
+// given matching times stay together. It starts over when a model is
+// built, when the lamps are lit and when a video starts.
+let seqStart = 0;
+function restartSeqs() { seqStart = performance.now(); }
+function seqLength(items) { return items.reduce((n, x) => n + x.ms, 0); }
+function seqItemAt(items, now) {
+  let t = Math.max(0, now - seqStart) % seqLength(items);
+  for (const x of items) { if (t < x.ms) return x; t -= x.ms; }
+  return items[0];
+}
+// the screen plays all the time; a lamp plays while the lamps are lit
+function tickSeqs(now) {
+  if (currentId !== 'paint_model') return;
+  for (const m of paintCompMeshes) {
+    if (m.userData.progHold === true) {   // a running program draws on it
+      if (m.ledScreen) m.ledScreen.shown = null;
+      continue;
+    }
+    if (m.userData.lampSeq) applyLampGlow(m, now);
+    if (!m.userData.ledSeq || !m.ledScreen) continue;
+    const f = seqItemAt(m.userData.ledSeq.frames, now);
+    if (m.ledScreen.shown === f) continue;
+    m.ledScreen.shown = f;
+    drawLedCanvas(m.ledScreen.ctx, framePixels(f));
+    m.ledScreen.texture.needsUpdate = true;
+  }
+}
+function longestSeqMs() {
+  return paintCompMeshes.reduce((n, m) => Math.max(n,
+    m.userData.ledSeq ? seqLength(m.userData.ledSeq.frames) : 0,
+    m.userData.lampSeq ? seqLength(m.userData.lampSeq.steps) : 0), 0);
+}
+function setLampMeshColor(mesh, id) {
+  if (mesh.lampShown === id) return;
+  mesh.lampShown = id;
+  const rgb = DATA.colors[id] || DATA.colors.yellow;
+  const attr = mesh.geometry.getAttribute('color');
+  const pr = mesh.lampParts;      // vertex ranges: ring | dome | core
+  for (let i = pr.dome; i < attr.count; i++) {
+    const v = i < pr.core ? rgb : lampCoreRgb(rgb);
+    attr.setXYZ(i, v[0], v[1], v[2]);
+  }
+  attr.needsUpdate = true;
+  mesh.material.emissive.setRGB(rgb[0], rgb[1], rgb[2]);
   const halo = mesh.children.find(o => o.isSprite);
-  if (halo) halo.visible = lampsLit;
+  if (halo) halo.material.color.setRGB(rgb[0], rgb[1], rgb[2]);
+}
+function lampCoreRgb(rgb) { return rgb.map(v => v + (1 - v) * 0.45); }
+function applyLampGlow(mesh, now) {
+  if (!mesh || !mesh.userData || mesh.userData.comp !== 'lamp') return;
+  const seq = mesh.userData.lampSeq;
+  const step = lampsLit && seq ? seqItemAt(seq.steps, now === undefined ? performance.now() : now) : null;
+  const lit = lampsLit && !(step && step.color === 'off');
+  if (!step) setLampMeshColor(mesh, mesh.userData.lampColor || 'yellow');
+  else if (lit) setLampMeshColor(mesh, step.color);
+  if (mesh.material) mesh.material.emissiveIntensity = lit ? LAMP_EMISSIVE_ON : LAMP_EMISSIVE_OFF;
+  const halo = mesh.children.find(o => o.isSprite);
+  if (halo) halo.visible = lit;
 }
 function setLampsLit(on) {
+  if (on && !lampsLit) restartSeqs();
   lampsLit = !!on;
   for (const m of paintCompMeshes) applyLampGlow(m);
   const b = document.getElementById('lampsBtn');
@@ -60538,6 +60730,7 @@ function recordVideo(seconds) {
   }
   setMotorsOn(true);
   if (!lampsLit) setLampsLit(true);
+  restartSeqs();   // the video opens with the first picture and colour
   controls.autoRotate = true;
   controls.autoRotateSpeed = 60 / seconds;   // one full orbit per recording
   const film = makeVideoFilm(name);
@@ -60608,7 +60801,10 @@ function videoTick(now) {
     videoMsg.textContent = '⏺ מקליט… ' + left;
   }
 }
-document.getElementById('videoBtn').addEventListener('click', () => { recordVideo(10); });
+document.getElementById('videoBtn').addEventListener('click', () => {
+  // long enough for a whole sequence (recordVideo stops at 30s)
+  recordVideo(Math.max(10, currentId === 'paint_model' ? Math.ceil(longestSeqMs() / 1000) : 0));
+});
 
 // ================= rotate the model by degrees (ברוך, 29.12) =================
 // "בתצוגה התלת מימדית אני רוצה אפשרות לסובב דגם לפי מעלות מכל צד
@@ -61301,7 +61497,7 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
     // pale cap (~0.3 of a cell wide) emerges at the dome's front
     // centre — the lit middle of the lamp (fully inside the opaque
     // dome it would never be seen)
-    const coreRgb = lc.map(v => v + (1 - v) * 0.45);
+    const coreRgb = lampCoreRgb(lc);
     const core = colored(new THREE.SphereGeometry(P * 0.21, 18, 14), coreRgb);
     core.scale(1, 0.75, 1);
     core.translate(0, P * 1.02, P * 0.46);
@@ -61335,6 +61531,12 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
     mesh.geometry.computeBoundingBox();
   }
   mesh.outLocal = outLocal;
+  if (type === 'lamp') {
+    // where the coloured vertices are, for a lamp that changes colour
+    const dome = parts[0].getAttribute('position').count;
+    mesh.lampParts = { dome: dome, core: dome + parts[1].getAttribute('position').count };
+    mesh.lampShown = DATA.colors[lampColor] ? lampColor : 'yellow';
+  }
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   if (type === 'lamp') {
@@ -61639,6 +61841,7 @@ function currentPaintSet() {
       if (m.userData.rot) o.rot = m.userData.rot;
       if (m.userData.comp === 'dist' && m.userData.orient) o.orient = m.userData.orient;
       if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
+      copySeqs(m.userData, o);
       return o;
     }),
     ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells })),
@@ -61943,6 +62146,8 @@ function mountComps(set) {
       mount ? { outEnd: mount.outEnd, noAxle: !!mount.part } : { rot: cp.rot });
     mesh.userData = { comp: cp.type, pos: { x: cp.x, y: cp.y, z: cp.z }, cell: compCellOf(cp) };
     if (cp.type === 'controller' && cp.led) mesh.userData.led = cp.led;
+    if (cp.type === 'controller' && normalizeLedSeq(cp.ledSeq)) mesh.userData.ledSeq = normalizeLedSeq(cp.ledSeq);
+    if (cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq)) mesh.userData.lampSeq = normalizeLampSeq(cp.lampSeq);
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
     if (cp.type === 'dist' && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
@@ -62056,6 +62261,7 @@ function mountComps(set) {
   }
 }
 function buildPaintModelFromSet(set) {
+  restartSeqs();
   if (paintRoot) {
     scene.remove(paintRoot);
     paintRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); });
@@ -62175,6 +62381,7 @@ function serializePaintModel() {
     if (m.userData.rot) o.rot = m.userData.rot;
     if (m.userData.comp === 'dist' && m.userData.orient) o.orient = m.userData.orient;
     if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
+    copySeqs(m.userData, o);
     return o;
   });
   const out = { cubes: cubes, comps: comps,
@@ -62204,6 +62411,7 @@ function setFromLayers(ls) {
       if (compRot(cp)) o.rot = compRot(cp);
       if (cp.type === 'dist' && cp.orient) o.orient = cp.orient;
       if (cp.type === 'controller' && cp.led) o.led = JSON.parse(JSON.stringify(cp.led));
+      copySeqs(cp, o);
       comps.push(o);
     }
   }
@@ -63655,7 +63863,7 @@ function mirrorPainting(axis) {
       const m = { type: cp.type,
         r: axis === 'v' ? cp.r : ROWS - cp.r - d.h,
         c: axis === 'v' ? COLS - cp.c - d.w : cp.c };
-      if (cp.type === 'lamp') m.color = cp.color;
+      if (cp.type === 'lamp') { m.color = cp.color; copySeqs(cp, m); }
       if (cp.type === 'motor') m.orient = cp.orient;
       if (cp.type === 'dist' && cp.orient) m.orient = cp.orient;
       // session 33: left/right trade places in a ↔ mirror; a ↕ mirror
@@ -63721,6 +63929,7 @@ function rotatePainting(dir) {
       if (cp.type === 'dist' && cp.orient) out.orient = cp.orient === 'h' ? 'v' : 'h';
       setCompRot(out, compRot(cp) + (dir > 0 ? 1 : 3));   // session 33: parts turn with the painting
       if (cp.led) out.led = cp.led;                       // …and a controller keeps its drawing
+      copySeqs(cp, out);
       return out;
     });
   }
@@ -63927,7 +64136,7 @@ function stepsFromLayers(ls) {
       comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c,
         color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
         ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
-          ? (cp.led.name || 'ציור לד') : undefined })) };
+          ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) })) };
   });
 }
 function stepsFromSet(set) {
@@ -63951,7 +64160,7 @@ function stepsFromSet(set) {
     s.comps.push({ type: cp.type, r: cell.row, c: cell.col,
       color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
       ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
-        ? (cp.led.name || 'ציור לד') : undefined });
+        ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) });
     s.w = Math.max(s.w, cell.col + d.w);
     s.h = Math.max(s.h, cell.row + d.h);
   }
@@ -63970,8 +64179,8 @@ function finalizeInstr(name, steps, real) {
     }
     for (const cp of st.comps) {
       const key = cp.type + '|' + (cp.color || '') + '|' +
-        (turnsByOrient(cp) ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0);
-      if (!compMap.has(key)) compMap.set(key, { type: cp.type, color: cp.color, orient: cp.orient, rot: cp.rot, ledName: cp.ledName, count: 0 });
+        (turnsByOrient(cp) ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0) + '|' + (cp.seqText || '');
+      if (!compMap.has(key)) compMap.set(key, { type: cp.type, color: cp.color, orient: cp.orient, rot: cp.rot, ledName: cp.ledName, seqText: cp.seqText, count: 0 });
       compMap.get(key).count++;
     }
   }
@@ -64149,12 +64358,13 @@ function openInstructions(data) {
     const d = COMP_DEFS[cc.type];
     html += '<div class="instrPartRow"><span class="instrSwatch" style="background:' +
       (cc.type === 'lamp' ? rgbCss(cc.color || 'yellow') : d.bg) + '"></span>' +
-      d.name + (cc.type === 'lamp' ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
+      d.name + (cc.type === 'lamp' && !cc.seqText ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
       (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
       (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
-      (cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
+      (cc.seqText ? ' · ' + (cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
+        : cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
       ' × ' + cc.count + '</div>';
   }
   if (data.ropeCount) {
@@ -64301,6 +64511,235 @@ document.getElementById('leReset').addEventListener('click', () => {
   closeLetterEditor();
 });
 
+// ----- the strip of a sequence, shared by the LED and lamp editors -----
+// Shows the items in order with their times; adds, copies, moves,
+// deletes and plays them. With one item it is only an "add" button,
+// so a single picture / colour stays as simple as before.
+// o: noun, addText, blank(), thumb(item), show(item), before()
+function makeSeqStrip(host, o) {
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (tag === 'button') e.type = 'button';
+    if (cls) e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  };
+  const S = { items: [], cur: 0, playing: false };
+  let timer = null;
+  const strip = el('div', 'seqStrip');
+  strip.setAttribute('role', 'group');
+  strip.setAttribute('aria-label', 'הרצף לפי הסדר');
+  const time = el('div', 'seqTime');
+  const minus = el('button', 'seqMinus', '−'), plus = el('button', 'seqPlus', '+');
+  const input = el('input');
+  Object.assign(input, { type: 'number', min: SEQ_MIN_MS / 1000, max: SEQ_MAX_MS / 1000, step: 0.1, inputMode: 'decimal' });
+  minus.setAttribute('aria-label', 'פחות זמן');
+  plus.setAttribute('aria-label', 'יותר זמן');
+  const label = el('span');
+  input.setAttribute('aria-label', 'זמן הצגה בשניות');
+  time.append(label, minus, input, plus, el('span', '', 'שניות'));
+  const row = el('div', 'ledRow');
+  const act = (cls, text, fn) => {
+    const b = el('button', cls, text);
+    b.addEventListener('click', fn);
+    row.append(b);
+    return b;
+  };
+  const change = fn => { S.stop(); if (o.before) o.before(); fn(); S.refresh(); };
+  const play = act('seqPlay', '▶ נגן', () => { if (S.playing) S.stop(); else start(); });
+  const early = act('seqEarly', 'הקדם', () => change(() => move(-1)));
+  const late = act('seqLate', 'אחר', () => change(() => move(1)));
+  const copy = act('seqCopy', 'שכפל', () => change(() => {
+    S.items.splice(S.cur + 1, 0, JSON.parse(JSON.stringify(S.items[S.cur])));
+    S.cur++;
+  }));
+  act('seqDel', 'מחק', () => change(() => {
+    S.items.splice(S.cur, 1);
+    S.cur = Math.min(S.cur, S.items.length - 1);
+  }));
+  host.append(strip, time, row);
+  function move(d) {
+    const [x] = S.items.splice(S.cur, 1);
+    S.cur += d;
+    S.items.splice(S.cur, 0, x);
+  }
+  function setMs(ms) {
+    ms = seqMs(ms);
+    if (ms !== S.items[S.cur].ms) change(() => { S.items[S.cur].ms = ms; });
+    else S.refresh();
+  }
+  const nudge = d => {
+    const ms = S.items[S.cur].ms;
+    setMs(Math.max(SEQ_MIN_MS, ms + d * (ms + (d < 0 ? -1 : 0) < 1000 ? 100 : 500)));
+  };
+  minus.addEventListener('click', () => nudge(-1));
+  plus.addEventListener('click', () => nudge(1));
+  input.addEventListener('focus', () => S.stop());
+  input.addEventListener('change', () => setMs(parseFloat(input.value) * 1000));
+  function mark(i) {
+    [...strip.children].forEach((b, k) => {
+      b.classList.toggle('sel', k === i);
+      if (k < S.items.length) b.setAttribute('aria-pressed', String(k === i));
+    });
+    // bring it into the strip's view, without scrolling the window
+    const b = strip.children[i], s = strip.getBoundingClientRect(), r = b.getBoundingClientRect();
+    if (r.left < s.left) strip.scrollLeft -= s.left - r.left + 8;
+    else if (r.right > s.right) strip.scrollLeft += r.right - s.right + 8;
+  }
+  function start() {
+    S.playing = true;
+    play.textContent = '⏹ עצור';
+    let i = 0;
+    const next = () => {
+      mark(i);
+      o.show(S.items[i]);
+      timer = setTimeout(next, S.items[i].ms);
+      i = (i + 1) % S.items.length;
+    };
+    next();
+  }
+  S.stop = () => {
+    if (!S.playing) return;
+    S.playing = false;
+    clearTimeout(timer);
+    play.textContent = '▶ נגן';
+    mark(S.cur);
+    o.show(S.items[S.cur]);
+  };
+  S.thumb = () => {      // the current item was edited: redraw its picture
+    const b = strip.children[S.cur];
+    if (b) b.firstChild.replaceWith(o.thumb(S.items[S.cur]));
+  };
+  S.refresh = () => {
+    strip.innerHTML = '';
+    const many = S.items.length > 1;
+    S.items.forEach((x, i) => {
+      const b = el('button');
+      b.append(o.thumb(x), el('span', '', many ? secText(x.ms) : o.noun + ' 1'));
+      if (many) b.append(el('span', 'seqNo', String(i + 1)));
+      b.addEventListener('click', () => { S.stop(); S.cur = i; S.refresh(); });
+      strip.append(b);
+    });
+    const add = el('button', 'seqAdd', o.addText);
+    add.disabled = S.items.length >= SEQ_MAX;
+    add.addEventListener('click', () => change(() => {
+      S.items.splice(S.cur + 1, 0, Object.assign(o.blank(), { ms: S.items[S.cur].ms }));
+      S.cur++;
+    }));
+    strip.append(add);
+    time.hidden = row.hidden = !many;
+    label.textContent = o.noun + ' ' + (S.cur + 1) + ' למשך';
+    input.value = S.items[S.cur].ms / 1000;
+    early.disabled = S.cur === 0;
+    late.disabled = S.cur === S.items.length - 1;
+    copy.disabled = add.disabled;
+    mark(S.cur);
+    o.show(S.items[S.cur]);
+  };
+  S.open = (items, cur) => { S.stop(); S.items = items; S.cur = cur || 0; S.refresh(); };
+  return S;
+}
+
+// ----- lamp sequence editor -----
+const lampEditorEl = document.getElementById('lampEditor');
+let lampEdit = null;   // {cp, layer}
+const LAMP_SEQ_HINT = 'הרצף חוזר על עצמו כשהמנורות דולקות בתלת־ממד.';
+function paintLampDot(el, color) {
+  el.classList.toggle('off', color === 'off');
+  el.style.background = color === 'off' ? '' : rgbCss(color);
+  el.style.boxShadow = color === 'off' || el.id !== 'lampPreview' ? '' : '0 0 22px 6px ' + rgbCss(color);
+  return el;
+}
+const lampStrip = makeSeqStrip(document.getElementById('lampSeq'), {
+  noun: 'צבע', addText: '＋ צבע',
+  // the next colour of a traffic light, else blue: never the same twice
+  blank: () => ({ color: { red: 'yellow', yellow: 'green', green: 'red' }[lampStrip.items[lampStrip.cur].color] || 'red' }),
+  thumb: x => {
+    const d = document.createElement('span');
+    d.className = 'lampDot';
+    return paintLampDot(d, x.color);
+  },
+  show: x => {
+    paintLampDot(document.getElementById('lampPreview'), x.color);
+    document.querySelectorAll('#lampColors button').forEach(b =>
+      b.setAttribute('aria-pressed', String(b.dataset.lampColor === x.color)));
+    document.getElementById('lampColorsLabel').textContent = lampStrip.items.length > 1
+      ? 'הצבע במקום ' + (lampStrip.cur + 1) + ' ברצף:' : 'צבע המנורה:';
+  }
+});
+for (const p of PALETTE.concat({ id: 'off', name: 'כבוי' })) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.dataset.lampColor = p.id;
+  const d = document.createElement('span'), t = document.createElement('span');
+  d.className = 'lampDot';
+  t.textContent = p.name;
+  b.append(paintLampDot(d, p.id), t);
+  b.addEventListener('click', () => {
+    if (!lampEdit) return;
+    lampStrip.stop();
+    lampStrip.items[lampStrip.cur].color = p.id;
+    document.getElementById('lampMsg').textContent = LAMP_SEQ_HINT;
+    lampStrip.refresh();
+  });
+  document.getElementById('lampColors').append(b);
+}
+// An editor opens as the finger goes down on the board; when it lifts,
+// the phone sends a click to whatever is there by then, which would
+// press a button of the new window. That one click is dropped.
+function dropTapClick() {
+  const off = () => {
+    document.removeEventListener('click', eat, true);
+    document.removeEventListener('pointerdown', off, true);
+  };
+  const eat = e => { e.stopPropagation(); e.preventDefault(); off(); };
+  document.addEventListener('click', eat, true);
+  document.addEventListener('pointerdown', off, true);
+}
+function openLampEditor(cp) {
+  lampEdit = { cp: cp, layer: activeLayer };
+  const seq = normalizeLampSeq(cp.lampSeq);
+  document.getElementById('lampMsg').textContent = LAMP_SEQ_HINT;
+  lampEditorEl.classList.add('open');
+  lampStrip.open(seq ? seq.steps : [{ color: lampColorId(cp), ms: SEQ_NEW_MS }]);
+}
+function closeLampEditor() {
+  lampStrip.stop();
+  lampEditorEl.classList.remove('open');
+  lampEdit = null;
+}
+// the live 3D part of a component that was edited on the board
+function liveMeshOf(cp, layer) {
+  return paintCompMeshes.find(m => m.userData.comp === cp.type && m.userData.cell &&
+    m.userData.cell.col === cp.c && m.userData.cell.row === cp.r && m.userData.cell.layer === layer);
+}
+document.getElementById('lampCancelBtn').addEventListener('click', closeLampEditor);
+document.getElementById('lampSaveBtn').addEventListener('click', () => {
+  if (!lampEdit) return;
+  const steps = lampStrip.items, cp = lampEdit.cp;
+  const first = steps.find(x => x.color !== 'off');
+  if (!first) {
+    document.getElementById('lampMsg').textContent = 'צריך לפחות צבע אחד ברצף, לא רק "כבוי".';
+    return;
+  }
+  const snap = snapshotState();
+  cp.color = first.color;
+  delete cp.lampSeq;
+  if (steps.length > 1) cp.lampSeq = normalizeLampSeq({ type: 'robokeff-lamp-sequence', schema: 1, steps: steps });
+  pushUndoIfChanged(snap);
+  saveBoard();
+  renderBoard();
+  const m = liveMeshOf(cp, lampEdit.layer);
+  if (m) {
+    m.userData.lampColor = cp.color;
+    delete m.userData.lampSeq;
+    copySeqs(cp, m.userData);
+    applyLampGlow(m);
+  }
+  closeLampEditor();
+  showToast(cp.lampSeq ? 'הרצף נשמר על המנורה ✓' : 'צבע המנורה נשמר ✓');
+});
+
 // ----- LED drawing editor (session 30) -----
 // Adapted from the source's led-gallery painter: tap/drag paints
 // with the first-touched dot's new value (draw or erase stroke),
@@ -64313,7 +64752,31 @@ const ledGridEl = document.getElementById('ledGrid');
 const ledNameInput = document.getElementById('ledName');
 const ledMsgEl = document.getElementById('ledMsg');
 const ledGallerySel = document.getElementById('ledGallerySel');
-let ledEdit = null;   // {cp, layer, pixels, history}
+// {cp, layer, history}; `pixels` is the picture chosen in the strip
+let ledEdit = null;
+const ledStrip = makeSeqStrip(document.getElementById('ledSeq'), {
+  noun: 'תמונה', addText: '＋ תמונה',
+  blank: () => ({ name: 'תמונה ' + (ledStrip.items.length + 1), pixels: Array(35).fill(false) }),
+  thumb: x => {
+    const cv = document.createElement('canvas');
+    cv.width = 188; cv.height = 140;
+    drawLedCanvas(cv.getContext('2d'), x.pixels);
+    return cv;
+  },
+  show: x => {
+    ledDotBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(!!x.pixels[i])));
+    ledNameInput.value = x.name;
+  },
+  before: () => ledCheckpoint()
+});
+ledNameInput.addEventListener('focus', () => ledStrip.stop());
+ledNameInput.addEventListener('input', () => { if (ledEdit) ledStrip.items[ledStrip.cur].name = ledNameInput.value; });
+// a ready picture (example / gallery) into the chosen place
+function setLedPicture(d) {
+  ledCheckpoint();
+  Object.assign(ledStrip.items[ledStrip.cur], { name: d.name, pixels: [...d.pixels] });
+  ledStrip.refresh();
+}
 const ledDotBtns = [];
 for (let i = 0; i < 35; i++) {
   const b = document.createElement('button');
@@ -64327,9 +64790,11 @@ for (let i = 0; i < 35; i++) {
 function renderLedGrid() {
   if (!ledEdit) return;
   ledDotBtns.forEach((b, i) => b.setAttribute('aria-pressed', String(!!ledEdit.pixels[i])));
+  ledStrip.thumb();
 }
 function ledCheckpoint() {
-  ledEdit.history.push([...ledEdit.pixels]);
+  ledStrip.stop();
+  ledEdit.history.push(JSON.stringify({ items: ledStrip.items, cur: ledStrip.cur }));
   if (ledEdit.history.length > 40) ledEdit.history.shift();
 }
 function refreshLedGallerySel() {
@@ -64343,14 +64808,18 @@ function refreshLedGallerySel() {
   });
 }
 function openLedEditor(cp) {
-  ledEdit = { cp: cp, layer: activeLayer, pixels: ledPixelsOf(cp.led), history: [] };
-  ledNameInput.value = (cp.led && cp.led.name) || 'הציור שלי';
+  ledEdit = { cp: cp, layer: activeLayer, history: [],
+    get pixels() { return ledStrip.items[ledStrip.cur].pixels; },
+    set pixels(v) { ledStrip.items[ledStrip.cur].pixels = v; } };
+  const seq = normalizeLedSeq(cp.ledSeq);
   ledMsgEl.textContent = 'לחצו או גררו כדי לצייר על המסך.';
   refreshLedGallerySel();
-  renderLedGrid();
   ledEditorEl.classList.add('open');
+  ledStrip.open(seq ? seq.frames.map(f => ({ name: f.name, pixels: framePixels(f), ms: f.ms }))
+    : [{ name: (cp.led && cp.led.name) || 'הציור שלי', pixels: ledPixelsOf(cp.led), ms: SEQ_NEW_MS }]);
 }
 function closeLedEditor() {
+  ledStrip.stop();
   ledEditorEl.classList.remove('open');
   ledEdit = null;
 }
@@ -64383,7 +64852,10 @@ ledGridEl.addEventListener('pointermove', e => {
   ledPaintBtn(el ? el.closest('[data-led]') : null);
 });
 for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture'])
-  ledGridEl.addEventListener(ev, () => { ledPainting = false; ledVisited.clear(); });
+  ledGridEl.addEventListener(ev, () => {
+    if (ledPainting && ledEdit) ledStrip.thumb();
+    ledPainting = false; ledVisited.clear();
+  });
 ledGridEl.addEventListener('click', e => {
   // keyboard activation (detail 0): a plain toggle
   if (e.detail === 0 && ledEdit && e.target.matches('[data-led]')) {
@@ -64394,7 +64866,11 @@ ledGridEl.addEventListener('click', e => {
   }
 });
 document.getElementById('ledUndoBtn').addEventListener('click', () => {
-  if (ledEdit && ledEdit.history.length) { ledEdit.pixels = ledEdit.history.pop(); renderLedGrid(); }
+  if (!ledEdit) return;
+  ledStrip.stop();
+  if (!ledEdit.history.length) return;
+  const was = JSON.parse(ledEdit.history.pop());
+  ledStrip.open(was.items, was.cur);
 });
 document.getElementById('ledClearBtn').addEventListener('click', () => {
   if (!ledEdit) return;
@@ -64438,11 +64914,7 @@ document.getElementById('ledFlipYBtn').addEventListener('click', () => ledFlip('
     label.textContent = d.name;
     b.appendChild(label);
     b.addEventListener('click', () => {
-      if (!ledEdit) return;
-      ledCheckpoint();
-      ledEdit.pixels = [...d.pixels];
-      ledNameInput.value = d.name;
-      renderLedGrid();
+      if (ledEdit) setLedPicture(d);
     });
     host.appendChild(b);
   }
@@ -64451,14 +64923,12 @@ ledGallerySel.addEventListener('change', () => {
   if (!ledEdit || ledGallerySel.value === '') return;
   const d = readLedGallery()[Number(ledGallerySel.value)];
   if (!d) return;
-  ledCheckpoint();
-  ledEdit.pixels = [...d.pixels];
-  ledNameInput.value = d.name;
-  renderLedGrid();
+  setLedPicture(d);
   ledMsgEl.textContent = 'נטען מהגלריה: ' + d.name;
 });
 document.getElementById('ledGallerySaveBtn').addEventListener('click', () => {
   if (!ledEdit) return;
+  ledStrip.stop();
   const d = makeLedDrawing(ledNameInput.value, ledEdit.pixels);
   if (!d) return;
   saveLedToGallery(d);
@@ -64469,23 +64939,27 @@ document.getElementById('ledCancelBtn').addEventListener('click', closeLedEditor
 document.getElementById('ledSaveBtn').addEventListener('click', () => {
   if (!ledEdit) return;
   const snap = snapshotState();
-  const d = makeLedDrawing(ledNameInput.value, ledEdit.pixels);
+  const cp = ledEdit.cp, pics = ledStrip.items;
+  const d = makeLedDrawing(pics[0].name, pics[0].pixels);
   if (!d) return;
-  ledEdit.cp.led = d;
+  cp.led = d;
+  delete cp.ledSeq;
+  if (pics.length > 1) cp.ledSeq = normalizeLedSeq({ type: 'robokeff-led-sequence', schema: 1,
+    frames: pics.map(x => ({ name: x.name, pixels: x.pixels.map(v => v ? '1' : '0').join(''), ms: x.ms })) });
   pushUndoIfChanged(snap);
   saveBoard();
   renderBoard();
   // the live 3D screen of THIS controller updates in place
-  for (const m of paintCompMeshes) {
-    if (m.userData.comp === 'controller' && m.userData.cell &&
-        m.userData.cell.col === ledEdit.cp.c && m.userData.cell.row === ledEdit.cp.r &&
-        m.userData.cell.layer === ledEdit.layer) {
-      m.userData.led = d;
-      redrawLedScreen(m, d);
-    }
+  const m = liveMeshOf(cp, ledEdit.layer);
+  if (m) {
+    m.userData.led = d;
+    delete m.userData.ledSeq;
+    copySeqs(cp, m.userData);
+    m.ledScreen.shown = null;
+    redrawLedScreen(m, d);
   }
   closeLedEditor();
-  showToast('הציור נשמר על הבקר ✓');
+  showToast(cp.ledSeq ? 'הרצף נשמר על הבקר ✓' : 'הציור נשמר על הבקר ✓');
 });
 
 // hooks for the headless verification (same functions the UI calls)
@@ -64544,6 +65018,19 @@ window.__paintTest = {
       return out;
     }),
   ledGalleryItems: () => readLedGallery(),
+  openLampEditorAt: (r, c) => {
+    const cp = components.find(x => x.type === 'lamp' && x.r === r && x.c === c);
+    if (cp) openLampEditor(cp);
+    return !!cp;
+  },
+  seqAt: (r, c) => {
+    const cp = compAt(r, c) || {};
+    return cp.ledSeq || cp.lampSeq || null;
+  },
+  lampShown: () => paintCompMeshes.filter(m => m.userData.comp === 'lamp').map(m =>
+    ({ color: m.lampShown, lit: m.children.find(o => o.isSprite).visible })),
+  currentSet: () => serializePaintModel(),
+  longestSeqMs: longestSeqMs,
   cameraState: () => ({ pos: camera.position.toArray(), target: controls.target.toArray(),
     motorsOn: motorsOn, lampsLit: lampsLit }),
   undo: undoBoard,
