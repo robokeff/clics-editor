@@ -57182,8 +57182,8 @@ export {
     </div>
     <div id="motorOrientRow">
       <span class="moLabel" id="moLabel">כיוון מנוע:</span>
-      <button id="moV" class="sel">מאונך</button>
-      <button id="moH">מאוזן</button>
+      <button id="moV">מאונך</button>
+      <button id="moH" class="sel">מאוזן</button>
       <span class="moHint" id="moHint">הקש על מנוע קיים בלוח כדי לסובב אותו</span>
     </div>
     <div id="compMoveRow">
@@ -58033,8 +58033,11 @@ const COMP_DEFS = {
   buttonmod:   { name: 'מודול כפתור', w: 1, h: 1, bg: '#eceff1', fg: '#b71c1c', mark: '●' }
 };
 // Session 15: a motor's footprint depends on its orientation —
-// 'v' מאונך (vertical, the classic placement) is 2 wide × 1 tall;
-// 'h' מאוזן (horizontal) stands along the column: 1 wide × 2 tall.
+// On screen the words describe the shape: 'v' is shown as מאוזן (lying
+// wide) and 'h' as מאונך (standing tall), like the parts below. The
+// saved values and the older notes keep the names 'v'/'h' started with.
+// 'v' (vertical, the classic placement) is 2 wide × 1 tall;
+// 'h' (horizontal) stands along the column: 1 wide × 2 tall.
 // Old saves carry no orientation and default to 'v'. (The lamp's
 // bg/fg above are only its default look — a placed lamp carries
 // the colour selected when it was placed, session 17.)
@@ -59104,13 +59107,13 @@ document.querySelectorAll('#compBar button').forEach(b =>
 // session 15: motor orientation toggle (default for new placements)
 function pickOrient(upright) {
   if (compType in standDefault) standDefault[compType] = upright;
-  else motorOrientDefault = upright ? 'v' : 'h';
+  else motorOrientDefault = upright ? 'h' : 'v';
   refreshMotorOrientRow();
 }
 function refreshMotorOrientRow() {
   const own = compType in standDefault;      // else: the motor's row
   const name = own ? COMP_DEFS[compType].name : 'מנוע';
-  const upright = own ? standDefault[compType] : motorOrientDefault === 'v';
+  const upright = own ? standDefault[compType] : motorOrientDefault === 'h';
   document.getElementById('moLabel').textContent = 'כיוון ' + name + ':';
   document.getElementById('moHint').textContent = 'הקש על ' + name + ' קיים בלוח כדי לסובב אותו';
   document.getElementById('moV').classList.toggle('sel', upright);
@@ -59856,7 +59859,7 @@ const motorsBtn = document.getElementById('motorsBtn');
 const motorHintEl = document.getElementById('motorHint');
 function refreshMotorHint() {
   const undriven = turntableSpinners.some(s => !s.driven);
-  motorHintEl.textContent = undriven ? 'חלק מסובב מסתובב רק כשהוא על מנוע, או מעל מנוע מאונך' : '';
+  motorHintEl.textContent = undriven ? 'חלק מסובב מסתובב רק כשהוא על מנוע, או מעל מנוע מאוזן' : '';
   motorHintEl.classList.toggle('show', undriven);
 }
 function setMotorsOn(on) {
@@ -62933,7 +62936,7 @@ function openInstructions(data) {
     html += '<div class="instrPartRow"><span class="instrSwatch" style="background:' +
       (cc.type === 'lamp' ? rgbCss(cc.color || 'yellow') : d.bg) + '"></span>' +
       d.name + (cc.type === 'lamp' ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
-      (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאוזן)' : ' (מאונך)') : '') +
+      (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
       (cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
