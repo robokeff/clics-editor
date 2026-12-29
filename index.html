@@ -376,37 +376,56 @@
   }
   #homeBtn:active { transform: scale(0.97); }
 
-  /* ---- landing / home page (Baruch, 28.12 23:47) ----
-     The first view on load: hero + explanations. It sits in the
-     normal flow between the header and the scene and scrolls
+  /* ---- landing / home page (Baruch, 28.12 23:47; full-page fix
+     session 11, 29.12) ----
+     The first view on load: hero + explanations. It scrolls
      INTERNALLY — the page itself stays locked, so entering the
-     paint screen keeps the exact no-scroll geometry. */
+     paint screen keeps the exact no-scroll geometry.
+     Session 11 (Baruch: "שדף הנחיתה יהיה על כל העמוד ולא חצי"):
+     the landing used to be squeezed into the middle of the app
+     shell — the app header (115px) and the model bar #bar (404px
+     on a phone) stayed visible around it, so #home got only
+     325 of 844px of height, and .homeInner capped the content at
+     1060px centred. Now, while the landing is open, the header
+     and #bar are hidden (same pattern as the paint screen), #home
+     fills the whole viewport, and the landing is built from
+     full-bleed sections (hero / cards / steps) with NO max-width
+     cap — the sections span edge to edge at every width. */
   #home {
-    display: none; flex: 1; min-height: 0; overflow-y: auto;
-    background: linear-gradient(180deg, #e8f2fc 0%, #ffffff 260px);
+    display: none; flex: 1; min-height: 0; overflow-y: auto; width: 100%;
+    background: #ffffff;
   }
   body.homeOpen #home { display: block; }
+  body.homeOpen header, body.homeOpen #bar { display: none; }
   body.homeOpen #editbar { display: none; }
   body.homeOpen #exportBtn { display: none; }
-  .homeInner { max-width: 1060px; margin: 0 auto; padding: 26px 18px 36px; text-align: center; }
+  /* hero: full-bleed blue band, edge to edge */
+  .homeHero {
+    width: 100%; text-align: center;
+    background: linear-gradient(160deg, #1565c0 0%, #1e88e5 100%);
+    padding: 42px 22px 48px;
+  }
   #homeLogo {
     width: min(210px, 55vw); border-radius: 18px; background: #fff;
     box-shadow: 0 4px 18px rgba(21, 101, 192, 0.18);
   }
-  .homeTitle { font-size: clamp(36px, 6vw, 56px); font-weight: 800; color: #1565c0; margin: 14px 0 6px; }
+  .homeTitle { font-size: clamp(38px, 6vw, 60px); font-weight: 800; color: #ffffff; margin: 14px 0 6px; }
   .homeTag {
-    font-size: clamp(18px, 2.6vw, 23px); color: #33506e; line-height: 1.45;
-    margin: 0 auto 20px; max-width: 660px;
+    font-size: clamp(18px, 2.6vw, 23px); color: #dcecfb; line-height: 1.45;
+    margin: 0 auto 22px; max-width: 700px;
   }
-  .homeCtas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .homeCtas { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .homeCta {
     font-family: inherit; font-size: 21px; font-weight: 800; cursor: pointer;
-    border-radius: 14px; padding: 14px 28px; min-height: 58px;
-    border: 2px solid #1565c0; background: #ffffff; color: #1565c0;
+    border-radius: 14px; padding: 14px 28px; min-height: 58px; min-width: 280px;
+    border: 2px solid #ffffff; background: transparent; color: #ffffff;
   }
-  .homeCta.primary { background: #1565c0; color: #ffffff; }
+  .homeCta.primary { background: #ffffff; color: #1565c0; }
   .homeCta:active { transform: scale(0.97); }
-  .homeH { font-size: 26px; color: #1d2733; margin: 28px 0 14px; }
+  /* content sections: full width, side padding only */
+  .homeSection { width: 100%; text-align: center; padding: 34px clamp(16px, 4vw, 56px) 42px; }
+  .homeSection.alt { background: #eef5fd; }
+  .homeH { font-size: 26px; color: #1d2733; margin: 0 0 16px; }
   .homeCards {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
     gap: 12px; text-align: right;
@@ -420,7 +439,7 @@
     gap: 12px; text-align: right;
   }
   .homeStep {
-    background: #eef5fd; border-radius: 16px; padding: 16px;
+    background: #ffffff; border-radius: 16px; padding: 16px;
     font-size: 18px; color: #274b63; line-height: 1.5;
     display: flex; align-items: center; gap: 10px;
   }
@@ -429,7 +448,7 @@
     background: #1565c0; color: #fff; font-weight: 800; font-size: 19px;
     display: inline-flex; align-items: center; justify-content: center;
   }
-  .homeFoot { margin-top: 32px; font-size: 17px; font-weight: 700; color: #6b7d8f; }
+  .homeFoot { margin-top: 28px; font-size: 17px; font-weight: 700; color: #6b7d8f; }
 
   /* gallery card action buttons (item 10) */
   .gBtns { display: flex; gap: 6px; width: 100%; }
@@ -497,11 +516,13 @@
     #paintActions button { flex: 0 0 auto; font-size: 15.5px; padding: 7px 11px; min-height: 44px; }
     #generateBtn { font-size: 18px !important; padding: 8px 14px !important; }
     #paintCount { font-size: 14.5px; margin-top: 4px; }
-    /* landing on a phone: the two CTAs stack full-width, the cards
-       and steps go single-column — nothing half-on/half-off screen */
-    .homeInner { padding: 20px 14px 30px; }
+    /* landing on a phone: full-page sections edge to edge, the two
+       CTAs stack full-width, the cards and steps go single-column —
+       nothing half-on/half-off screen (session 11) */
+    .homeHero { padding: 30px 16px 38px; }
+    .homeSection { padding: 26px 14px 34px; }
     .homeCtas { flex-direction: column; align-items: stretch; }
-    .homeCta { width: 100%; }
+    .homeCta { width: 100%; min-width: 0; }
     .homeCards, .homeSteps { grid-template-columns: 1fr; }
   }
 
@@ -544,6 +565,13 @@
     /* gallery: bigger cards, more columns */
     .gGrid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
     .gcard img { height: 140px; }
+    /* landing on desktop (session 11): the full-page sections use
+       the whole window width — feature cards and steps in a
+       3-column grid spanning the page, a taller hero, wide CTAs */
+    .homeHero { padding: 58px 24px 66px; }
+    .homeCards { grid-template-columns: repeat(3, 1fr); }
+    .homeSteps { grid-template-columns: repeat(3, 1fr); }
+    .homeCta { min-width: 320px; }
   }
 </style>
 <!-- Three.js r160 + addons, embedded so the file works fully offline -->
@@ -56398,7 +56426,7 @@ export {
   <button id="exportBtn">📷 הורד תמונה</button>
 </header>
 <div id="home">
-  <div class="homeInner">
+  <section class="homeHero">
     <img id="homeLogo" alt="רובוכיף">
     <h1 class="homeTitle">עורך קליקס</h1>
     <p class="homeTag">בנו דגמי קליקס בתלת־ממד — צובעים, מוסיפים רכיבים, ויוצרים</p>
@@ -56406,6 +56434,8 @@ export {
       <button id="homeStartBtn" class="homeCta primary">🎨 התחל לצייר</button>
       <button id="homeGalleryBtn" class="homeCta">🖼️ לגלריית הדגמים</button>
     </div>
+  </section>
+  <section class="homeSection">
     <h2 class="homeH">מה אפשר לעשות?</h2>
     <div class="homeCards">
       <div class="homeCard"><div class="ic">🎨</div><h3>לוח צביעה</h3><p>צובעים את הדגם משבצת־משבצת, ב־12 צבעים</p></div>
@@ -56415,6 +56445,8 @@ export {
       <div class="homeCard"><div class="ic">🧊</div><h3>תצוגת תלת־ממד</h3><p>מסובבים, מגדילים ורואים את הדגם מכל צד</p></div>
       <div class="homeCard"><div class="ic">📷</div><h3>הורדת תמונה</h3><p>שומרים תמונה של הדגם עם הלוגו של רובוכיף</p></div>
     </div>
+  </section>
+  <section class="homeSection alt">
     <h2 class="homeH">איך זה עובד?</h2>
     <div class="homeSteps">
       <div class="homeStep"><span class="n">1</span>צובעים את הלוח ובונים שכבות</div>
@@ -56422,7 +56454,7 @@ export {
       <div class="homeStep"><span class="n">3</span>לוחצים ״צור דגם״ ורואים בתלת־ממד</div>
     </div>
     <p class="homeFoot">רובוכיף — טכנולוגיה חינוכית לילדים</p>
-  </div>
+  </section>
 </div>
 <div id="exportView">
   <div class="exportHead"><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
@@ -58809,10 +58841,13 @@ window.__paintTest = {
 
 // ----- landing / home page (Baruch, 28.12 23:47, item 9) -----
 // A designed home view, shown first on load: the RoboKeff logo,
-// what the editor does, and how it works. It lives in the normal
-// flow between the header and the scene and scrolls internally, so
-// the page itself stays locked and entering the paint screen keeps
-// the exact no-scroll geometry of sessions 6–9. Declared here, at
+// what the editor does, and how it works. While it is open the
+// app header and the model bar are hidden (CSS: body.homeOpen),
+// so the landing fills the WHOLE page and scrolls internally —
+// the page itself stays locked and entering the paint screen
+// keeps the exact no-scroll geometry of sessions 6–9. (Session
+// 11, Baruch: the landing must be on the whole page, not half.)
+// Declared here, at
 // the end of the script, so every view it touches already exists;
 // the entry points (openPaintPanel / openGallery / galleryActivate)
 // call hideHome(), which is hoisted to them. (The homeOpen state
