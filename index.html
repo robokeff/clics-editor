@@ -62860,11 +62860,12 @@ function landingOf(rd, shift) {
   const floor = springFloor();
   const solid = [];
   for (const m of paintCubes.values()) if (m.parent === paintTilt) solid.push([m.userData.gx, m.userData.gy, m.userData.gz]);
-  for (const sp of springs) for (const o of sp.riders) if (o.fall) for (const m of o.cubes) {
-    const u = m.userData;
-    if (!o.fall.world) { solid.push([u.gx, u.gy - o.fall.drop, u.gz + o.fall.to]); continue; }
-    const p = m.position.clone().applyMatrix4(o.group.matrix);     // the model may have driven away from it
-    solid.push([p.x / PITCH, (p.z - CUBE_CZ) / PITCH, p.y / PITCH]);
+  for (const sp of springs) for (const o of sp.riders) if (o.fall) {
+    const end = fallMatrix(o.fall, o.fall.to, o.fall.drop);        // the model may have driven away from it
+    for (const m of o.cubes) {
+      const p = m.position.clone().applyMatrix4(end);
+      solid.push([p.x / PITCH, (p.z - CUBE_CZ) / PITCH, p.y / PITCH]);
+    }
   }
   for (let push = 0; push < 12; push++) {
     const to = shift + push * 1.05;
@@ -62889,6 +62890,7 @@ function tickSprings(now) {
   lastSpringTick = now;
   if (!springs.length || currentId !== 'paint_model') return;
   const upright = onItsWheels();
+  paintTilt.updateWorldMatrix(true, false);
   for (const sp of springs) {
     const angle = sp.s.group.rotation[sp.s.axis];
     const turned = (sp.last - angle) / (2 * Math.PI);
@@ -62903,32 +62905,36 @@ function tickSprings(now) {
         // clear of the last winding: off it goes
         if (!sp.up && rd.along + sp.shift >= sp.n + 0.7) {
           const land = landingOf(rd, sp.shift);
-          rd.fall = { from: sp.shift, to: land.to, drop: land.drop, t: 0, world: null };
+          rd.fall = { from: sp.shift, to: land.to, drop: land.drop, t: 0, down: 0, landed: false,
+            tilt: paintTilt.matrixWorld.clone() };
+          rd.group.matrixAutoUpdate = false;
         }
       }
     }
     for (const rd of sp.riders) if (rd.fall) fallRider(rd, dt);
   }
-  if (motorsOn && !videoRec && !springsTold && springs.every(sp => !sp.up && sp.riders.every(rd => rd.fall && rd.fall.world))) {
+  if (motorsOn && !videoRec && !springsTold && springs.every(sp => !sp.up && sp.riders.every(rd => rd.fall && rd.fall.landed))) {
     springsTold = true;
     showToast('הכול יצא. עצרו את המנועים והפעילו שוב כדי למלא את הקפיץ');
   }
 }
 let lastSpringTick = 0;
+// Once off the spring a piece belongs to the ground, not to the model:
+// it falls and stays where the model stood then (fall.tilt), also when
+// the model drives on. Its place in the model's own frame:
+function fallMatrix(f, shift, down) {
+  return paintTilt.matrixWorld.clone().invert().multiply(f.tilt)
+    .multiply(new THREE.Matrix4().makeTranslation(0, shift * PITCH, -down * PITCH));
+}
 function fallRider(rd, dt) {
-  const f = rd.fall, g = rd.group;
-  if (!f.world) {
+  const f = rd.fall;
+  if (!f.landed) {
     f.t += dt;
-    const down = Math.min(f.drop, 6 * f.t * f.t), done = down >= f.drop && f.t > 0.25;
-    g.position.set(0, (f.from + (f.to - f.from) * Math.min(1, f.t / 0.25)) * PITCH, -down * PITCH);
-    if (!done) return;
-    g.updateWorldMatrix(true, false);
-    f.world = g.matrixWorld.clone();        // on the floor it stays, also when the model drives on
-    g.matrixAutoUpdate = false;
+    f.down = Math.min(f.drop, 6 * f.t * f.t);
+    f.landed = f.down >= f.drop && f.t >= 0.25;
   }
-  paintTilt.updateWorldMatrix(true, false);
-  g.matrix.copy(paintTilt.matrixWorld).invert().multiply(f.world);
-  g.matrixWorldNeedsUpdate = true;
+  rd.group.matrix.copy(fallMatrix(f, f.from + (f.to - f.from) * Math.min(1, f.t / 0.25), f.down));
+  rd.group.matrixWorldNeedsUpdate = true;
 }
 function buildPaintModelFromSet(set) {
   if (window.__prog) window.__prog.leave();   // a program runs on the model it started with
@@ -66283,7 +66289,7 @@ Object.assign(window.__paintTest, {
     cubes: s.group ? s.group.children.filter(o => o.userData && o.userData.color).length : 0
   })),
   springsInfo: () => springs.map(sp => ({ up: sp.up, n: sp.n, shift: sp.shift, limit: sp.limit,
-    riders: sp.riders.map(rd => ({ cubes: rd.cubes.length, along: rd.along, fall: rd.fall && { to: rd.fall.to, drop: rd.fall.drop, landed: !!rd.fall.world } })) })),
+    riders: sp.riders.map(rd => ({ cubes: rd.cubes.length, along: rd.along, fall: rd.fall && { to: rd.fall.to, drop: rd.fall.drop, landed: rd.fall.landed } })) })),
   wheelSpin: () => wheelPivots.map(w => ({
     orient: w.motorSet.orient || 'v',
     angle: Math.round(w.pivot.rotation.y * 1000) / 1000
