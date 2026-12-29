@@ -11,6 +11,11 @@
     font-family: "Segoe UI", Arial, sans-serif;
     background: #f2f4f6; color: #1d2733;
     display: flex; flex-direction: column;
+    /* session 32: track the DYNAMIC viewport — on iOS Safari the
+       layout height (100%) is the toolbar-hidden height, so the
+       bottom of a fixed stack could hide under the browser chrome;
+       100dvh shrinks with the visible area instead */
+    height: 100dvh;
   }
   header {
     padding: 10px 14px 6px; text-align: center; flex: 0 0 auto;
@@ -778,6 +783,53 @@
     .homeCtas { flex-direction: column; align-items: stretch; }
     .homeCta { width: 100%; min-width: 0; }
     .homeCards, .homeSteps { grid-template-columns: 1fr; }
+  }
+
+  /* ================= SESSION 32 — phone paint: fixed board, scrolling commands ===
+     Baruch (29.12): "הלוח צביעה תופס את כל המסך, לא ניתן לגלול, חלק
+     מהפקודות לא רואים" — sessions 14–30 kept adding controls to the
+     locked no-scroll paint stack (14 component buttons, layers,
+     the arrange cluster, LED/rope tools). On his iPhone the visible
+     viewport is shorter than the layout height (Safari chrome /
+     in-app webview), the stack overflowed, and the lower commands
+     were clipped with NO way to reach them. New phone structure:
+     #paintMain is the paint screen's only vertical scroller; the
+     top row and the BOARD are sticky at its top — the board's size
+     is a pure function of the viewport (wrap height
+     min(120vw, 52dvh), fitted by fitGrid), so it cannot jump when
+     a tool opens or the mode switches — while every command
+     (modes, colours, components, layers, actions, counter) flows
+     BELOW the board and scrolls underneath it. Nothing is ever
+     clipped unreachable; the window itself still never scrolls.
+     Desktop (the min-width:1024px block below) is untouched. */
+  @media (max-width: 1023px) {
+    #paintMain { overflow-y: auto; padding: 0 8px 8px; -webkit-overflow-scrolling: touch; }
+    /* no bar may compress to "fit": a shrunk bar clips its own
+       buttons and the screen stops scrolling (flex children
+       shrink instead of overflowing). Every control keeps its
+       natural height, so whatever does not fit OVERFLOWS — and
+       the overflow is exactly what the scroller scrolls to.
+       (The controls are #paintSide's children; on phone that
+       wrapper is display:contents, so they are #paintMain's flex
+       items — both levels are named here.) */
+    #paintMain > *, #paintSide > * { flex-shrink: 0; }
+    #paintTopRow {
+      position: sticky; top: 0; z-index: 3; background: #fbfcfe;
+      height: 48px; flex: 0 0 auto; align-items: stretch;
+    }
+    #gridWrap, #paint.scrollMode #gridWrap {
+      position: sticky; top: 48px; z-index: 2; background: #fbfcfe;
+      flex: 0 0 auto; height: min(120vw, 52dvh); margin-top: 0;
+      padding: 4px 0 6px;
+    }
+    /* the commands flow under the board, in reading order */
+    #paintMain #boardModes, #paintMain .paintRowLabel,
+    #paintMain #palette, #paintMain #compBar,
+    #paintMain #motorOrientRow, #paintMain #layerBar { order: 2; }
+    #paintMain #paintActions { order: 3; }
+    /* the open 3D side panel on a narrow phone caps at ~85vw
+       (session 28 fixed it at 320px — 89% of a 360px screen) */
+    #view3d.panelOpen #sidePanel { width: min(320px, 85vw); }
   }
 
   /* ================= DESKTOP LAYOUT (Baruch, 28.12 23:09) =========
@@ -58811,14 +58863,29 @@ const editBar = document.getElementById('editbar');
 const paintBtn = document.getElementById('paintBtn');
 const barEl = document.getElementById('bar');
 function fitGrid() {
-  if (boardMode === 'scroll') {       // CSS sizes the full-width board
+  // session 32: on phones BOTH modes share the fixed board geometry
+  // (the sticky wrap has a viewport-derived height), so the board is
+  // fitted the same way in scroll mode too — it cannot jump or
+  // resize when the mode switches. Desktop scroll mode keeps the
+  // classic CSS-sized full-width board.
+  if (boardMode === 'scroll' &&
+      !window.matchMedia('(max-width: 1023px)').matches) {
     gridEl.style.width = '';
     gridEl.style.height = '';
     return;
   }
   const r = gridWrapEl.getBoundingClientRect();
   if (r.width < 10 || r.height < 10) return;
-  const w = Math.min(r.width, r.height * COLS / ROWS);
+  // session 32: fit the wrap's CONTENT box — the sticky phone wrap
+  // carries vertical padding (4px + 6px); fitting its border box
+  // made the grid 10px taller than the space inside the padding
+  // and pushed the bottom row out of the grid's own box (the
+  // layout-700 hit test landed in a cell gap)
+  const cs = window.getComputedStyle(gridWrapEl);
+  const availW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const availH = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  if (availW < 10 || availH < 10) return;
+  const w = Math.min(availW, availH * COLS / ROWS);
   gridEl.style.width = w + 'px';
   gridEl.style.height = (w * ROWS / COLS) + 'px';
 }
@@ -59825,8 +59892,25 @@ function exportGalleryEntry(en) {
 function galleryView3d(en) {
   closeGallery();
   hideHome();
-  if (en.kind === 'model3d') { showModel(en.id); return; }
-  if (en.kind === 'saved') { loadModel(en.entryId); return; }
+  // Session 31: a 3D-bound pick must EXIT the paint screen itself,
+  // here — it used to rely on showModel's __paintHooks side effect,
+  // and if that side effect is ever missed the gallery closes, the
+  // model swaps invisibly behind the still-open paint screen, and
+  // the tap reads as a silent no-op (Baruch, 29.12: "לא ניתן לפתוח
+  // דגם מגלריה מלוח צביעה"). exitPaintPanel is idempotent, so the
+  // hook running again inside showModel is harmless.
+  if (en.kind === 'model3d') { exitPaintPanel(); showModel(en.id); return; }
+  if (en.kind === 'saved') {
+    const wasPaint = paintPanel.classList.contains('open');
+    loadModel(en.entryId);
+    // a board-only saved entry has no ready 3D set, so loadModel
+    // lands back in the paint screen; when the user asked for the
+    // 3D view FROM the paint screen, build the model so the button
+    // ("צפה בתלת־ממד") actually shows it instead of silently
+    // swapping the board under him
+    if (wasPaint && !(en.entry && en.entry.model3d)) generateFromBoard();
+    return;
+  }
   openPaintPanel();
   if (en.kind === 'template') loadTemplate(en.template);
   else if (en.kind === 'pixel') applyDesignRows(pixelBoardRows(en.pixel));
@@ -60641,7 +60725,9 @@ function galleryEntryThumb(en) {
 function galleryActivate(en) {
   closeGallery();
   hideHome();
-  if (en.kind === 'model3d') showModel(en.id);
+  // session 31: exit the paint screen HERE (see galleryView3d) —
+  // not via showModel's hook side effect alone
+  if (en.kind === 'model3d') { exitPaintPanel(); showModel(en.id); }
   else if (en.kind === 'template') { openPaintPanel(); loadTemplate(en.template); }
   else if (en.kind === 'design') { openPaintPanel(); applyDesignRows(en.design.build(en.design.main, en.design.accent)); }
   else if (en.kind === 'pixel') { openPaintPanel(); applyDesignRows(pixelBoardRows(en.pixel)); }
