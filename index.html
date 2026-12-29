@@ -312,15 +312,24 @@
   #compBar button:active { transform: scale(0.97); }
   /* session 15: motor orientation row — visible only while the
      motor tool is selected */
-  #motorOrientRow { display: none; gap: 8px; align-items: center; justify-content: center;
+  :is(#motorOrientRow, #compMoveRow) { display: none; gap: 8px; align-items: center; justify-content: center;
     flex-wrap: wrap; margin-top: 8px; }
-  #motorOrientRow.show { display: flex; }
-  #motorOrientRow .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
-  #motorOrientRow .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
-  #motorOrientRow button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  :is(#motorOrientRow, #compMoveRow).show { display: flex; }
+  :is(#motorOrientRow, #compMoveRow) .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
+  :is(#motorOrientRow, #compMoveRow) .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
+  :is(#motorOrientRow, #compMoveRow) button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
     border-radius: 10px; border: 2px solid #5b7a94; background: #eef4f9; color: #274b63;
     padding: 6px 14px; min-height: 38px; }
-  #motorOrientRow button.sel { background: #274b63; color: #fff; }
+  :is(#motorOrientRow, #compMoveRow) button.sel { background: #274b63; color: #fff; }
+  /* both rows stay in sight above the pinned create button, wherever
+     the list of parts is scrolled to */
+  #paintMain :is(#motorOrientRow, #compMoveRow).show { position: sticky; bottom: 66px; top: 0; z-index: 2;
+    background: var(--ui-bg); padding: 6px 0; margin-top: 0; }
+  #compMoveRow .keys { display: flex; gap: 6px; direction: ltr; }
+  #compMoveRow .keys button { min-width: 44px; min-height: 44px; padding: 4px 8px; font-size: 18px; touch-action: manipulation; }
+  #compMoveRow button:disabled { opacity: 0.4; cursor: default; }
+  @media (hover: none) { #compMoveRow .keysHint { display: none; } }
+  #grid .cell.compSel { outline: 3px solid #ffb300; outline-offset: -2px; z-index: 1; }
   /* session 15: motors activation + remote in the 3D side panel */
   #motorHint { display: none; font-size: 14px; color: #8a6d00; background: #fff8e1;
     border: 1px solid #e0c36a; border-radius: 10px; padding: 6px 10px; }
@@ -932,7 +941,7 @@
     /* the commands flow under the board, in reading order */
     #paintMain #boardModes, #paintMain .paintRowLabel,
     #paintMain #palette, #paintMain #compBar,
-    #paintMain #motorOrientRow, #paintMain #layerBar { order: 2; }
+    #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar { order: 2; }
     #paintMain #paintActions { order: 3; }
     /* the open 3D side panel on a narrow phone caps at ~85vw
        (session 28 fixed it at 320px — 89% of a 360px screen) */
@@ -1009,14 +1018,14 @@
 
   /* ---------- one button language ---------- */
   #paintTopRow button, #boardModes button, #layerBar button, #paintActions button,
-  #motorOrientRow button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
+  :is(#motorOrientRow, #compMoveRow) button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
   #sidePanel #editbar button, #sidePanel #bar button, #sidePanel header button,
   #instrHead button, .gLvlBtn, .gBtn, .libItem button, #exportClose, #textGenBtn {
     border-width: 1.5px; border-style: solid; border-color: var(--ui-line); background: #ffffff; color: var(--ui-ink);
     border-radius: 12px; font-family: inherit; font-weight: 700; cursor: pointer;
   }
   #generateBtn, #textGenBtn, #boardModes button.active, #layerBar #layerGhost.on,
-  #motorOrientRow button.sel, .gLvlBtn.sel, #compBar button.sel,
+  :is(#motorOrientRow, #compMoveRow) button.sel, .gLvlBtn.sel, #compBar button.sel,
   #sidePanel #editbar #editModes button.active, #sidePanel #editbar #motorsBtn.active {
     background: var(--ui-blue); border-color: var(--ui-blue); color: #ffffff;
   }
@@ -1202,11 +1211,12 @@
     #paintMain #paintSide > * { width: 100%; }
     #paintMain #paintCount, #paintMain #saveForm { order: 2; }
     #paintMain #palette, #paintMain #paintActions > button { order: 3; }
-    #paintMain #compBar, #paintMain #motorOrientRow, #paintMain #layerBar,
+    #paintMain #compBar, #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar,
     #paintMain #paintSide > .paintRowLabel { order: 4; }
     #paintMain #paintSide > #boardModes + .paintRowLabel { display: none; }
     #paintMain .arrangeCluster > button { order: 5; }
     #paintMain #boardModes { order: 6; }
+    #paintMain :is(#motorOrientRow, #compMoveRow).show { top: calc(72px + var(--ui-board)); }
     /* a focused field stops below the pinned board, not under it */
     #paintMain { scroll-padding: calc(80px + var(--ui-board)) 0 66px; }
     #paintMain #paintActions > #generateBtn { order: 9; }
@@ -1259,7 +1269,7 @@
       min-height: 0; overflow-y: auto; padding: 0 2px 8px; }
     #paintMain #paintSide > #palette, #paintMain #paintActions > button,
     #paintMain #paintSide > .paintRowLabel, #paintMain #compBar,
-    #paintMain #motorOrientRow, #paintMain #layerBar { order: 1; }
+    #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar { order: 1; }
     #paintMain .arrangeCluster > button { order: 2; }
     #paintMain #paintCount, #paintMain #saveForm { order: 0; }
     #paintMain #boardModes { order: 3; }
@@ -57301,6 +57311,7 @@ export {
     <div class="paintRowLabel">רכיבים אלקטרוניים</div>
     <div id="compBar">
       <button data-comp="turn"><span class="turnIcon" aria-hidden="true">🔄</span><span>סובב רכיב</span></button>
+      <button data-comp="select"><span class="turnIcon" aria-hidden="true">✋</span><span>הזז רכיב</span></button>
       <button data-comp="controller"><img class="compIcon" data-comp-icon="controller" alt=""><span>בקר 2×2</span></button>
       <button data-comp="motor"><img class="compIcon" data-comp-icon="motor" alt=""><span>מנוע 2×1</span></button>
       <button data-comp="wheel"><img class="compIcon" data-comp-icon="wheel" alt=""><span>גלגל 1×1</span></button>
@@ -57317,10 +57328,22 @@ export {
       <button data-comp="led"><span>🖥️ מסך לד</span></button>
     </div>
     <div id="motorOrientRow">
-      <span class="moLabel">כיוון מנוע:</span>
+      <span class="moLabel" id="moLabel">כיוון מנוע:</span>
       <button id="moV" class="sel">מאונך</button>
       <button id="moH">מאוזן</button>
-      <span class="moHint">הקש על מנוע קיים בלוח כדי לסובב אותו</span>
+      <span class="moHint" id="moHint">הקש על מנוע קיים בלוח כדי לסובב אותו</span>
+    </div>
+    <div id="compMoveRow">
+      <span class="moLabel" id="cmLabel"></span>
+      <span class="keys">
+        <button data-move="left" aria-label="הזז רכיב שמאלה">◀</button>
+        <button data-move="up" aria-label="הזז רכיב למעלה">▲</button>
+        <button data-move="down" aria-label="הזז רכיב למטה">▼</button>
+        <button data-move="right" aria-label="הזז רכיב ימינה">▶</button>
+        <button data-turn="-1" aria-label="סובב רכיב נגד כיוון השעון">↺</button>
+        <button data-turn="1" aria-label="סובב רכיב עם כיוון השעון">↻</button>
+      </span>
+      <span class="moHint keysHint">במקלדת: חצים מזיזים · Shift עם חץ ימינה או שמאלה מסובב</span>
     </div>
     <div id="layerBar">
       <button id="layerPrev" aria-label="שכבה קודמת" title="שכבה קודמת">‹</button>
@@ -58183,6 +58206,11 @@ const COMP_DEFS = {
 // bg/fg above are only its default look — a placed lamp carries
 // the colour selected when it was placed, session 17.)
 let motorOrientDefault = 'v';
+// The same מאוזן/מאונך choice for the controller and the distance
+// sensor (Baruch, 29.12). Here the words describe what is seen:
+// מאוזן = lying wide (the default), מאונך = standing tall — the
+// controller through rot 1, the sensor through orient 'h' (1×2).
+const standDefault = { controller: false, dist: false };
 // Session 33 (Baruch, 29.12: "תוסיף אפשרות להפוך כיוונים של
 // רכיבים"): a placed component may carry `rot` — quarter turns
 // clockwise on the board, 1..3; absent = upright, so every older
@@ -58388,6 +58416,20 @@ function resetToSingleLayer() {
 }
 let selectedColor = 'blue';
 let paintTool = 'paint';           // board only: 'paint' | 'erase' | 'comp'
+// the placed component picked by the "הזז רכיב" tool. Undo, layer
+// switches and loads swap the arrays, so it is always read through
+// selectedComp(), which drops a pick that is no longer on the board.
+let selComp = null;
+let selLastMove = null;            // board state after its last move: a run of moves is ONE undo step
+function selectedComp() {
+  if (selComp && (paintTool !== 'select' || !components.includes(selComp))) selComp = null;
+  return selComp;
+}
+function covers(cp, r, c) {
+  if (!cp) return false;
+  const d = compDims(cp);
+  return r >= cp.r && r < cp.r + d.h && c >= cp.c && c < cp.c + d.w;
+}
 let compType = null;               // selected component type when paintTool==='comp'
 let painting = false;
 let erasing = false;               // a right-button erase stroke is in progress
@@ -58396,6 +58438,7 @@ let model3dStale = true;           // board changed since the 3D set was built/e
 
 // ----- board UI -----
 const gridEl = document.getElementById('grid');
+const paintCountEl = document.getElementById('paintCount');
 const cellEls = [];
 for (let dr = 0; dr < ROWS; dr++) {
   const r = ROWS - 1 - dr;         // display top row = highest board row
@@ -58418,6 +58461,7 @@ const TURNTABLE_CELL_BG = 'url("data:image/svg+xml,' + encodeURIComponent(
   '") center / 92% no-repeat';
 function paintCellEl(r, c) {
   const el = cellEls[r][c];
+  el.classList.toggle('compSel', !!selComp && covers(selectedComp(), r, c));
   const cp = compAt(r, c);
   el.textContent = '';
   el.classList.remove('ghost');
@@ -58535,6 +58579,7 @@ function drawRopeLines() {
   ropeSvg.innerHTML = out;
 }
 function renderBoard() {
+  refreshCompMoveRow();
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) paintCellEl(r, c);
   drawRopeLines();
@@ -58583,15 +58628,21 @@ function pairCompatible(newCp, oldCp) {
 // paired wheel it is the motor that turns). Refused, with nothing
 // changed, when the turned footprint leaves the board or would
 // cover another component.
-function turnCompAt(r, c) {
+// flip = switch between lying and standing (the part's own tool)
+// instead of going on a quarter turn.
+function turnCompAt(r, c, flip) {
   let cp = compAt(r, c);
   if (cp && cp.type !== 'motor') cp = motorCovering(components, r, c) || cp;
   if (!cp) return { ok: false, msg: 'לחץ על רכיב בלוח כדי לסובב אותו' };
+  return turnComp(cp, flip ? (compRot(cp) % 2 ? -compRot(cp) : 1) : 1);
+}
+// step: quarter turns clockwise (a two-cell part has only two states)
+function turnComp(cp, step) {
   if (!turnsByOrient(cp) && !TURNABLE.has(cp.type))
     return { ok: false, msg: COMP_DEFS[cp.type].name + ' נראה אותו דבר מכל כיוון' };
   const turned = Object.assign({}, cp);
   if (turnsByOrient(cp)) turned.orient = cp.orient === 'h' ? 'v' : 'h';
-  else setCompRot(turned, compRot(cp) + 1);
+  else setCompRot(turned, (compRot(cp) + step + 4) % 4);
   const blocked = !validComp(turned) || components.some(o => o !== cp &&
     rectsOverlap(compRectOf(turned), compRectOf(o)) && !pairCompatible(turned, o));
   if (blocked) return { ok: false, msg: 'אין מקום לסובב את הרכיב כאן' };
@@ -58600,8 +58651,86 @@ function turnCompAt(r, c) {
   saveBoard();
   renderBoard();
   updateCounts();
-  return { ok: true, msg: COMP_DEFS[cp.type].name + ' סובב ↻' };
+  return { ok: true, msg: COMP_DEFS[cp.type].name + (step < 0 ? ' סובב ↺' : ' סובב ↻') };
 }
+// ----- select + move one component (Baruch, 29.12: "לבחור רכיב
+// ולהזיז אותו משבצות או לסובב אותו עם החצים במקלדת") -----
+function selectCompAt(r, c) {
+  // a second tap on a shared cell (wheel on motor) picks the other part
+  const here = components.filter(cp => covers(cp, r, c));
+  const top = compAt(r, c);
+  here.sort((a, b) => (b === top) - (a === top));
+  selComp = here.length ? here[(here.indexOf(selComp) + 1) % here.length] : null;
+  selLastMove = null;
+  renderBoard();
+  if (!selComp) paintCountEl.textContent = 'לחץ על רכיב בלוח כדי לבחור אותו';
+}
+function refreshCompMoveRow() {
+  const cp = selectedComp();
+  document.getElementById('compMoveRow').classList.toggle('show', paintTool === 'select');
+  document.getElementById('cmLabel').textContent = cp ? COMP_DEFS[cp.type].name + ':' : 'לחץ על רכיב בלוח';
+  document.querySelectorAll('#compMoveRow button').forEach(b => { b.disabled = !cp; });
+}
+function moveSelected(dr, dc) {
+  const cp = selectedComp();
+  if (!cp) return;
+  // a motor takes along the parts mounted on its output
+  const group = [cp];
+  if (cp.type === 'motor') group.push(...components.filter(o => o !== cp &&
+    rectsOverlap(compRectOf(cp), compRectOf(o)) && pairCompatible(cp, o)));
+  const moved = group.map(o => Object.assign({}, o, { r: o.r + dr, c: o.c + dc }));
+  if (!moved.every(validComp)) return selMessage('הרכיב בקצה הלוח', true);
+  if (moved.some(m => components.some(o => !group.includes(o) &&
+      rectsOverlap(compRectOf(m), compRectOf(o)) && !pairCompatible(m, o))))
+    return selMessage('יש שם רכיב אחר', true);
+  const snap = snapshotState();
+  const sameRun = selLastMove === snap && undoStack.length > 0;
+  for (const o of group) {
+    if (o.type === 'motor') for (const x of ropes)     // a winch keeps its rope
+      if (x.motor.layer === activeLayer && x.motor.r === o.r && x.motor.c === o.c) {
+        x.motor.r += dr; x.motor.c += dc;
+      }
+    o.r += dr; o.c += dc;
+  }
+  if (!sameRun) pushUndoIfChanged(snap);
+  saveBoard();
+  renderBoard();
+  updateCounts();
+  selLastMove = snapshotState();
+}
+function turnSelected(step) {
+  const cp = selectedComp();
+  if (!cp) return;
+  const snap = snapshotState();
+  const res = turnComp(cp, step);
+  pushUndoIfChanged(snap);
+  selMessage(res.msg, !res.ok);
+}
+function selMessage(msg, warn) {
+  paintCountEl.textContent = msg;
+  paintCountEl.classList.toggle('warn', !!warn);
+}
+const MOVE_DIRS = { up: [1, 0], down: [-1, 0], left: [0, -1], right: [0, 1] };
+document.querySelectorAll('#compMoveRow button').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.move) moveSelected(...MOVE_DIRS[b.dataset.move]);
+  else turnSelected(Number(b.dataset.turn));
+}));
+// Arrows move the selected component, Shift + right/left turns it.
+// Capture phase, and only while the board itself is in front, so the
+// 3D driving arrows keep their own meaning.
+window.addEventListener('keydown', e => {
+  const dir = /^Arrow(Up|Down|Left|Right)$/.test(e.key) ? e.key.slice(5).toLowerCase() : null;
+  if ((!dir && e.key !== 'Escape') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!document.body.classList.contains('paintOpen') || !selectedComp()) return;
+  const front = document.elementFromPoint(...(g => [g.left + g.width / 2, g.top + g.height / 2])(gridEl.getBoundingClientRect()));
+  if (!gridEl.contains(front)) return;          // a dialog, the gallery or "עוד כלים" covers it
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (!dir) { selComp = null; renderBoard(); }
+  else if (!e.shiftKey) moveSelected(...MOVE_DIRS[dir]);
+  else if (dir === 'right' || dir === 'left') turnSelected(dir === 'right' ? 1 : -1);
+}, true);
 function placeComp(type, r, c) {
   // Session 15: tapping a PLACED motor with the motor tool flips its
   // orientation in place (מאונך ↔ מאוזן) — the motor twin of the
@@ -58625,16 +58754,28 @@ function placeComp(type, r, c) {
       }
     }
   }
+  // the controller and the distance sensor do the same, from any of
+  // their cells; with no room they stay as they are. (An old one-cell
+  // sensor is still replaced by the two-cell one.)
+  if (type in standDefault) {
+    const ex = compAt(r, c);
+    if (ex && ex.type === type && (type !== 'dist' || ex.orient)) {
+      const res = turnCompAt(r, c, true);
+      paintCountEl.textContent = res.msg;
+      paintCountEl.classList.toggle('warn', !res.ok);
+      return;
+    }
+  }
   // session 33: re-placing a turned part on its own cell keeps its turn
   const same = components.find(cp => cp.type === type && cp.r === r && cp.c === c);
   const orient = type === 'motor' ? motorOrientDefault
-               : type === 'dist' ? ((same && same.orient) || 'v') : undefined;
+               : type === 'dist' ? (standDefault.dist ? 'h' : 'v') : undefined;
   const dims = compDims({ type: type, orient: orient });
   const ar = Math.max(0, Math.min(r, ROWS - dims.h));
   const ac = Math.max(0, Math.min(c, COLS - dims.w));
   const placed = { type: type, r: ar, c: ac };
   if (orient) placed.orient = orient;
-  setCompRot(placed, same ? compRot(same) : 0);
+  setCompRot(placed, same ? compRot(same) : type === 'controller' && standDefault.controller ? 1 : 0);
   // session 30: re-placing a controller on its own cell keeps its
   // LED drawing (the lamp-recolour principle — a stray tap must
   // not wipe the screen)
@@ -58841,6 +58982,10 @@ function paintAt(x, y, isDown) {
   const r = cell.r, c = cell.c;
   if (paintTool === 'rope') {
     if (isDown) handleRopeTap(r, c);
+    return;
+  }
+  if (paintTool === 'select') {
+    if (isDown) selectCompAt(r, c);
     return;
   }
   if (paintTool === 'turn') {
@@ -59118,9 +59263,12 @@ function refreshPalettes() {
     b.classList.toggle('sel', (paintTool === 'comp' && b.dataset.comp === compType) ||
                               (paintTool === 'rope' && b.dataset.comp === 'rope') ||
                               (paintTool === 'turn' && b.dataset.comp === 'turn') ||
+                              (paintTool === 'select' && b.dataset.comp === 'select') ||
                               (paintTool === 'led' && b.dataset.comp === 'led')));
+  if (selComp && paintTool !== 'select') { selComp = null; renderBoard(); }
+  refreshCompMoveRow();
   const moRow = document.getElementById('motorOrientRow');
-  if (moRow) moRow.classList.toggle('show', paintTool === 'comp' && compType === 'motor');
+  if (moRow) moRow.classList.toggle('show', paintTool === 'comp' && (compType === 'motor' || compType in standDefault));
 }
 function setColor(id) {
   selectedColor = id;
@@ -59135,6 +59283,12 @@ function setTool(t) {
 }
 function setCompTool(type) {
   ropePick = null;
+  if (type === 'select') {
+    paintTool = 'select';
+    refreshPalettes();
+    selMessage('לחץ על רכיב בלוח כדי לבחור אותו');
+    return;
+  }
   if (type === 'turn') {
     // session 33: not a placed component — tapping a placed one turns it
     paintTool = 'turn';
@@ -59170,17 +59324,27 @@ function setCompTool(type) {
   paintTool = 'comp';
   refreshPalettes();
   // session 15: the orientation row lives with the motor tool
-  document.getElementById('motorOrientRow').classList.toggle('show', type === 'motor');
+  refreshMotorOrientRow();
 }
 document.querySelectorAll('#compBar button').forEach(b =>
   b.addEventListener('click', () => setCompTool(b.dataset.comp)));
 // session 15: motor orientation toggle (default for new placements)
-function refreshMotorOrientRow() {
-  document.getElementById('moV').classList.toggle('sel', motorOrientDefault === 'v');
-  document.getElementById('moH').classList.toggle('sel', motorOrientDefault === 'h');
+function pickOrient(upright) {
+  if (compType in standDefault) standDefault[compType] = upright;
+  else motorOrientDefault = upright ? 'v' : 'h';
+  refreshMotorOrientRow();
 }
-document.getElementById('moV').addEventListener('click', () => { motorOrientDefault = 'v'; refreshMotorOrientRow(); });
-document.getElementById('moH').addEventListener('click', () => { motorOrientDefault = 'h'; refreshMotorOrientRow(); });
+function refreshMotorOrientRow() {
+  const own = compType in standDefault;      // else: the motor's row
+  const name = own ? COMP_DEFS[compType].name : 'מנוע';
+  const upright = own ? standDefault[compType] : motorOrientDefault === 'v';
+  document.getElementById('moLabel').textContent = 'כיוון ' + name + ':';
+  document.getElementById('moHint').textContent = 'הקש על ' + name + ' קיים בלוח כדי לסובב אותו';
+  document.getElementById('moV').classList.toggle('sel', upright);
+  document.getElementById('moH').classList.toggle('sel', !upright);
+}
+document.getElementById('moV').addEventListener('click', () => pickOrient(true));
+document.getElementById('moH').addEventListener('click', () => pickOrient(false));
 refreshMotorOrientRow();
 // component button pictures (rendered by gen_assets.mjs with the
 // viewer's own component meshes and embedded as data URIs)
@@ -61942,6 +62106,7 @@ document.getElementById('generateBtn').addEventListener('click', generateFromBoa
 // ----- 3D cube editing (tap = edit, drag = orbit) -----
 function setEditMode(m) {
   editMode = (editMode === m) ? null : m;
+  if (editMode) setRotMode(false);           // the two bars share the same place, and so do the taps
   document.getElementById('addModeBtn').classList.toggle('active', editMode === 'add');
   document.getElementById('delModeBtn').classList.toggle('active', editMode === 'delete');
   const face = editMode === 'face';
@@ -62447,7 +62612,6 @@ renderLibrary();
 // ----- save form (one element, moved to the active panel) -----
 const saveForm = document.getElementById('saveForm');
 const saveNameInput = document.getElementById('saveName');
-const paintCountEl = document.getElementById('paintCount');
 const saveSlot = document.getElementById('saveSlot');
 const saveSlotHint = document.getElementById('saveSlotHint');
 function openSaveForm(from) {
@@ -63517,7 +63681,7 @@ function finalizeInstr(name, steps, real) {
     }
     for (const cp of st.comps) {
       const key = cp.type + '|' + (cp.color || '') + '|' +
-        (cp.type === 'motor' ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0);
+        (turnsByOrient(cp) ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0);
       if (!compMap.has(key)) compMap.set(key, { type: cp.type, color: cp.color, orient: cp.orient, rot: cp.rot, ledName: cp.ledName, count: 0 });
       compMap.get(key).count++;
     }
@@ -63699,7 +63863,8 @@ function openInstructions(data) {
       d.name + (cc.type === 'lamp' ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
       (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאוזן)' : ' (מאונך)') : '') +
       (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
-      (cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
+      (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
+      (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
       (cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
       ' × ' + cc.count + '</div>';
   }
