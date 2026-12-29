@@ -57627,7 +57627,9 @@ document.querySelectorAll('#bar button[data-model]').forEach(b =>
   b.addEventListener('click', () => showModel(b.dataset.model)));
 document.getElementById('reset').addEventListener('click', frameModel);
 
+let videoSizeLock = false;   // while filming, the picture keeps its size
 function resize() {
+  if (videoSizeLock) return;
   const w = container.clientWidth, h = container.clientHeight;
   if (!w || !h) return;   // scene hidden (paint panel open): keep the
                           // last good size/aspect instead of 0 / NaN
@@ -57644,6 +57646,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
   renderer.render(scene, camera);
+  if (videoRec) drawVideoFrame(videoRec.film);   // same task as the render: the WebGL buffer is still readable
 });
 // ---------- paint board (לוח צביעה) + cube editing ----------
 const COLS = 14, ROWS = 18, PITCH = 6.35, CUBE_CZ = 3.175;
@@ -59426,7 +59429,7 @@ function tickMotors(now) {
 
 // ----- create video (session 29) -----
 // Baruch (29.12): "אפשרות ליצור סרטון להורדה על אנימציה של פעולה
-// ותצוגה של דגם" — record ~10s of the 3D canvas ONLY: the camera
+// ותצוגה של דגם" — record ~10s of the 3D picture (no page UI): the camera
 // orbits a full 360° (OrbitControls' own autoRotate, so nothing
 // fights the user's controls) WHILE the action systems run —
 // motors on (turntables spin; paired wheels spin; a driving model
@@ -59447,6 +59450,61 @@ function videoSupported() {
 function showVideoMsg(t) {
   videoBox.classList.add('show');
   videoMsg.textContent = t;
+}
+// Baruch (29.12): the downloaded video shows the model's name and
+// the RoboKeff logo. The recording is taken from a 2D canvas: a
+// header band in the style of the downloaded image (blue, white
+// name, logo on a white chip) ABOVE the 3D picture, so it stays on
+// for the whole video and never covers the model.
+const videoLogo = new Image();
+if (LOGO && LOGO.logo) videoLogo.src = LOGO.logo;
+function makeVideoFilm(name) {
+  const src = renderer.domElement;
+  const even = n => Math.max(2, Math.round(n / 2) * 2);   // video encoders want even sizes
+  const w = even(Math.min(1280, src.width));
+  const picH = even(src.height * w / src.width);
+  const bandH = even(Math.max(w * 0.12, Math.min(w * 0.18, 130)));
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = bandH + picH;
+  return { canvas: canvas, ctx: canvas.getContext('2d'), w: w, picH: picH, bandH: bandH, name: name };
+}
+function drawVideoFrame(film) {
+  const ctx = film.ctx, w = film.w, bandH = film.bandH, src = renderer.domElement;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, bandH + film.picH);
+  ctx.drawImage(src, 0, bandH, w, film.picH);
+  ctx.fillStyle = '#1565c0';
+  ctx.fillRect(0, 0, w, bandH);
+  const line = Math.max(3, Math.round(bandH * 0.05));
+  ctx.fillStyle = '#64b5f6';
+  ctx.fillRect(0, bandH - line, w, line);
+  const pad = Math.round(bandH * 0.07), midY = (bandH - line) / 2;
+  let right = w;
+  if (videoLogo.complete && videoLogo.naturalWidth) {
+    const chipH = bandH - line - pad * 2, lh = chipH - pad;
+    const lw = lh * videoLogo.naturalWidth / videoLogo.naturalHeight;
+    right = w - pad - (lw + pad);
+    ctx.fillStyle = '#ffffff';
+    roundRectPath(ctx, right, pad, lw + pad, chipH, pad);
+    ctx.fill();
+    ctx.drawImage(videoLogo, right + pad / 2, pad * 1.5, lw, lh);
+  }
+  // the name: shrunk to fit beside the logo, then cut with an ellipsis
+  const avail = right - pad * 6;
+  const setFont = px => { ctx.font = '800 ' + px + 'px "Segoe UI", Arial, sans-serif'; };
+  let fs = Math.round(bandH * 0.46), text = film.name;
+  setFont(fs);
+  while (ctx.measureText(text).width > avail && fs > bandH * 0.26) setFont(--fs);
+  if (ctx.measureText(text).width > avail) {
+    const chars = [...text];
+    while (chars.length && ctx.measureText(chars.join('') + '…').width > avail) chars.pop();
+    text = chars.join('').trim() + '…';
+  }
+  ctx.fillStyle = '#ffffff';
+  ctx.direction = 'rtl';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(text, right / 2, midY);
 }
 function recordVideo(seconds) {
   seconds = Math.max(1, Math.min(30, seconds || 10));
@@ -59478,11 +59536,32 @@ function recordVideo(seconds) {
     const s = 1280 / canvas.width;
     renderer.setSize(Math.round(canvas.width * s), Math.round(canvas.height * s), false);
   }
+  // on a phone the open side panel leaves the 3D view a thin strip
+  // (70px wide): film a proper 720x900 portrait picture instead, from
+  // the same angle, the distance adjusted to the wider picture. The
+  // strip on screen shows it fitted, not stretched.
+  if (canvas.width / canvas.height < 0.6) {
+    const pr = renderer.getPixelRatio();
+    const halfFov = () => {
+      const v = THREE.MathUtils.degToRad(camera.fov / 2);
+      return Math.min(v, Math.atan(Math.tan(v) * camera.aspect));
+    };
+    const before = halfFov();
+    renderer.setSize(720 / pr, 900 / pr, false);
+    canvas.style.objectFit = 'contain';
+    camera.aspect = 720 / 900;
+    camera.updateProjectionMatrix();
+    camera.position.sub(controls.target)
+      .multiplyScalar(Math.sin(before) / Math.sin(halfFov())).add(controls.target);
+  }
   setMotorsOn(true);
   if (!lampsLit) setLampsLit(true);
   controls.autoRotate = true;
   controls.autoRotateSpeed = 60 / seconds;   // one full orbit per recording
-  const stream = canvas.captureStream(30);
+  const film = makeVideoFilm(name);
+  renderer.render(scene, camera);
+  drawVideoFrame(film);   // the first recorded frame is already complete
+  const stream = film.canvas.captureStream(30);
   let mime = '';
   for (const t of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'])
     if (MediaRecorder.isTypeSupported(t)) { mime = t; break; }
@@ -59493,13 +59572,14 @@ function recordVideo(seconds) {
   videoBox.classList.remove('done');
   videoDl.classList.remove('show');
   videoMsg.textContent = '⏺ מקליט… ' + seconds;
-  const state = { rec: rec, saved: saved, seconds: seconds, start: performance.now(),
+  const state = { rec: rec, film: film, saved: saved, seconds: seconds, start: performance.now(),
     cancelled: false, lastShownSec: -1, promise: null, resolve: null, timer: null };
   videoRec = state;
   state.promise = new Promise(res => { state.resolve = res; });
   rec.addEventListener('stop', () => finishVideo(state, chunks, name));
   state.timer = setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, seconds * 1000);
   rec.start(200);
+  videoSizeLock = true;
   return state.promise;
 }
 function finishVideo(state, chunks, name) {
@@ -59515,6 +59595,8 @@ function finishVideo(state, chunks, name) {
   setMotorsOn(saved.motorsOn);
   setLampsLit(saved.lampsLit);
   ropeLift = saved.ropeLift;
+  videoSizeLock = false;
+  renderer.domElement.style.objectFit = '';
   resize();
   videoBox.classList.remove('rec');
   if (state.cancelled) {
