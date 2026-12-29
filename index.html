@@ -992,6 +992,12 @@
   #paintMain #paintCount { font-size: 14.5px; position: sticky; top: 0; z-index: 2; background: var(--ui-bg); padding: 2px 0; }
   #paintMain #paintCount.warn { font-size: 16px; }
   #grid .cell { border-color: #dbe4ec; border-radius: 4px; }
+  /* a part's letter must never stretch its row or column: on a small
+     phone that pushed the board over the colours and off the rope line */
+  #grid { grid-template-columns: repeat(14, minmax(0, 1fr)); grid-template-rows: repeat(18, minmax(0, 1fr));
+    container-type: inline-size; }
+  #grid .cell { min-width: 0; min-height: 0; line-height: 1; font-size: clamp(8px, 4cqw, 14px); }
+  #grid .ropeBadge { font-size: clamp(6px, 3cqw, 10px); }
 
   /* ---------- 3D side panel: two tidy columns ---------- */
   #sidePanel { border-inline-end: 1px solid var(--ui-line); }
@@ -62540,9 +62546,13 @@ function resolveSharedEntry() {
   try {
     if (location.hash.startsWith('#s=')) {
       const p = JSON.parse(b64urlDecode(location.hash.slice(3)));
-      if (p && typeof p.n === 'string' && p.b) {
+      const norm = p && typeof p.n === 'string' && p.b ? layersFromSaved(p.b) : null;
+      // a link is written by anyone: only known colours get in, the
+      // same check a saved 3D set goes through (validModel3d)
+      if (norm && norm.layers.every(L => L.b.every(row => row.every(id =>
+          !id || Array.isArray(DATA.colors[id]))))) {
         return { name: p.n, group: GALLERY_GROUPS[4], kind: 'saved', shared: true,
-                 entryId: null, entry: { name: p.n, board: p.b, model3d: p.m || null } };
+                 entryId: null, entry: { name: p.n, board: p.b, model3d: validModel3d(p.m) ? p.m : null } };
       }
       return null;
     }
