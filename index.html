@@ -60069,7 +60069,13 @@ function turntablesAbove(set, motor) {
 }
 // How a motor is mounted: a real motor can be fitted either way
 // round, so its output end is the one that meets the part it drives.
-// { outEnd, part (sharing its cell), above (rotating part above it) }
+// Baruch, 29.12: usually one half of the motor is hidden INSIDE a
+// Clics cube and the half with the output stays open. So with a cube
+// painted in only one of its two cells, the output goes to the open
+// cell and the motor is recessed into the cube. If the output's own
+// cell is painted it stays on the front, or it could not be seen.
+// { outEnd, part (sharing its cell), above (rotating part above it),
+//   out (the output's cell), open (no cube in that cell), recessed }
 function motorMount(set, motor) {
   const mc = compCellOf(motor);
   const part = set.comps.find(cp => AXLE_PARTS.includes(cp.type) && pairedMotorFor(set, cp) === motor) || null;
@@ -60078,8 +60084,19 @@ function motorMount(set, motor) {
   const cell = part || above ? compCellOf(part || above) : null;
   if (cell) outEnd = motor.orient === 'h' ? (cell.row === mc.row ? 1 : -1)
                                           : (cell.col === mc.col ? -1 : 1);
-  return { outEnd: outEnd, part: part, above: above };
+  const cellAt = end => motor.orient === 'h'
+    ? { col: mc.col, row: mc.row + (end === 1 ? 0 : 1) }
+    : { col: mc.col + (end === 1 ? 1 : 0), row: mc.row };
+  const cubeIn = end => { const c = cellAt(end); return paintCubes.has(key3(c.col, c.row, mc.layer)); };
+  if (!cell && cubeIn(-1) && !cubeIn(1)) outEnd = 1;
+  const open = !cubeIn(outEnd);
+  return { outEnd: outEnd, part: part, above: above, out: cellAt(outEnd), open: open,
+    // a big wheel's axle is between cells, so its motor cannot sit in one
+    recessed: open && cubeIn(-outEnd) && !above && !(part && part.type === 'bigwheel') };
 }
+// how far a recessed motor moves back: body inside the cube, hub just
+// proud of the cube fronts so a mounted part can turn freely
+const MOTOR_RECESS = PITCH * 0.4;
 function addPlusAxle(mesh, y0, y1) {
   const geo = plusAxleGeo(y0, y1);
   geo.translate(TT_CENTRE.x, 0, TT_CENTRE.z);
@@ -60145,6 +60162,7 @@ function mountComps(set) {
       const isTT = cp.type === 'turntable';
       const pivot = new THREE.Group();
       pivot.position.set(cp.x, cp.y + PITCH * (isTT ? 0.44 : 0.55), cp.z).add(axle);
+      if (motorMount(set, motor).recessed) pivot.position.y -= MOTOR_RECESS;
       mesh.position.copy(axle).multiplyScalar(-1);
       mesh.userData.pivot = pivot;
       mesh.userData.pairedMotor = motor;
@@ -60162,15 +60180,19 @@ function mountComps(set) {
         mesh.position.z = mount.part.z + a.z - mesh.outLocal.z;
       } else if (mount && mount.above) {
         // the rotating part is ABOVE: the motor lies on its back, output
-        // up, under the part's column. With cubes painted in the motor's
-        // own cells there is no room inside, so it stays on their front.
-        const mc = mesh.userData.cell;
-        if (![0, 1].some(d => paintCubes.has(key3(mc.col + d, mc.row, mc.layer)))) {
+        // up, under the part's column (its other half may be inside a
+        // cube). With a cube in the output's cell it stays on the front.
+        if (mount.open) {
           mesh.rotation.x = Math.PI / 2;
           mesh.position.y = cp.y + PITCH * 0.44;
           mesh.position.z = cp.z - PITCH * 0.36;
         }
+      } else if (mount && mount.recessed) {
+        // output at the centre of the open cell
+        mesh.position.x = mount.out.col * PITCH - mesh.outLocal.x;
+        mesh.position.z = (mount.out.row + 0.5) * PITCH - mesh.outLocal.z;
       }
+      if (mount && mount.recessed) mesh.position.y -= MOTOR_RECESS;
       paintTilt.add(mesh);
     }
     paintCompMeshes.push(mesh);
