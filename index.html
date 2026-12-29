@@ -58490,6 +58490,8 @@ function paintCellEl(r, c) {
     if (cp.type === 'turntable') {
       el.textContent = '';
       el.style.background = TURNTABLE_CELL_BG + ', ' + (board[r][c] ? rgbCss(board[r][c]) : '#dfe6ee');
+      const held = attachedCubeColor(cp);     // the cube it carries shows as a frame
+      if (held) el.style.boxShadow = 'inset 0 0 0 4px ' + rgbCss(held);
     }
   } else if (board[r][c]) {
     el.style.background = rgbCss(board[r][c]);
@@ -58979,6 +58981,45 @@ function cellAtPoint(x, y) {
   if (c < 0 || c >= COLS || dr < 0 || dr >= ROWS) return null;
   return { r: ROWS - 1 - dr, c: c };
 }
+// ----- a cube on the rotating part (Baruch, 29.12) -----
+// Is this rotating part in the cell right above a vertical motor (and
+// not on a motor's own output)? Then it lies flat and carries the
+// cubes ABOVE it; otherwise it faces the front and carries the cube in
+// FRONT of it, which is the same cell one layer on.
+function liesOnMotor(list, cp) {
+  return !motorCovering(list, cp.r, cp.c) && list.some(m => m.type === 'motor' && m.orient !== 'h' &&
+    m.r === cp.r - 1 && cp.c >= m.c && cp.c < m.c + compDims(m).w);
+}
+function attachedCubeColor(cp) {
+  if (liesOnMotor(components, cp)) return board[cp.r][cp.c];
+  const next = layers[activeLayer + 1];
+  return next ? next.b[cp.r][cp.c] : null;
+}
+function attachCubeOnBoard(cp) {
+  const pc = document.getElementById('paintCount');
+  const say = (msg, warn) => { pc.textContent = msg; pc.classList.toggle('warn', !!warn); };
+  if (liesOnMotor(components, cp)) {
+    board[cp.r][cp.c] = selectedColor;
+    saveBoard();
+    paintCellEl(cp.r, cp.c);
+    updateBoardCount();
+    say('הקובייה חוברה לחלק המסובב');
+    return true;
+  }
+  if (activeLayer + 1 >= MAX_LAYERS) { say('אין שכבה פנויה לפני החלק המסובב', true); return false; }
+  const next = layers[activeLayer + 1];
+  if (next && compAtIn(next.comps, cp.r, cp.c)) {
+    say('יש רכיב בשכבה ' + (activeLayer + 2) + ' לפני החלק המסובב', true);
+    return false;
+  }
+  if (!next) layers.push(emptyLayer());
+  layers[activeLayer + 1].b[cp.r][cp.c] = selectedColor;
+  saveBoard();
+  renderBoard();
+  updateLayerBar();
+  say('הקובייה חוברה לחלק המסובב · היא בשכבה ' + (activeLayer + 2));
+  return true;
+}
 function paintAt(x, y, isDown) {
   const cell = cellAtPoint(x, y);
   if (!cell) return;
@@ -59014,7 +59055,12 @@ function paintAt(x, y, isDown) {
     return;
   }
   if (paintTool === 'erase') { eraseAt(r, c); return; }
-  if (compAt(r, c)) return;                  // components are erased, not painted over
+  const onPart = compAt(r, c);
+  if (onPart && onPart.type === 'turntable') {   // a cube can be attached to the rotating part
+    if (isDown) attachCubeOnBoard(onPart);
+    return;
+  }
+  if (onPart) return;                        // components are erased, not painted over
   // paint tool: set / recolour the cell. It NEVER erases — a cell or a
   // component is deleted only through eraseAt(): the eraser tool (מחק)
   // or the right mouse button (eraseAtPoint, below).
@@ -61782,6 +61828,85 @@ function updateRopeLine(rec) {
 // Mounts every component of a set into paintTilt (whose cubes are
 // already there) and rebuilds the spinners. Shared by a fresh build
 // and by the 3D edit history, so an undo keeps the parts connected.
+// ----- cubes carried by a rotating part (Baruch, 29.12) -----
+// The first cube sits on the part: in front of it ('y', facing the
+// front) or on top of it ('z', lying above a motor). Everything
+// connected to that cube on the same side of the part turns with it.
+function carriedCell(s) {
+  const c = s.mesh.userData.cell;
+  if (s.axis !== 'z') return { gx: c.col, gy: c.row, gz: c.layer + 1 };
+  const own = paintCubes.has(key3(c.col, c.row, c.layer));
+  return { gx: c.col, gy: own ? c.row : c.row + 1, gz: c.layer };
+}
+function carriedCubes(s) {
+  const at = (x, y, z) => {
+    const m = paintCubes.get(key3(x, y, z));
+    return m && (!m.userData.spinner || m.userData.spinner === s.group) ? m : null;
+  };
+  const from = carriedCell(s);
+  const start = at(from.gx, from.gy, from.gz);
+  if (!start) return [];
+  const seen = new Set([start]), queue = [start];
+  while (queue.length) {
+    const u = queue.pop().userData;
+    for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+      if (s.axis === 'z' ? u.gy + d[1] < from.gy : u.gz + d[2] < from.gz) continue;
+      const m = at(u.gx + d[0], u.gy + d[1], u.gz + d[2]);
+      if (m && !seen.has(m)) { seen.add(m); queue.push(m); }
+    }
+  }
+  if (s.axis === 'z') {
+    // resting on the still part of the model somewhere else: it is not
+    // free to turn, so only the column on the part itself does
+    const held = [...seen].some(m => m.userData.gy === from.gy &&
+      !(m.userData.gx === from.gx && m.userData.gz === from.gz) &&
+      paintCubes.has(key3(m.userData.gx, from.gy - 1, m.userData.gz)));
+    if (held) {
+      const column = [];
+      for (let y = from.gy, m; (m = at(from.gx, y, from.gz)); y++) column.push(m);
+      return column;
+    }
+  }
+  return [...seen];
+}
+// moves the carried cubes, and the parts mounted on them, into the
+// spinner's group; safe to call again after a cube was added
+function attachCarried(s) {
+  if (!s.driven || !s.group) return;
+  const o = s.group.position;
+  // facing the front, the cube sits just before the part's face
+  const dy = s.axis === 'y' ? o.y + PITCH * 0.6 - (s.mesh.userData.cell.layer + 1) * PITCH : 0;
+  const cells = new Set();
+  for (const m of carriedCubes(s)) {
+    const u = m.userData;
+    cells.add(key3(u.gx, u.gy, u.gz));
+    if (u.spinner || m.parent !== paintTilt) continue;
+    m.position.set(u.gx * PITCH - o.x, u.gz * PITCH + dy - o.y, CUBE_CZ + u.gy * PITCH - o.z);
+    u.spinner = s.group;
+    s.group.add(m);
+  }
+  for (const m of paintCompMeshes) {
+    const u = m.userData;
+    if (m.parent !== paintTilt || !u.cell || u.comp === 'motor' || u.comp === 'turntable') continue;
+    if (!cells.has(key3(u.cell.col, u.cell.row, u.cell.layer))) continue;
+    m.position.sub(o);
+    m.position.y += dy;
+    s.group.add(m);
+  }
+}
+// after a 3D edit: connect the parts and cubes again, without turning
+// anything back. Rope loads live in their own groups, so a model with
+// ropes keeps its groups and only takes in the new cubes.
+function reseat3d() {
+  if (paintRopes.length) { turntableSpinners.forEach(attachCarried); return; }
+  const angles = turntableSpinners.filter(s => s.group).map(s => [JSON.stringify(s.mesh.userData.cell), s.axis, s.group.rotation[s.axis]]);
+  applySnapshot3d(snapshot3d(), true);
+  faceLikeBoard();
+  for (const s of turntableSpinners) {
+    const was = s.group && angles.find(a => a[0] === JSON.stringify(s.mesh.userData.cell) && a[1] === s.axis);
+    if (was) s.group.rotation[s.axis] = was[2];
+  }
+}
 function mountComps(set) {
   wheelPivots = [];
   freeWheels = [];
@@ -61878,6 +62003,9 @@ function mountComps(set) {
     }));
     if (!motor) {
       turntableSpinners.push({ group: null, mesh: mesh, driven: false });
+      // a cube in front of it: the part is the joint between the two
+      if (paintCubes.has(key3(cell.col, cell.row, cell.layer + 1)))
+        mesh.position.y = pos.y + PITCH * 0.5 - TT_CENTRE.y;
       continue;
     }
     // directly under the lowest cube it turns: the one painted in its
@@ -61895,15 +62023,9 @@ function mountComps(set) {
     addPlusAxle(mesh, TT_CENTRE.y + foot - z, TT_CENTRE.y + 0.6);
     mesh.userData.spinner = group;
     group.add(mesh);
-    for (let r = first; ; r++) {
-      const cube = cubeAt(r);
-      if (!cube) break;
-      cube.position.sub(group.position);
-      cube.userData.spinner = group;
-      group.add(cube);
-    }
     turntableSpinners.push({ group: group, mesh: mesh, driven: true, axis: 'z' });
   }
+  turntableSpinners.forEach(attachCarried);
 }
 function buildPaintModelFromSet(set) {
   if (paintRoot) {
@@ -61947,7 +62069,14 @@ function buildPaintModelFromSet(set) {
     if (!meshes.length) continue;
     const group = new THREE.Group();
     paintTilt.add(group);
-    for (const cube of meshes) group.add(cube);
+    for (const cube of meshes) {
+      const u = cube.userData;
+      if (u.spinner) {       // a rope's load hangs on the rope, not on the rotating part
+        cube.position.set(u.gx * PITCH, u.gz * PITCH, CUBE_CZ + u.gy * PITCH);
+        delete u.spinner;
+      }
+      group.add(cube);
+    }
     const lineGeo = new THREE.CylinderGeometry(PITCH * 0.09, PITCH * 0.09, 1, 10);
     lineGeo.translate(0, 0.5, 0);
     const ropeMat = new THREE.MeshStandardMaterial({ color: 0xb07a45, roughness: 0.9 });
@@ -62247,13 +62376,27 @@ function handleEditTap(e) {
     const pre = snapshot3d();
     if (u.comp) {
       removeCompMesh(hit.object);
-      // re-seat what was connected to it (rope loads live in their own
-      // groups, so a model with ropes is left as it is)
-      if (!paintRopes.length) applySnapshot3d(snapshot3d());
+      reseat3d();                  // re-seat what was connected to it
+    } else {
+      removeCubeMesh(hit.object);
+      if (turntableSpinners.length) reseat3d();
     }
-    else removeCubeMesh(hit.object);
     pushUndo3d(pre);
     if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
+    updatePaintInfo();
+    return;
+  }
+  if (u.comp === 'turntable' && editMode === 'add') {
+    // on the rotating part: the cube it carries, if it has none yet
+    const s = turntableSpinners.find(x => x.mesh === hit.object);
+    if (!s) return;
+    const at = carriedCell(s);
+    if (paintCubes.has(key3(at.gx, at.gy, at.gz))) return;
+    if (s.axis === 'z') at.gy = u.cell.row;      // right on the part
+    const pre = snapshot3d();
+    addCubeMesh(at.gx, at.gy, at.gz, selectedColor);
+    reseat3d();
+    pushUndo3d(pre);
     updatePaintInfo();
     return;
   }
@@ -62271,6 +62414,7 @@ function handleEditTap(e) {
     if (paintCubes.has(key3(gx, gy, gz))) return;
     const pre = snapshot3d();
     addCubeMesh(gx, gy, gz, selectedColor);
+    if (turntableSpinners.length) reseat3d();
     pushUndo3d(pre);
     if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
@@ -62295,7 +62439,7 @@ function pushUndo3d(preSnap) {
   redoStack3d = [];
   refreshUndoBtns3d();
 }
-function applySnapshot3d(snap) {
+function applySnapshot3d(snap, force) {
   const set = JSON.parse(snap);
   clearFaceMarks();
   // a step that only turned the model: turn it back and leave the
@@ -62303,7 +62447,7 @@ function applySnapshot3d(snap) {
   const now = JSON.parse(snapshot3d());
   const rot = cleanRot(set.rot);
   delete now.rot;
-  if (JSON.stringify(now) === JSON.stringify(Object.assign({}, set, { rot: undefined }))) {
+  if (!force && JSON.stringify(now) === JSON.stringify(Object.assign({}, set, { rot: undefined }))) {
     applyModelRot(paintRoot, rot);
     return;
   }
