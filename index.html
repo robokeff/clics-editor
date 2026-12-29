@@ -10,13 +10,32 @@
   /* a board too wide for the screen slides sideways inside its place;
      the slider under it stays put (it works in paint mode too, where a
      finger on the board paints) */
-  #gridPan { display: none; }
-  #paintMain #gridWrap.pan { display: grid; grid-template-columns: max-content; justify-content: start; align-content: center;
-    direction: ltr; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+  #gridPanBox, #gridPanYBox { display: none; }
+  #paintMain #gridWrap.pan { display: grid; grid-template-columns: max-content; justify-content: safe center; align-content: safe center;
+    direction: ltr; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
   #paintMain #gridWrap.pan::-webkit-scrollbar { display: none; }
-  #paintMain #gridWrap.pan #grid { max-width: none; max-height: none; }
-  #paintMain #gridWrap.pan #gridPan { display: block; position: sticky; left: 0; justify-self: start; direction: ltr;
-    height: 36px; margin: 4px 0 0; accent-color: #1565c0; cursor: pointer; }
+  #paintMain #gridWrap.pan #grid { max-width: none; max-height: none; grid-area: 1 / 1; }
+  #paintMain #gridWrap.panX { grid-template-rows: max-content 40px; }
+  #paintMain #gridWrap.panY { grid-template-columns: max-content 40px; }
+  /* the sliders stay at the edges of the visible part */
+  #paintMain #gridWrap.panX #gridPanBox { display: block; grid-area: 1 / 1 / 3 / 3; position: sticky; left: 0; bottom: 0; z-index: 4;
+    align-self: end; justify-self: start; height: 40px; background: #f3f7fb; box-shadow: 0 10px 0 #f3f7fb; }
+  #gridPan { display: block; direction: ltr; height: 40px; margin: 0; accent-color: #1565c0; cursor: pointer; }
+  #paintMain #gridWrap.panY #gridPanYBox { display: block; grid-area: 1 / 1 / 2 / 3; position: sticky; right: 0; top: 0; z-index: 3;
+    align-self: start; justify-self: end; width: 40px; background: #f3f7fb; }
+  /* a sideways slider turned upright: the same control on every browser */
+  #gridPanY { position: absolute; left: 40px; top: 0; height: 40px; margin: 0; transform-origin: 0 0; transform: rotate(90deg);
+    direction: ltr; accent-color: #1565c0; cursor: pointer; touch-action: none; }
+  /* ----- board size window ----- */
+  #paintMain #paintActions > #sizeBtn { flex: 1 0 100%; }
+  .sizeRow { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; color: #16293d; }
+  .sizeRow label { flex: 1; }
+  .sizeRow input { width: 84px; min-width: 0; }
+  .sizeRow button, #sizePresets button { font-family: inherit; font-weight: 700; cursor: pointer; border: 1.5px solid #b7c7d6;
+    border-radius: 12px; background: #fff; color: #16293d; min-height: 48px; }
+  .sizeRow button { width: 48px; font-size: 24px; }
+  #sizePresets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #sizePresets button { font-size: 14.5px; padding: 4px 2px; }
 </style>
 <style id="word-screen">
   /* ===== WORD SCREEN (Baruch, 29.12) =====
@@ -57578,6 +57597,7 @@ export {
       <button id="clearBtn">נקה הכל</button>
       <button id="undoBtn" disabled>↩ חזור</button>
       <button id="redoBtn" disabled>↪ שחזר</button>
+      <button id="sizeBtn">📐 גודל הלוח</button>
       <!-- sessions 24+25: the סידור (arrange) cluster — the whole
            painting moves/transforms as one block -->
       <span class="arrangeCluster">
@@ -57594,7 +57614,7 @@ export {
     </div>
     <div id="paintCount"></div>
     </div>
-    <div id="gridWrap"><div id="grid"></div><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div>
+    <div id="gridWrap"><div id="grid"></div><div id="gridPanBox"><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div><div id="gridPanYBox"><input id="gridPanY" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח למעלה ולמטה"></div></div>
   </div>
   <div id="paintMore">
     <div id="moreHead">
@@ -57700,6 +57720,30 @@ export {
       <button id="renameOkBtn">שמור שם</button>
       <button id="renameOrigBtn">↩ שם מקורי</button>
       <button id="renameCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="sizeModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="sizeTitle">
+  <div class="modalCard">
+    <div class="modalTitle" id="sizeTitle">📐 גודל הלוח</div>
+    <div class="modalText" id="sizeNote"></div>
+    <div class="sizeRow"><label for="sizeCols">רוחב</label>
+      <button data-size="cols" data-by="1" aria-label="הגדל רוחב">+</button>
+      <input id="sizeCols" type="number" inputmode="numeric">
+      <button data-size="cols" data-by="-1" aria-label="הקטן רוחב">−</button></div>
+    <div class="sizeRow"><label for="sizeRows">גובה</label>
+      <button data-size="rows" data-by="1" aria-label="הגדל גובה">+</button>
+      <input id="sizeRows" type="number" inputmode="numeric">
+      <button data-size="rows" data-by="-1" aria-label="הקטן גובה">−</button></div>
+    <div id="sizePresets">
+      <button data-cols="14" data-rows="18">רגיל<br>14 על 18</button>
+      <button data-cols="24" data-rows="24">גדול<br>24 על 24</button>
+      <button data-cols="40" data-rows="30">ענק<br>40 על 30</button>
+    </div>
+    <div class="modalErr" id="sizeErr" role="alert"></div>
+    <div class="modalBtns">
+      <button id="sizeOkBtn">שנה גודל</button>
+      <button id="sizeCancelBtn">ביטול</button>
     </div>
   </div>
 </div>
@@ -58498,12 +58542,13 @@ renderer.setAnimationLoop(() => {
 // ---------- paint board (לוח צביעה) + cube editing ----------
 // The board is 14 columns wide and widens for a drawing that needs more
 // (Baruch, 30.12: a word wider than the board could not be edited).
-// COLS is the width of the board that is open NOW; it follows the
-// loaded layers (bindActive). Saved models and ready designs carry
-// their own width in their rows, so code that reads those uses it.
-const BASE_COLS = 14, MAX_COLS = 200;
-let COLS = BASE_COLS;
-const ROWS = 18, PITCH = 6.35, CUBE_CZ = 3.175;
+// The size can also be chosen by hand ("תאפשר לקבוע את גודל הלוח").
+// COLS and ROWS are the size of the board that is open NOW; they follow
+// the loaded layers (bindActive). Saved models and ready designs carry
+// their own size in their rows, so code that reads those uses it.
+const BASE_COLS = 14, BASE_ROWS = 18, MIN_SIZE = 6, MAX_COLS = 200, MAX_ROWS = 60;
+let COLS = BASE_COLS, ROWS = BASE_ROWS;
+const PITCH = 6.35, CUBE_CZ = 3.175;
 const WHEEL_R = { wheel: PITCH * 0.75, bigwheel: PITCH * 1.25 };
 const LS_KEY = 'clicsPaintBoardV1';
 const PALETTE = [
@@ -58616,22 +58661,22 @@ function compDims(cp) {
   const d = COMP_DEFS[cp.type];
   return { w: d.w, h: d.h };
 }
-function emptyBoard(cols = COLS) {
-  return Array.from({ length: ROWS }, () => Array(cols).fill(null));
+function emptyBoard(cols = COLS, rows = ROWS) {
+  return Array.from({ length: rows }, () => Array(cols).fill(null));
 }
 function validBoard(b) {
-  return Array.isArray(b) && b.length === ROWS &&
-    Array.isArray(b[0]) && b[0].length >= BASE_COLS && b[0].length <= MAX_COLS &&
+  return Array.isArray(b) && b.length >= MIN_SIZE && b.length <= MAX_ROWS &&
+    Array.isArray(b[0]) && b[0].length >= MIN_SIZE && b[0].length <= MAX_COLS &&
     b.every(r => Array.isArray(r) && r.length === b[0].length);
 }
-function validComp(cp) { return validCompIn(cp, COLS); }
-function validCompIn(cp, cols) {
+function validComp(cp) { return validCompIn(cp, COLS, ROWS); }
+function validCompIn(cp, cols, rows) {
   if (!cp || !COMP_DEFS[cp.type]) return false;
   const d = compDims(cp);
   return cp.r >= 0 && cp.c >= 0 &&
-    cp.r + d.h <= ROWS && cp.c + d.w <= cols;
+    cp.r + d.h <= rows && cp.c + d.w <= cols;
 }
-function emptyLayer(cols = COLS) { return { b: emptyBoard(cols), comps: [] }; }
+function emptyLayer(cols = COLS, rows = ROWS) { return { b: emptyBoard(cols, rows), comps: [] }; }
 // Normalize ANY saved board shape into { layers, activeLayer }.
 // History of the saved shape under the same key clicsPaintBoardV1:
 // the oldest saves are a bare board array; then { b, comps } (a single
@@ -58650,6 +58695,12 @@ function validRopes(rp) {
                  anchor: { layer: x.anchor.layer, r: x.anchor.r, c: x.anchor.c },
                  cells: x.cells.map(cl => ({ dl: cl.dl, dr: cl.dr, dc: cl.dc })) }));
 }
+// the size chosen by hand, kept beside the drawing; null = the usual one
+function validSize(z) {
+  return z && Number.isInteger(z.cols) && Number.isInteger(z.rows) &&
+    z.cols >= MIN_SIZE && z.cols <= MAX_COLS && z.rows >= MIN_SIZE && z.rows <= MAX_ROWS
+    ? { cols: z.cols, rows: z.rows } : null;
+}
 function layersFromSaved(parsed) {
   if (Array.isArray(parsed)) {           // oldest format: board only
     if (validBoard(parsed)) return { layers: [{ b: parsed, comps: [] }], activeLayer: 0, ropes: [] };
@@ -58659,8 +58710,9 @@ function layersFromSaved(parsed) {
     if (Array.isArray(parsed.layers) && parsed.layers.length) {
       const ls = [];
       for (const L of parsed.layers) {
-        if (!L || !validBoard(L.b) || L.b[0].length !== parsed.layers[0].b[0].length) return null;
-        ls.push({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(cp => validCompIn(cp, L.b[0].length)) });
+        if (!L || !validBoard(L.b) || L.b[0].length !== parsed.layers[0].b[0].length ||
+            L.b.length !== parsed.layers[0].b.length) return null;
+        ls.push({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(cp => validCompIn(cp, L.b[0].length, L.b.length)) });
       }
       let a = parsed.activeLayer | 0;
       if (a < 0 || a >= ls.length) a = 0;
@@ -58673,16 +58725,16 @@ function layersFromSaved(parsed) {
         }
         cleanSeqs(cp);
       }
-      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes) };
+      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes), size: validSize(parsed.size) };
     }
     if (validBoard(parsed.b)) {          // single-layer format
-      return { layers: [{ b: parsed.b, comps: (Array.isArray(parsed.comps) ? parsed.comps.filter(cp => validCompIn(cp, parsed.b[0].length)) : []) }], activeLayer: 0, ropes: [] };
+      return { layers: [{ b: parsed.b, comps: (Array.isArray(parsed.comps) ? parsed.comps.filter(cp => validCompIn(cp, parsed.b[0].length, parsed.b.length)) : []) }], activeLayer: 0, ropes: [] };
     }
   }
   return null;
 }
 function loadState() {
-  const st = { layers: [emptyLayer()], activeLayer: 0 };
+  const st = { layers: [emptyLayer()], activeLayer: 0, size: null };
   try {
     const raw = localStorage.getItem(LS_KEY);
     if (!raw) return st;
@@ -58690,12 +58742,17 @@ function loadState() {
   } catch (e) { /* storage unavailable — start empty */ }
   return st;
 }
+function boardStateJSON() {
+  const o = { layers: layers, activeLayer: activeLayer, ropes: ropes };
+  if (chosenSize) o.size = chosenSize;
+  return JSON.stringify(o);
+}
 let boardUnsaved = false;          // the last save to the device failed
 function saveBoard() {
   model3dStale = true;   // any board change invalidates the built 3D set
   syncActive();
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify({ layers: layers, activeLayer: activeLayer, ropes: ropes }));
+    localStorage.setItem(LS_KEY, boardStateJSON());
     boardUnsaved = false;
   } catch (e) { boardUnsaved = true; }
 }
@@ -58826,6 +58883,10 @@ const initState = loadState();
 let layers = initState.layers;
 let activeLayer = initState.activeLayer;
 let ropes = initState.ropes || [];
+// the size set in the "גודל הלוח" window: "נקה הכל" and ready designs
+// open on a board of this size
+let chosenSize = initState.size || null;
+function baseSize() { return chosenSize || { cols: BASE_COLS, rows: BASE_ROWS }; }
 let ropePick = null;   // session 27: the winch motor chosen by the rope tool, awaiting its load tap
 // `board` / `components` always reference the ACTIVE layer's data;
 // syncActive() writes reassigned references back into the layer, and
@@ -58852,14 +58913,22 @@ function bindActive() {
   layerHidden[activeLayer] = false;
   board = layers[activeLayer].b;
   components = layers[activeLayer].comps;
-  if (board[0].length !== COLS) { COLS = board[0].length; buildCells(); fitGrid(); }
+  if (board[0].length !== COLS || board.length !== ROWS) {
+    COLS = board[0].length;
+    ROWS = board.length;
+    buildCells();
+    fitGrid();
+    gridWrapEl.scrollLeft = (gridWrapEl.scrollWidth - gridWrapEl.clientWidth) / 2;
+    gridWrapEl.scrollTop = gridWrapEl.scrollHeight;   // drawings stand on the bottom row
+    syncPan();
+  }
 }
 function syncActive() {
   layers[activeLayer].b = board;
   layers[activeLayer].comps = components;
 }
-function resetToSingleLayer(cols = BASE_COLS) {
-  layers = [emptyLayer(cols)];
+function resetToSingleLayer(cols = baseSize().cols, rows = baseSize().rows) {
+  layers = [emptyLayer(cols, rows)];
   activeLayer = 0;
   ropes = [];
   layerHidden = [];
@@ -58894,6 +58963,7 @@ const ropeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 const cellEls = [];
 function buildCells() {
   const els = [];
+  cellEls.length = 0;
   for (let dr = 0; dr < ROWS; dr++) {
     const r = ROWS - 1 - dr;         // display top row = highest board row
     cellEls[r] = [];
@@ -58906,9 +58976,11 @@ function buildCells() {
   }
   gridEl.replaceChildren(...els, ropeSvg);
   gridEl.style.gridTemplateColumns = 'repeat(' + COLS + ', minmax(0, 1fr))';
+  gridEl.style.gridTemplateRows = 'repeat(' + ROWS + ', minmax(0, 1fr))';
   ropeSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
 }
-COLS = board[0].length;              // the drawing saved on this device may be a wide one
+COLS = board[0].length;              // the drawing saved on this device may have its own size
+ROWS = board.length;
 buildCells();
 // the rotating part drawn on its board cell: black tile with hinges,
 // blue insert, round hub and the plus-shaped hole
@@ -59449,7 +59521,8 @@ function handleRopeTap(r, c) {
 function cellAtPoint(x, y) {
   if (gridWrapEl.classList.contains('pan')) {   // the part scrolled out of view is not under the finger
     const w = gridWrapEl.getBoundingClientRect();
-    if (x < w.left || x > w.right) return null;
+    if (x < w.left || x > w.right - (gridWrapEl.classList.contains('panY') ? 40 : 0) ||
+        y < w.top || y > w.bottom - (gridWrapEl.classList.contains('panX') ? 40 : 0)) return null;
   }
   const rect = gridEl.getBoundingClientRect();
   const c = Math.floor((x - rect.left) / rect.width * COLS);
@@ -59702,7 +59775,7 @@ let redoStack = [];
 let strokeSnap = null;             // snapshot taken at pointerdown
 function snapshotState() {
   syncActive();
-  return JSON.stringify({ layers: layers, activeLayer: activeLayer, ropes: ropes });
+  return boardStateJSON();
 }
 function pushUndo(preSnap) {
   undoStack.push(preSnap);
@@ -59720,6 +59793,7 @@ function applySnapshot(snap) {
   layers = norm.layers;
   activeLayer = norm.activeLayer;
   ropes = norm.ropes || [];
+  chosenSize = norm.size || null;
   bindActive();
   saveBoard();
   renderBoard();
@@ -60009,18 +60083,7 @@ renderBoard();
 
 // ----- templates -----
 function loadTemplate(name) {
-  const rows = TEMPLATES[name];
-  if (!rows) return;
-  const snap = snapshotState();
-  resetToSingleLayer();   // templates are front-view designs: layer 1
-  for (let r = 0; r < ROWS && r < rows.length; r++) {
-    for (let c = 0; c < COLS && c < rows[r].length; c++) {
-      board[r][c] = CHAR_COLORS[rows[r][c]] || null;
-    }
-  }
-  saveBoard();
-  renderBoard();
-  pushUndoIfChanged(snap);
+  if (TEMPLATES[name]) applyDesignRows(templateBoardRows(name));   // front-view designs: layer 1
 }
 document.querySelectorAll('#templates button').forEach(b =>
   b.addEventListener('click', () => { loadTemplate(b.dataset.template); hideMore(); }));
@@ -60043,8 +60106,8 @@ document.getElementById('clearBtn').addEventListener('click', () => {
 // board's bottom-first rows when applied.
 function designRowsTopFirst(lines, mainId, accentId) {
   const out = [];
-  for (let r = 0; r < ROWS; r++) {
-    const line = lines[ROWS - 1 - r] || '';
+  for (let r = 0; r < BASE_ROWS; r++) {
+    const line = lines[BASE_ROWS - 1 - r] || '';
     const row = [];
     for (let c = 0; c < BASE_COLS; c++) {
       const ch = line[c] || '.';
@@ -60059,7 +60122,7 @@ function designRowsTopFirst(lines, mainId, accentId) {
 function templateDesignRows(templateName, charMap, mainId, accentId) {
   const src = TEMPLATES[templateName];
   const out = [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < BASE_ROWS; r++) {
     const line = (src && src[r]) || '';
     const row = [];
     for (let c = 0; c < BASE_COLS; c++) {
@@ -60302,7 +60365,7 @@ function wordBoardRows(word, color) {
   // a word wider than the usual board gets a wider one, with a free
   // column on each side
   const cols = word.width <= BASE_COLS ? BASE_COLS : word.width + 2;
-  const rows = emptyBoard(cols);
+  const rows = emptyBoard(cols, BASE_ROWS);
   const c0 = Math.floor((cols - word.width) / 2);
   for (let i = 0; i < 6; i++)
     for (let c = 0; c < word.width; c++)
@@ -60354,11 +60417,35 @@ function findTextColors(text) {
   found.sort((a, b) => a.idx - b.idx);
   return found.map(f => f.id);
 }
+// a ready design on a board of the chosen size: centred on a bigger
+// one; on a smaller one its empty margins go first, and the board
+// grows only if the design itself has no room
+function fitDesignRows(rows) {
+  const base = baseSize(), w = rows[0].length, h = rows.length;
+  if (w === base.cols && h === base.rows) return rows;
+  let minC = w, maxC = -1, maxR = -1, minR = h;
+  rows.forEach((row, r) => row.forEach((v, c) => {
+    if (!v) return;
+    minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+    minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+  }));
+  if (maxR < 0) return emptyBoard(base.cols, base.rows);
+  const cw = maxC - minC + 1, ch = maxR - minR + 1;
+  const cols = Math.max(base.cols, w > BASE_COLS ? w : cw), rowsN = Math.max(base.rows, ch);
+  const dc = cols >= w ? Math.floor((cols - w) / 2) : Math.floor((cols - cw) / 2) - minC;
+  const dr = Math.min(0, rowsN - 1 - maxR);
+  const out = emptyBoard(cols, rowsN);
+  for (let r = minR; r <= maxR; r++)
+    for (let c = minC; c <= maxC; c++)
+      if (rows[r][c]) out[r + dr][c + dc] = rows[r][c];
+  return out;
+}
 // load a full design (rows of colour ids) onto the board as ONE
 // undo step — shared by text creation and the gallery
 function applyDesignRows(rows) {
   const snap = snapshotState();
-  resetToSingleLayer(rows[0].length);   // text/gallery designs load into layer 1
+  rows = fitDesignRows(rows);
+  resetToSingleLayer(rows[0].length, rows.length);   // text/gallery designs load into layer 1
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       board[r][c] = rows[r][c];
@@ -60435,7 +60522,7 @@ function fitGrid() {
   // fitted the same way in scroll mode too — it cannot jump or
   // resize when the mode switches. Desktop scroll mode keeps the
   // classic CSS-sized full-width board.
-  if (boardMode === 'scroll' && COLS === BASE_COLS &&
+  if (boardMode === 'scroll' && COLS === BASE_COLS && ROWS === BASE_ROWS &&
       !window.matchMedia('(max-width: 1023px)').matches) {
     gridEl.style.width = '';
     gridEl.style.height = '';
@@ -60452,23 +60539,42 @@ function fitGrid() {
   const availW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const availH = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   if (availW < 10 || availH < 10) return;
-  // a wide board shrinks to fit only while its cells stay big enough to
-  // tap; past that it keeps its cells and slides sideways (#gridPan)
-  let cell = Math.min(availW / COLS, availH / ROWS);
-  const pan = COLS > BASE_COLS && cell < Math.min(24, availH / ROWS) - 0.01;
-  if (pan) cell = Math.min(24, (availH - 40) / ROWS);
-  gridWrapEl.classList.toggle('pan', pan);
+  // a big board shrinks to fit only while its cells stay big enough to
+  // tap; past that it keeps its cells and slides (#gridPan, #gridPanY)
+  const BAR = 40;
+  let cell = Math.min(availW / COLS, availH / ROWS), panX = false, panY = false;
+  if ((COLS > BASE_COLS || ROWS > BASE_ROWS) &&
+      cell < Math.min(24, availH / BASE_ROWS, availW / BASE_COLS) - 0.01) {
+    const c = Math.min(24, (availH - BAR) / BASE_ROWS, availW / BASE_COLS);
+    panX = c * COLS > availW + 0.01;
+    panY = c * ROWS > availH - (panX ? BAR : 0) + 0.01;
+    if (panY) panX = c * COLS > availW - BAR + 0.01;
+    if (panX || panY) cell = c;
+  }
+  gridWrapEl.classList.toggle('pan', panX || panY);
+  gridWrapEl.classList.toggle('panX', panX);
+  gridWrapEl.classList.toggle('panY', panY);
   gridEl.style.width = (cell * COLS) + 'px';
   gridEl.style.height = (cell * ROWS) + 'px';
   syncPan();
 }
 const gridPanEl = document.getElementById('gridPan');
+const gridPanYEl = document.getElementById('gridPanY');
 function syncPan() {
-  gridPanEl.max = Math.max(0, gridWrapEl.scrollWidth - gridWrapEl.clientWidth);
-  gridPanEl.style.width = gridWrapEl.clientWidth + 'px';
-  gridPanEl.value = gridWrapEl.scrollLeft;
+  const w = gridWrapEl, cs = window.getComputedStyle(w);
+  const panY = w.classList.contains('panY');
+  const viewH = w.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  gridPanEl.style.width = (w.clientWidth - (panY ? 40 : 0)) + 'px';
+  gridPanEl.parentNode.style.width = w.clientWidth + 'px';
+  gridPanEl.max = Math.max(0, w.scrollWidth - w.clientWidth);
+  gridPanEl.value = w.scrollLeft;
+  const h = Math.max(0, viewH - (w.classList.contains('panX') ? 40 : 0));
+  gridPanYEl.style.width = gridPanYEl.parentNode.style.height = h + 'px';
+  gridPanYEl.max = Math.max(0, w.scrollHeight - w.clientHeight);
+  gridPanYEl.value = w.scrollTop;
 }
 gridPanEl.addEventListener('input', () => { gridWrapEl.scrollLeft = +gridPanEl.value; });
+gridPanYEl.addEventListener('input', () => { gridWrapEl.scrollTop = +gridPanYEl.value; });
 gridWrapEl.addEventListener('scroll', syncPan);
 if (window.ResizeObserver) new ResizeObserver(() => fitGrid()).observe(gridWrapEl);
 window.addEventListener('resize', fitGrid);
@@ -62250,7 +62356,7 @@ function swapGalleryEntryIntoViewer(en) {
       ? pixelBoardRows(en.pixel)
       : en.design.build(en.design.main, en.design.accent);
   const cubes = [];
-  for (let r = 0; r < ROWS; r++)
+  for (let r = 0; r < rows.length; r++)
     for (let c = 0; c < rows[r].length; c++)
       if (rows[r][c]) cubes.push({ gx: c, gy: r, gz: 0, color: rows[r][c] });
   buildPaintModelFromSet({ cubes: cubes, comps: [] });
@@ -63084,7 +63190,7 @@ function setFromLayers(ls) {
   const comps = [];
   for (let k = 0; k < ls.length; k++) {
     const L = ls[k];
-    for (let r = 0; r < ROWS; r++) {
+    for (let r = 0; r < L.b.length; r++) {
       for (let c = 0; c < L.b[r].length; c++) {
         if (L.b[r][c]) cubes.push({ gx: c, gy: r, gz: k, color: L.b[r][c] });
       }
@@ -63767,9 +63873,9 @@ document.querySelectorAll('#galleryLevels .gLvlBtn').forEach(b =>
 
 function templateBoardRows(name) {
   const rows = TEMPLATES[name];
-  const out = emptyBoard(BASE_COLS);
+  const out = emptyBoard(BASE_COLS, BASE_ROWS);
   if (!rows) return out;
-  for (let r = 0; r < ROWS && r < rows.length; r++)
+  for (let r = 0; r < BASE_ROWS && r < rows.length; r++)
     for (let c = 0; c < BASE_COLS && c < rows[r].length; c++)
       out[r][c] = CHAR_COLORS[rows[r][c]] || null;
   return out;
@@ -63777,8 +63883,8 @@ function templateBoardRows(name) {
 // a pixel model as board rows (colour ids, bottom row first — the
 // stored char rows decode through the same CHAR_COLORS as templates)
 function pixelBoardRows(pm) {
-  const out = emptyBoard(BASE_COLS);
-  for (let r = 0; r < ROWS && r < pm.rows.length; r++)
+  const out = emptyBoard(BASE_COLS, BASE_ROWS);
+  for (let r = 0; r < BASE_ROWS && r < pm.rows.length; r++)
     for (let c = 0; c < BASE_COLS && c < pm.rows[r].length; c++)
       out[r][c] = CHAR_COLORS[pm.rows[r][c]] || null;
   return out;
@@ -63803,17 +63909,17 @@ function fillTurnedMark(ctx, cp, x, y) {
   ctx.restore();
 }
 function boardThumbURL(boardRows, comps) {
-  const cell = 14, pad = 4, cols = boardRows[0].length;
+  const cell = 14, pad = 4, cols = boardRows[0].length, nRows = boardRows.length;
   const cv = document.createElement('canvas');
   cv.width = cols * cell + pad * 2;
-  cv.height = ROWS * cell + pad * 2;
+  cv.height = nRows * cell + pad * 2;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, cv.width, cv.height);
   const list = comps || [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < nRows; r++) {
     for (let c = 0; c < cols; c++) {
-      const x = pad + c * cell, y = pad + (ROWS - 1 - r) * cell;
+      const x = pad + c * cell, y = pad + (nRows - 1 - r) * cell;
       const cp = compAtIn(list, r, c);
       ctx.strokeStyle = '#d7dee5';
       ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
@@ -63832,7 +63938,7 @@ function boardThumbURL(boardRows, comps) {
   for (const cp of list) {
     const d = compDims(cp);
     const x = pad + (cp.c + d.w / 2) * cell;
-    const y = pad + (ROWS - cp.r - d.h / 2) * cell;
+    const y = pad + (nRows - cp.r - d.h / 2) * cell;
     ctx.fillStyle = COMP_DEFS[cp.type].fg;
     fillTurnedMark(ctx, cp, x, y);
   }
@@ -63945,11 +64051,12 @@ function galleryEntryThumb(en) {
     if (norm) {
       // thumbnail: all layers merged into one board (the FRONT layer
       // wins a shared cell — it is what a viewer sees first)
-      const merged = emptyBoard(cols);
+      const nRows = norm.layers[0].b.length;
+      const merged = emptyBoard(cols, nRows);
       const mcomps = [];
       for (let k = norm.layers.length - 1; k >= 0; k--) {
         const L = norm.layers[k];
-        for (let r = 0; r < ROWS; r++)
+        for (let r = 0; r < nRows; r++)
           for (let c = 0; c < cols; c++)
             if (L.b[r][c]) merged[r][c] = L.b[r][c];
       }
@@ -64561,6 +64668,103 @@ function shiftPainting(dc, dr) {
   updateCounts();
   return true;
 }
+// ----- board size (גודל הלוח) -----
+// Every layer changes size together. The drawing keeps standing on its
+// row and stays centred sideways; when the board shrinks it slides only
+// as far as it must. Nothing painted is ever cut: a size the drawing
+// has no room in returns false and changes nothing. No undo step here,
+// so a caller can join it with its own change.
+function resizeBoard(cols, rows) {
+  if (!validSize({ cols: cols, rows: rows })) return false;
+  if (cols === COLS && rows === ROWS) return true;
+  syncActive();
+  const bb = paintingBBox();
+  let dc = Math.trunc((cols - COLS) / 2), dr = 0;
+  if (bb) {
+    if (bb.maxC - bb.minC + 1 > cols || bb.maxR - bb.minR + 1 > rows) return false;
+    dc = Math.max(-bb.minC, Math.min(cols - 1 - bb.maxC, dc));
+    dr = Math.min(0, rows - 1 - bb.maxR);
+  }
+  const oldCols = COLS, oldRows = ROWS;
+  ropePick = null;
+  for (const L of layers) {
+    const nb = emptyBoard(cols, rows);
+    for (let r = 0; r < oldRows; r++) for (let c = 0; c < oldCols; c++)
+      if (L.b[r][c]) nb[r + dr][c + dc] = L.b[r][c];
+    L.b = nb;
+    for (const cp of L.comps) { cp.r += dr; cp.c += dc; }
+  }
+  bindActive();                        // COLS and ROWS follow
+  rederiveRopes((l, r, c) => ({ layer: l, r: r + dr, c: c + dc }));
+  saveBoard();
+  renderBoard();
+  return true;
+}
+// make room for something of this size; never shrinks
+function growBoard(minCols, minRows) {
+  return resizeBoard(Math.max(COLS, minCols), Math.max(ROWS, minRows));
+}
+// the size chosen by hand: one undo step, and it stays the size of the
+// next drawings on this device too
+function setBoardSize(cols, rows) {
+  const snap = snapshotState();
+  if (!resizeBoard(cols, rows)) return false;
+  chosenSize = cols === BASE_COLS && rows === BASE_ROWS ? null : { cols: cols, rows: rows };
+  pushUndoIfChanged(snap);
+  saveBoard();
+  updateCounts();
+  return true;
+}
+const sizeModal = document.getElementById('sizeModal');
+const sizeInputs = { cols: document.getElementById('sizeCols'), rows: document.getElementById('sizeRows') };
+function sizeLimits() {
+  const bb = paintingBBox();
+  return { cols: [Math.max(MIN_SIZE, bb ? bb.maxC - bb.minC + 1 : 0), MAX_COLS],
+           rows: [Math.max(MIN_SIZE, bb ? bb.maxR - bb.minR + 1 : 0), MAX_ROWS] };
+}
+function openSizeModal() {
+  const lim = sizeLimits();
+  sizeInputs.cols.value = COLS;
+  sizeInputs.rows.value = ROWS;
+  document.getElementById('sizeErr').textContent = '';
+  document.getElementById('sizeNote').textContent = 'כמה משבצות יהיו בלוח. ' +
+    (paintingBBox() ? 'הציור נשמר, ולכן הלוח לא יקטן ממנו: רוחב ' + lim.cols[0] + ', גובה ' + lim.rows[0] + '.' : '');
+  sizeModal.classList.add('open');
+}
+function closeSizeModal() { sizeModal.classList.remove('open'); }
+// a number outside the limits is set to the nearest one that fits, with the reason
+function checkSize(key) {
+  const [lo, hi] = sizeLimits()[key], name = key === 'cols' ? 'הרוחב' : 'הגובה';
+  const v = Math.round(Number(sizeInputs[key].value));
+  if (sizeInputs[key].value.trim() && v >= lo && v <= hi) { sizeInputs[key].value = v; return ''; }
+  sizeInputs[key].value = v > hi ? hi : lo;
+  return v > hi ? name + ' הגדול ביותר הוא ' + hi : name + ' הקטן ביותר ' + (lo > MIN_SIZE ? 'לציור הזה ' : '') + 'הוא ' + lo;
+}
+document.getElementById('sizeBtn').addEventListener('click', openSizeModal);
+document.getElementById('sizeCancelBtn').addEventListener('click', closeSizeModal);
+sizeModal.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.size) {
+    sizeInputs[b.dataset.size].value = Number(sizeInputs[b.dataset.size].value) + Number(b.dataset.by);
+    document.getElementById('sizeErr').textContent = checkSize(b.dataset.size);
+  } else if (b.dataset.cols) {
+    sizeInputs.cols.value = b.dataset.cols;
+    sizeInputs.rows.value = b.dataset.rows;
+    document.getElementById('sizeErr').textContent = [checkSize('cols'), checkSize('rows')].filter(Boolean).join(' · ');
+  }
+});
+document.getElementById('sizeOkBtn').addEventListener('click', () => {
+  const err = [checkSize('cols'), checkSize('rows')].filter(Boolean).join(' · ');
+  if (err) { document.getElementById('sizeErr').textContent = err; return; }
+  setBoardSize(Number(sizeInputs.cols.value), Number(sizeInputs.rows.value));
+  closeSizeModal();
+  showToast('גודל הלוח: ' + COLS + ' על ' + ROWS + ' ✓');
+});
+sizeModal.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSizeModal();
+  else if (e.key === 'Enter' && e.target.tagName === 'INPUT') document.getElementById('sizeOkBtn').click();
+});
 function centerPainting() {
   const bb = paintingBBox();
   if (!bb) return false;
@@ -64624,8 +64828,9 @@ function rotatePainting(dir) {
   // refused whole — nothing changes. A motor's footprint swaps
   // with its orientation (2x1 מאוזן becomes 1x2 מאונך and back);
   // 2x2 and 1x1 parts are footprint-invariant.
-  // On a wider board both numbers follow its own centre.
-  const mid = (COLS - 1) / 2, sum = Math.floor(8.5 + mid), dif = Math.floor(8.5 - mid);   // 15 and 2 at 14 columns
+  // On a board of another size both numbers follow its own centre.
+  const midC = (COLS - 1) / 2, midR = (ROWS - 1) / 2;
+  const sum = Math.floor(midR + midC), dif = Math.floor(midR - midC);   // 15 and 2 on the usual board
   const mapCell = (r, c) => dir > 0 ? [sum - c, r - dif] : [c + dif, sum - r];
   for (const L of layers) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
@@ -64861,10 +65066,10 @@ function resolveSharedEntry() {
 function stepsFromLayers(ls) {
   return ls.map(L => {
     const cells = {};
-    for (let r = 0; r < ROWS; r++)
+    for (let r = 0; r < L.b.length; r++)
       for (let c = 0; c < L.b[r].length; c++)
         if (L.b[r][c]) cells[r + ',' + c] = L.b[r][c];
-    return { cells: cells, w: L.b[0].length, h: ROWS,
+    return { cells: cells, w: L.b[0].length, h: L.b.length,
       comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c,
         color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
         ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
@@ -65173,7 +65378,7 @@ function packGlyphRows(ch) {
   const w = Math.max(...g.map(r => r.length));
   const c0 = Math.floor((BASE_COLS - w) / 2);
   const rows = [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < BASE_ROWS; r++) {
     let row = '';
     for (let c = 0; c < BASE_COLS; c++) {
       let on = false;
@@ -66098,7 +66303,7 @@ function refreshWordView() {
   wordMsg.textContent = !text ? 'כתבו מילה והיא תופיע כאן'
     : !word ? 'אפשר לכתוב אותיות בעברית או באנגלית וספרות, בלי סימנים'
     : cells.length + ' קוביות' +
-      (word.width > BASE_COLS ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
+      (word.width > baseSize().cols ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
       (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '');
 }
 function openWordView() {
@@ -66310,6 +66515,9 @@ Object.assign(window.__paintTest, {
   nudgePainting: shiftPainting,
   mirrorPainting: mirrorPainting,
   rotatePainting: rotatePainting,
+  boardSize: () => ({ cols: COLS, rows: ROWS }),
+  setBoardSize: setBoardSize,
+  growBoard: growBoard,
   cellValue: (r, c) => board[r][c],
   layersSummary: () => layers.map(L => ({
     cells: countLayerCells(L),
