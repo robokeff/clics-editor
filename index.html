@@ -2,6 +2,8 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
+<meta name="site-version" content="35">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <style id="word-screen">
@@ -129,6 +131,10 @@
   #toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px);
     background: #1e5c2e; color: #fff; font-size: 18px; font-weight: 700; padding: 10px 22px;
     border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; z-index: 90; }
+  /* the version number: on the landing page and at the end of the 3D panel */
+  .siteVersion { font-size: 14px; font-weight: 700; }
+  .homeText .siteVersion { margin-top: 16px; color: #ffffff; }
+  #panelVersion { padding: 4px 12px 16px; text-align: center; color: #5a6b7c; }
   #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   #modelPage { display: none; position: fixed; inset: 0; z-index: 55; background: #eef3f8;
     overflow-y: auto; align-items: flex-start; justify-content: center; }
@@ -57187,6 +57193,7 @@ export {
       <button id="homeGalleryBtn" class="homeCta">🖼️ לגלריית הדגמים</button>
       <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
     </div>
+    <p class="siteVersion"></p>
     </div>
     <img id="homeArt" alt="">
   </section>
@@ -57283,6 +57290,7 @@ export {
       <button id="reset">↺ איפוס תצוגה</button>
       <button id="adminBtn">🔑 כניסת מנהל</button>
     </div>
+    <div id="panelVersion" class="siteVersion"></div>
     </div>
   </aside>
   <div id="scene"><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
@@ -57585,6 +57593,116 @@ export {
   window.__viewerTimer = setTimeout(function () {
     if (!window.__viewerReady) document.getElementById('fallback').style.display = 'block';
   }, 15000);
+</script>
+
+<script id="site-update">
+// ===== VERSION NUMBER + AUTOMATIC UPDATE (Baruch, 30.12) =====
+// The version is the site-version meta tag at the top of this file.
+// The page looks at the published file's tag when it opens, when it
+// comes back to the front, when the internet returns and every 15
+// minutes. When the published number is higher it downloads the new
+// file past the browser's cache and reloads, but only while nothing
+// can be lost: before the first touch, or on the landing page when no
+// hold objects. Elsewhere it waits. Without internet nothing happens.
+//
+// A feature that keeps something in memory only (not in localStorage)
+// adds a hold: window.siteUpdate.holds.push(() => true while there is
+// something to lose).
+// This is a plain script, apart from the editor's module, so that a
+// broken version can still replace itself with a fixed one.
+(function () {
+  const meta = document.querySelector('meta[name="site-version"]');
+  const mine = Number(meta && meta.content) || 0;
+  const DONE = 'clicsUpdatedTo', TRIED = 'clicsUpdateTried';
+  const CHECK_EVERY = 15 * 60000, RETRY_AFTER = 10 * 60000;
+  const api = window.siteUpdate = { version: mine, waiting: 0, holds: [], beforeReload: [], updated: false };
+  let touched = 0, lastCheck = 0, notBefore = 0, working = false;
+
+  function showVersion() {
+    document.querySelectorAll('.siteVersion').forEach(el => {
+      el.textContent = 'גרסה ' + mine +
+        (api.waiting ? ' · גרסה ' + api.waiting + ' תיטען מעצמה בדף הבית' : '');
+    });
+  }
+  showVersion();
+  if (!mine || !/^https?:$/.test(location.protocol)) return;
+  try {
+    api.updated = sessionStorage.getItem(DONE) === String(mine);
+    sessionStorage.removeItem(DONE);
+  } catch (e) { /* no storage: tryReload() will not reload either */ }
+
+  for (const type of ['pointerdown', 'touchstart', 'keydown', 'wheel', 'input'])
+    window.addEventListener(type, () => { touched = Date.now(); }, { capture: true, passive: true });
+
+  function canReload() {
+    if (!touched) return true;
+    if (!window.__viewerReady)      // still loading, or broken for good
+      return document.getElementById('fallback').style.display === 'block';
+    if (Date.now() - touched < 2000) return false;
+    try { if (api.holds.some(hold => hold())) return false; } catch (e) { return false; }
+    // the landing page itself is in front, with no window over it
+    const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    return !!front && document.getElementById('home').contains(front);
+  }
+
+  const versionIn = text => {
+    const m = /<meta name="site-version" content="(\d+)">/.exec(text);
+    return m ? Number(m[1]) : 0;
+  };
+  // Reads only the start of the published file.
+  async function publishedVersion(asRange) {
+    const res = await fetch(location.pathname + '?check=' + Date.now(),
+      { cache: 'no-store', headers: asRange ? { Range: 'bytes=0-2047' } : {} });
+    if (!res.ok) return 0;
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let text = '';
+    while (text.length < 20000 && !versionIn(text)) {
+      const part = await reader.read();
+      if (part.done) break;
+      text += decoder.decode(part.value, { stream: true });
+    }
+    reader.cancel().catch(() => {});
+    return versionIn(text);
+  }
+  async function check() {
+    if (document.hidden || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    let v = 0;
+    try { v = await publishedVersion(true); } catch (e) { /* some servers mishandle ranges */ }
+    if (!v) try { v = await publishedVersion(false); } catch (e) { /* no internet */ }
+    if (!v) { lastCheck = 0; return; }
+    api.waiting = v > mine ? v : 0;
+    showVersion();
+    tryReload();
+  }
+  async function tryReload() {
+    if (!api.waiting || working || Date.now() < notBefore || !canReload()) return;
+    working = true;
+    const target = api.waiting;
+    try {
+      // one try per version every 10 minutes, so a page can never
+      // keep reloading if an old copy comes back
+      const [v, at] = (sessionStorage.getItem(TRIED) || '').split('@').map(Number);
+      if (v === target && Date.now() - at < RETRY_AFTER) { notBefore = at + RETRY_AFTER; return; }
+      notBefore = Date.now() + 60000;
+      const res = await fetch(location.href.split('#')[0], { cache: 'reload' });
+      const text = res.ok ? await res.text() : '';
+      if (versionIn(text.slice(0, 20000)) < target || !text.trimEnd().endsWith('</html>')) return;
+      if (!canReload()) { notBefore = 0; return; }   // touched meanwhile
+      sessionStorage.setItem(TRIED, target + '@' + Date.now());
+      sessionStorage.setItem(DONE, String(versionIn(text.slice(0, 20000))));
+      api.beforeReload.forEach(fn => { try { fn(); } catch (e) { } });
+      location.reload();
+    } catch (e) { /* offline or no storage: stay on this version */ }
+    finally { working = false; }
+  }
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('online', check);
+  window.addEventListener('pageshow', check);
+  setInterval(check, CHECK_EVERY);
+  setInterval(tryReload, 3000);
+  check();
+})();
 </script>
 
 <script type="module">
@@ -58348,12 +58466,14 @@ function loadState() {
   } catch (e) { /* storage unavailable — start empty */ }
   return st;
 }
+let boardUnsaved = false;          // the last save to the device failed
 function saveBoard() {
   model3dStale = true;   // any board change invalidates the built 3D set
   syncActive();
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({ layers: layers, activeLayer: activeLayer, ropes: ropes }));
-  } catch (e) { /* ignore */ }
+    boardUnsaved = false;
+  } catch (e) { boardUnsaved = true; }
 }
 function countLayerCells(L) {
   let n = 0;
@@ -62467,9 +62587,10 @@ function loadLibrary() {
     }));
   } catch (err) { return []; }
 }
+let libraryUnsaved = false;
 function saveLibrary() {
-  try { localStorage.setItem(LS_LIB_KEY, JSON.stringify(library)); }
-  catch (err) { /* ignore */ }
+  try { localStorage.setItem(LS_LIB_KEY, JSON.stringify(library)); libraryUnsaved = false; }
+  catch (err) { libraryUnsaved = true; }
 }
 let library = loadLibrary();
 function entryCounts(e) {
@@ -64950,6 +65071,28 @@ Object.assign(window.__paintTest, {
     comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c, orient: cp.orient || null, color: cp.color || null }))
   }))
 });
+
+// ----- automatic update: what a reload would lose (see #site-update) -----
+// The board and the saved models are in localStorage. These are not:
+window.siteUpdate.holds.push(
+  () => boardUnsaved || libraryUnsaved,
+  () => adminOn,
+  () => !!videoRec || videoBox.classList.contains('done'),
+  // cubes or faces changed in 3D and not saved as a model
+  () => undoStack3d.length > 0 &&
+    !library.some(e => e.model3d && JSON.stringify(e.model3d) === snapshot3d()),
+  // a word or a description that was typed
+  () => ['wordInput', 'textGenInput'].some(id => document.getElementById(id).value.trim() !== ''));
+// the board's undo steps go through the reload
+const UPDATE_UNDO_KEY = 'clicsUpdateUndo';
+window.siteUpdate.beforeReload.push(() => sessionStorage.setItem(UPDATE_UNDO_KEY,
+  JSON.stringify({ undo: undoStack, redo: redoStack })));
+try {
+  const kept = JSON.parse(sessionStorage.getItem(UPDATE_UNDO_KEY) || 'null');
+  sessionStorage.removeItem(UPDATE_UNDO_KEY);
+  if (kept) { undoStack = kept.undo; redoStack = kept.redo; refreshUndoBtns(); }
+} catch (e) { /* start with no steps, as on any visit */ }
+if (window.siteUpdate.updated) showToast('האתר עודכן לגרסה ' + window.siteUpdate.version);
 
 window.__viewerReady = true;
 clearTimeout(window.__viewerTimer);
