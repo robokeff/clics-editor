@@ -57502,8 +57502,31 @@ const roots = {};
 for (const m of DATA.models) roots[m.id] = buildModelRoot(m);
 
 let currentId = null;
+// How far a self-driving model travels to each side of the centre
+// (0 = not driving). Declared here because the boot-time frameModel()
+// runs long before the motors engine below is evaluated.
+let driveLane = 0;
+// camera distance that keeps the model AND its driving lane in view
+function laneViewDist(s) {
+  const vFov = THREE.MathUtils.degToRad(camera.fov / 2);
+  const hFov = Math.atan(Math.tan(vFov) * camera.aspect);
+  return Math.max(s.radius / Math.sin(Math.min(vFov, hFov)),
+    (s.radius + driveLane) / Math.sin(hFov)) * 1.02;
+}
+// the key light (and its shadow frustum) travels with a driving model
+function aimKeyLight() {
+  const root = roots[currentId], s = root.userData.sphere;
+  key.target.position.copy(s.center).add(root.position);
+  key.position.copy(key.target.position)
+    .add(new THREE.Vector3(s.radius * 0.9, s.radius * 1.6, -s.radius * 0.6));
+  key.target.updateMatrixWorld();
+}
 function frameModel() {
   const s = roots[currentId].userData.sphere;
+  // a parked model is framed where it stands; a driving one is
+  // framed on its whole lane, which is centred on the origin
+  const center = s.center.clone();
+  if (!driveLane) center.add(roots[currentId].position);
   // fit the bounding sphere against the SMALLER field of view: in a
   // portrait canvas the horizontal fov is the tight one, and a wide
   // flat model (a session-20 word, 22 cubes wide) overflowed the
@@ -57513,13 +57536,11 @@ function frameModel() {
   const hFov = Math.atan(Math.tan(vFov) * camera.aspect);
   const dist = s.radius / Math.sin(Math.min(vFov, hFov)) * 1.02;
   const dir = new THREE.Vector3(0.95, 0.52, -1.5).normalize();
-  camera.position.copy(s.center).addScaledVector(dir, dist);
-  controls.target.copy(s.center);
+  camera.position.copy(center).addScaledVector(dir, driveLane ? laneViewDist(s) : dist);
+  controls.target.copy(center);
   controls.minDistance = s.radius * 0.7;
   controls.maxDistance = dist * 3.2;
-  key.position.copy(s.center).add(new THREE.Vector3(s.radius * 0.9, s.radius * 1.6, -s.radius * 0.6));
-  key.target.position.copy(s.center);
-  key.target.updateMatrixWorld();
+  aimKeyLight();
   const d = s.radius * 1.5;
   Object.assign(key.shadow.camera, { left: -d, right: d, top: d, bottom: -d, far: dist * 4 });
   key.shadow.camera.updateProjectionMatrix();
@@ -59093,13 +59114,99 @@ function setLampsLit(on) {
 // ----- motors engine (session 15) -----
 // "הפעל מנועים" in the side panel runs the model's moving parts:
 // turntables (with a vertical motor below) spin continuously;
-// wheels paired with a VERTICAL motor spin in place; a model with
-// at least one HORIZONTAL motor paired with a wheel DRIVES on the
-// ground plane, steered by the remote (hold ▲▼◀▶ or the keyboard
-// arrows). OFF stops everything and hides the remote. Driving moves
-// paintRoot only — the camera stays the user's (OrbitControls keeps
-// working; nothing fights it).
+// a model with a motorised wheel DRIVES on the ground plane.
+// Baruch (29.12): "כאשר המנועים מסתובבים הדגם לא זז רק הגלגל מסתובב
+// במקום" — so the model now sets off by itself when the motors start,
+// back and forth across the view, whichever way the motor was placed.
+// Any remote button (or keyboard arrow) takes over from there.
+// Wheels ROLL: their axle points at the model's front, so the model
+// travels along the board's width, and each wheel turns exactly as
+// far as it travels. A wheel on a vertical motor high above the
+// ground (a fan, a mill) still spins in place. OFF stops everything
+// and hides the remote. The camera steps back once, when the drive
+// starts, so the lane fits; after that it stays the user's.
+const DRIVE_SPEED = 16, DRIVE_LIMIT = 55;
 let motorsOn = false;
+let cruiseDir = 0;      // 1 | -1 while driving by itself, 0 = remote only
+let driveV = 0;         // current speed along the model's own x axis
+let laneView = 0;       // seconds left of the one-time camera step back
+controls.addEventListener('start', () => { laneView = 0; });
+function startCruise() {
+  cruiseDir = 1;
+  driveV = 0;
+  driveLane = 0;
+  laneView = 0;
+  if (currentId !== 'paint_model' || !paintRoot || !motorWheels().drive.length) return;
+  driveLane = Math.min(DRIVE_LIMIT, Math.max(paintRoot.userData.sphere.radius * 0.8, PITCH * 2));
+  laneView = 1.2;
+}
+// Sort the wheels: `drive` push the model, `spin` turn in place,
+// `free` have no motor but stand on the ground and roll along.
+// Standing = within one row of the model's lowest row.
+function motorWheels() {
+  let low = Infinity;
+  for (const m of paintCubes.values()) low = Math.min(low, m.userData.gy);
+  for (const m of paintCompMeshes) low = Math.min(low, Math.round((m.userData.pos || m.position).z / PITCH));
+  const live = w => w.pivot.parent;          // not erased in the 3D edit mode
+  const stands = w => w.mesh.userData.cell.row <= low + 1;
+  const drives = w => (w.motorSet.orient || 'v') === 'h' || stands(w);
+  const powered = wheelPivots.filter(live);
+  return {
+    drive: powered.filter(drives),
+    spin: powered.filter(w => !drives(w)),
+    free: freeWheels.filter(w => live(w) && stands(w))
+  };
+}
+// turn a wheel by the distance its own contact point travelled
+function rollWheel(w, dx, dYaw) {
+  const z = paintTilt.position.z - w.pivot.position.y;
+  w.pivot.rotation.y += (dx + dYaw * z) / wheelAxleLocal(w.mesh.userData.comp).z;
+}
+function tickDrive(dt) {
+  const wheels = motorWheels();
+  for (const w of wheels.spin) w.pivot.rotation.y -= dt * 4;
+  if (!wheels.drive.length || currentId !== 'paint_model' || !paintRoot) return;
+  const rolling = wheels.drive.concat(wheels.free);
+  // session 29: while filming, the wheels turn IN PLACE
+  // (presentation first — the model never drives out of frame)
+  if (videoRec) {
+    for (const w of rolling) rollWheel(w, DRIVE_SPEED * dt, 0);
+    return;
+  }
+  const fwd = (driveHeld.has('up') ? 1 : 0) - (driveHeld.has('down') ? 1 : 0);
+  const turn = (driveHeld.has('left') ? 1 : 0) - (driveHeld.has('right') ? 1 : 0);
+  if (driveHeld.size) cruiseDir = 0;         // the remote takes over
+  const pos = paintRoot.position;
+  const dYaw = turn * dt * 1.5;
+  paintRoot.rotation.y += dYaw;
+  const hx = Math.cos(paintRoot.rotation.y), hz = -Math.sin(paintRoot.rotation.y);
+  const along = pos.x * hx + pos.z * hz;
+  if (cruiseDir && along * cruiseDir > driveLane) cruiseDir = -cruiseDir;
+  // ease into the wanted speed, so starts and reversals look real
+  driveV += ((fwd || cruiseDir) * DRIVE_SPEED - driveV) * (1 - Math.exp(-dt * 7));
+  if (Math.abs(driveV) < 0.05) driveV = 0;
+  let dx = driveV * dt;
+  const nx = pos.x + hx * dx, nz = pos.z + hz * dx;
+  if (Math.hypot(nx, nz) <= DRIVE_LIMIT || Math.hypot(nx, nz) < Math.hypot(pos.x, pos.z)) {
+    pos.x = nx;
+    pos.z = nz;
+  } else {
+    dx = 0;
+    driveV = 0;
+    cruiseDir = -cruiseDir;
+  }
+  for (const w of rolling) rollWheel(w, dx, dYaw);
+  aimKeyLight();
+  if (laneView > 0) {
+    laneView -= dt;
+    const s = paintRoot.userData.sphere, k = 1 - Math.exp(-dt * 6);
+    const arm = camera.position.clone().sub(controls.target);
+    const want = Math.max(arm.length(), laneViewDist(s));
+    controls.target.lerp(s.center, k);
+    arm.setLength(arm.length() + (want - arm.length()) * k);
+    camera.position.copy(controls.target).add(arm);
+  }
+}
 const driveHeld = new Set();
 let lastMotorTick = 0;
 const motorsBtn = document.getElementById('motorsBtn');
@@ -59110,6 +59217,8 @@ function refreshMotorHint() {
   motorHintEl.classList.toggle('show', undriven);
 }
 function setMotorsOn(on) {
+  if (!on) { cruiseDir = 0; driveV = 0; driveLane = 0; laneView = 0; }
+  else if (!motorsOn) startCruise();
   motorsOn = !!on;
   document.body.classList.toggle('motorsOn', motorsOn);
   motorsBtn.textContent = motorsOn ? '⏹ עצור מנועים' : '⚙️ הפעל מנועים';
@@ -59147,7 +59256,7 @@ document.querySelectorAll('#remote button[data-dir]').forEach(btn => {
   const dir = btn.dataset.dir;
   btn.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (dir === 'stop') { driveHeld.clear(); return; }
+    if (dir === 'stop') { driveHeld.clear(); cruiseDir = 0; driveV = 0; return; }
     driveHeld.add(dir);
     btn.classList.add('held');
   });
@@ -59174,28 +59283,7 @@ function tickMotors(now) {
   if (dt <= 0) return;
   for (const s of turntableSpinners)
     if (s.driven && s.group) s.group.rotation[s.axis] -= dt * (s.axis === 'y' ? 4 : 2.4);
-  const fwd = (driveHeld.has('up') ? 1 : 0) - (driveHeld.has('down') ? 1 : 0);
-  const turn = (driveHeld.has('left') ? 1 : 0) - (driveHeld.has('right') ? 1 : 0);
-  let hasDrive = false;
-  for (const w of wheelPivots) {
-    if ((w.motorSet.orient || 'v') === 'h') {
-      hasDrive = true;
-      // session 29: while filming, drive wheels spin IN PLACE
-      // (presentation first — the model never drives out of frame)
-      if (fwd || videoRec) w.pivot.rotation.y -= (fwd || 1) * dt * 7;
-    } else {
-      w.pivot.rotation.y -= dt * 4;
-    }
-  }
-  if ((fwd || turn) && hasDrive && currentId === 'paint_model' && paintRoot) {
-    paintRoot.rotation.y += turn * dt * 1.5;
-    if (fwd) {
-      const sp = fwd * dt * 16;
-      const nx = paintRoot.position.x - Math.sin(paintRoot.rotation.y) * sp;
-      const nz = paintRoot.position.z - Math.cos(paintRoot.rotation.y) * sp;
-      if (Math.hypot(nx, nz) <= 55) { paintRoot.position.x = nx; paintRoot.position.z = nz; }
-    }
-  }
+  tickDrive(dt);
   // session 27: the shared lift — every rope's load rises or lowers
   // together, each clamped to its own limits (bottom on the ground,
   // top one cell below its winch motor)
@@ -60092,6 +60180,7 @@ function addPlusAxle(mesh, y0, y1) {
 // pivots the Session-15 animation turns — paired wheels and
 // turntable groups. Filled by buildPaintModelFromSet.
 let wheelPivots = [];      // {pivot, mesh, motorOrient, motorSet}
+let freeWheels = [];       // {pivot, mesh} — wheels without a motor; they roll along when the model drives
 let turntableSpinners = []; // {group, driven, axis}: 'z' above a motor, 'y' on its output
 let paintRopes = [];       // session 27: {motorMesh, group, line, meshes, motorCell, anchorCell, cells, lift, minLift, maxLift}
 let ropeLift = 0;          // session 27: the shared lift, in cells (all loads move together)
@@ -60126,6 +60215,7 @@ function updateRopeLine(rec) {
 // and by the 3D edit history, so an undo keeps the parts connected.
 function mountComps(set) {
   wheelPivots = [];
+  freeWheels = [];
   turntableSpinners = [];
   for (const cp of set.comps) {
     const mount = cp.type === 'motor' ? motorMount(set, cp) : null;
@@ -60153,6 +60243,16 @@ function mountComps(set) {
       paintTilt.add(pivot);
       if (isTT) turntableSpinners.push({ group: pivot, mesh: mesh, driven: true, axis: 'y' });
       else wheelPivots.push({ pivot: pivot, mesh: mesh, motorSet: motor });
+    } else if (cp.type === 'wheel' || cp.type === 'bigwheel') {
+      // no motor: same place as ever, but on a pivot so it can roll
+      const axle = wheelAxleLocal(cp.type);
+      const pivot = new THREE.Group();
+      pivot.position.set(cp.x, cp.y, cp.z).add(axle);
+      mesh.position.copy(axle).multiplyScalar(-1);
+      mesh.userData.pivot = pivot;
+      pivot.add(mesh);
+      paintTilt.add(pivot);
+      freeWheels.push({ pivot: pivot, mesh: mesh });
     } else {
       mesh.position.set(cp.x, cp.y, cp.z);
       if (mount && mount.part) {
@@ -60225,6 +60325,7 @@ function buildPaintModelFromSet(set) {
   paintCubes = new Map();
   paintCompMeshes = [];
   wheelPivots = [];
+  freeWheels = [];
   turntableSpinners = [];
   resetHistory3d();          // a freshly built model starts a new history
   paintTilt = new THREE.Group();
@@ -60290,6 +60391,7 @@ function buildPaintModelFromSet(set) {
   paintRoot.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
   roots['paint_model'] = paintRoot;
   showPaintModel();
+  if (motorsOn) { startCruise(); if (driveLane) frameModel(); }
 }
 function serializePaintModel() {
   const cubes = [];
@@ -62531,8 +62633,11 @@ Object.assign(window.__paintTest, {
     rootPos: paintRoot ? [Math.round(paintRoot.position.x * 10) / 10,
                           Math.round(paintRoot.position.z * 10) / 10] : null,
     rootRotY: paintRoot ? Math.round(paintRoot.rotation.y * 1000) / 1000 : 0,
-    hintShown: motorHintEl.classList.contains('show')
+    hintShown: motorHintEl.classList.contains('show'),
+    cruising: motorsOn && cruiseDir !== 0 && driveLane > 0,
+    lane: Math.round(driveLane * 10) / 10
   }),
+  freeWheelSpin: () => freeWheels.map(w => Math.round(w.pivot.rotation.y * 1000) / 1000),
   setMotorsOn: setMotorsOn,
   driveHold: (dir, on) => { if (on) driveHeld.add(dir); else driveHeld.delete(dir); },
   spinnersInfo: () => turntableSpinners.map(s => ({
