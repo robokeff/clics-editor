@@ -3,20 +3,66 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="35">
+<meta name="site-version" content="36">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <style id="wide-board">
   /* a board too wide for the screen slides sideways inside its place;
      the slider under it stays put (it works in paint mode too, where a
      finger on the board paints) */
-  #gridPan { display: none; }
-  #paintMain #gridWrap.pan { display: grid; grid-template-columns: max-content; justify-content: start; align-content: center;
-    direction: ltr; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
+  /* adding a gallery model or a word to the drawing: it floats over
+     the board (#stamp) and #placeBar takes the place of the tools */
+  #stamp { position: absolute; z-index: 3; pointer-events: none; outline: 3px dashed #e65100; outline-offset: 1px;
+    border-radius: 4px; box-shadow: 0 4px 16px rgba(16, 42, 67, .35); }
+  #placeBar, #placeTitle { display: none; }
+  body.placing #paintSide > :not(#placeBar), body.placing #paintTopRow > button,
+  body.placing #paintActions > *, body.placing .arrangeCluster > * { display: none !important; }
+  body.placing #placeTitle { display: block; flex: 1; align-self: center; text-align: center; font-size: 18px; font-weight: 800;
+    color: #16293d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.placing #placeBar { display: flex; flex-direction: column; gap: 8px; order: 2; }
+  body.placing #grid { touch-action: none; cursor: move; }
+  #placeMsg { font-size: 16px; line-height: 1.4; text-align: center; color: #33475c; min-height: 45px; }
+  #placeMsg.warn { color: #a02626; font-weight: 700; }
+  #placeBar .row { display: flex; gap: 6px; }
+  #placeBar .row.keys { direction: ltr; }
+  #placeBar button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 4px; font-family: inherit; font-size: 15.5px; font-weight: 700;
+    cursor: pointer; touch-action: manipulation; border-radius: 12px; border: 1.5px solid #b7c7d6; background: #fff; color: #16293d; }
+  #placeBar button:disabled { opacity: 0.4; cursor: default; }
+  #placeBar #placeOk { flex-grow: 2; min-height: 52px; font-size: 19px; background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+  #placeBar #placeCancel { min-height: 52px; background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
+  #paintMain #paintActions > #addModelBtn { flex-basis: 100%; background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
+  #galleryAddNote { display: none; padding: 10px 14px; margin-bottom: 8px; border-radius: 12px; font-size: 16px; font-weight: 700;
+    background: #e8f6ec; color: #1e5c2e; }
+  #gallery.adding #galleryAddNote { display: block; }
+  .gcard .gBtn.gAdd { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px; background: #1b7a3d; color: #ffffff; }
+  #wordAdd { min-height: 52px; font-size: 18px; border: 0; background: #1b7a3d; color: #ffffff; }
+  #wordAdd[hidden] { display: none; }
+  #gridPanBox, #gridPanYBox { display: none; }
+  #paintMain #gridWrap.pan { display: grid; grid-template-columns: max-content; justify-content: safe center; align-content: safe center;
+    direction: ltr; overflow: auto; scrollbar-width: none; overscroll-behavior: contain; }
   #paintMain #gridWrap.pan::-webkit-scrollbar { display: none; }
-  #paintMain #gridWrap.pan #grid { max-width: none; max-height: none; }
-  #paintMain #gridWrap.pan #gridPan { display: block; position: sticky; left: 0; justify-self: start; direction: ltr;
-    height: 36px; margin: 4px 0 0; accent-color: #1565c0; cursor: pointer; }
+  #paintMain #gridWrap.pan #grid { max-width: none; max-height: none; grid-area: 1 / 1; }
+  #paintMain #gridWrap.panX { grid-template-rows: max-content 40px; }
+  #paintMain #gridWrap.panY { grid-template-columns: max-content 40px; }
+  /* the sliders stay at the edges of the visible part */
+  #paintMain #gridWrap.panX #gridPanBox { display: block; grid-area: 1 / 1 / 3 / 3; position: sticky; left: 0; bottom: 0; z-index: 4;
+    align-self: end; justify-self: start; height: 40px; background: #f3f7fb; box-shadow: 0 10px 0 #f3f7fb; }
+  #gridPan { display: block; direction: ltr; height: 40px; margin: 0; accent-color: #1565c0; cursor: pointer; }
+  #paintMain #gridWrap.panY #gridPanYBox { display: block; grid-area: 1 / 1 / 2 / 3; position: sticky; right: 0; top: 0; z-index: 3;
+    align-self: start; justify-self: end; width: 40px; background: #f3f7fb; }
+  /* a sideways slider turned upright: the same control on every browser */
+  #gridPanY { position: absolute; left: 40px; top: 0; height: 40px; margin: 0; transform-origin: 0 0; transform: rotate(90deg);
+    direction: ltr; accent-color: #1565c0; cursor: pointer; touch-action: none; }
+  /* ----- board size window ----- */
+  #paintMain #paintActions > #sizeBtn { flex: 1 0 100%; }
+  .sizeRow { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 700; color: #16293d; }
+  .sizeRow label { flex: 1; }
+  .sizeRow input { width: 84px; min-width: 0; }
+  .sizeRow button, #sizePresets button { font-family: inherit; font-weight: 700; cursor: pointer; border: 1.5px solid #b7c7d6;
+    border-radius: 12px; background: #fff; color: #16293d; min-height: 48px; }
+  .sizeRow button { width: 48px; font-size: 24px; }
+  #sizePresets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #sizePresets button { font-size: 14.5px; padding: 4px 2px; }
 </style>
 <style id="word-screen">
   /* ===== WORD SCREEN (Baruch, 29.12) =====
@@ -334,18 +380,18 @@
   #compBar button:active { transform: scale(0.97); }
   /* session 15: motor orientation row — visible only while the
      motor tool is selected */
-  :is(#motorOrientRow, #compMoveRow) { display: none; gap: 8px; align-items: center; justify-content: center;
+  :is(#motorOrientRow, #compMoveRow, #springRow) { display: none; gap: 8px; align-items: center; justify-content: center;
     flex-wrap: wrap; margin-top: 8px; }
-  :is(#motorOrientRow, #compMoveRow).show { display: flex; }
-  :is(#motorOrientRow, #compMoveRow) .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
-  :is(#motorOrientRow, #compMoveRow) .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
-  :is(#motorOrientRow, #compMoveRow) button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  :is(#motorOrientRow, #compMoveRow, #springRow).show { display: flex; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
     border-radius: 10px; border: 2px solid #5b7a94; background: #eef4f9; color: #274b63;
     padding: 6px 14px; min-height: 38px; }
-  :is(#motorOrientRow, #compMoveRow) button.sel { background: #274b63; color: #fff; }
+  :is(#motorOrientRow, #compMoveRow, #springRow) button.sel { background: #274b63; color: #fff; }
   /* both rows stay in sight above the pinned create button, wherever
      the list of parts is scrolled to */
-  #paintMain :is(#motorOrientRow, #compMoveRow).show { position: sticky; bottom: 66px; top: 0; z-index: 2;
+  #paintMain :is(#motorOrientRow, #compMoveRow, #springRow).show { position: sticky; bottom: 66px; top: 0; z-index: 2;
     background: var(--ui-bg); padding: 6px 0; margin-top: 0; }
   #compMoveRow .keys { display: flex; gap: 6px; direction: ltr; }
   #compMoveRow .keys button { min-width: 44px; min-height: 44px; padding: 4px 8px; font-size: 18px; touch-action: manipulation; }
@@ -997,7 +1043,7 @@
     /* the commands flow under the board, in reading order */
     #paintMain #boardModes, #paintMain .paintRowLabel,
     #paintMain #palette, #paintMain #compBar,
-    #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar { order: 2; }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar { order: 2; }
     #paintMain #paintActions { order: 3; }
     /* the open 3D side panel on a narrow phone caps at ~85vw
        (session 28 fixed it at 320px — 89% of a 360px screen) */
@@ -1074,14 +1120,14 @@
 
   /* ---------- one button language ---------- */
   #paintTopRow button, #boardModes button, #layerBar button, #paintActions button,
-  :is(#motorOrientRow, #compMoveRow) button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
+  :is(#motorOrientRow, #compMoveRow, #springRow) button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
   #sidePanel #editbar button, #sidePanel #bar button, #sidePanel header button,
   #instrHead button, .gLvlBtn, .gBtn, .libItem button, #exportClose, #textGenBtn {
     border-width: 1.5px; border-style: solid; border-color: var(--ui-line); background: #ffffff; color: var(--ui-ink);
     border-radius: 12px; font-family: inherit; font-weight: 700; cursor: pointer;
   }
   #generateBtn, #textGenBtn, #boardModes button.active, #layerBar #layerGhost.on,
-  :is(#motorOrientRow, #compMoveRow) button.sel, .gLvlBtn.sel, #compBar button.sel,
+  :is(#motorOrientRow, #compMoveRow, #springRow) button.sel, .gLvlBtn.sel, #compBar button.sel,
   #sidePanel #editbar #editModes button.active, #sidePanel #editbar #motorsBtn.active {
     background: var(--ui-blue); border-color: var(--ui-blue); color: #ffffff;
   }
@@ -1282,12 +1328,12 @@
     #paintMain #paintSide > * { width: 100%; }
     #paintMain #paintCount, #paintMain #saveForm { order: 2; }
     #paintMain #palette, #paintMain #paintActions > button { order: 3; }
-    #paintMain #compBar, #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar,
+    #paintMain #compBar, #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar,
     #paintMain #paintSide > .paintRowLabel { order: 4; }
     #paintMain #paintSide > #boardModes + .paintRowLabel { display: none; }
     #paintMain .arrangeCluster > button { order: 5; }
     #paintMain #boardModes { order: 6; }
-    #paintMain :is(#motorOrientRow, #compMoveRow).show { top: calc(72px + var(--ui-board)); }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow).show { top: calc(72px + var(--ui-board)); }
     /* a focused field stops below the pinned board, not under it */
     #paintMain { scroll-padding: calc(80px + var(--ui-board)) 0 66px; }
     #paintMain #paintActions > #generateBtn { order: 9; }
@@ -1341,7 +1387,7 @@
       min-height: 0; overflow-y: auto; padding: 0 2px 8px; }
     #paintMain #paintSide > #palette, #paintMain #paintActions > button,
     #paintMain #paintSide > .paintRowLabel, #paintMain #compBar,
-    #paintMain :is(#motorOrientRow, #compMoveRow), #paintMain #layerBar { order: 1; }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar { order: 1; }
     #paintMain .arrangeCluster > button { order: 2; }
     #paintMain #paintCount, #paintMain #saveForm { order: 0; }
     #paintMain #boardModes { order: 3; }
@@ -57400,6 +57446,7 @@ export {
   </div>
   <canvas id="wordCanvas" role="img"></canvas>
   <div id="wordMsg" aria-live="polite"></div>
+  <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
   <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
 </div>
 <div id="exportView">
@@ -57509,6 +57556,7 @@ export {
       <button id="galleryBtnPaint">גלריית דגמים</button>
       <button id="moreBtn">עוד כלים</button>
       <button id="wordBtnPaint">✍️ מילה</button>
+      <span id="placeTitle"></span>
     </div>
     <div id="paintSide">
     <div id="boardModes">
@@ -57533,6 +57581,7 @@ export {
       <button data-comp="buttonmod"><img class="compIcon" data-comp-icon="buttonmod" alt=""><span>מודול כפתור 1×1</span></button>
       <button data-comp="lamp"><img class="compIcon" data-comp-icon="lamp" alt=""><span>מנורה 1×1</span></button>
       <button data-comp="turntable"><img class="compIcon" data-comp-icon="turntable" alt=""><span>חלק מסובב 1×1</span></button>
+      <button data-comp="spring"><img class="compIcon" data-comp-icon="spring" alt=""><span>קפיץ ספירלה</span></button>
       <button data-comp="rope"><span>🪢 חבל</span></button>
       <button data-comp="led"><span>🖥️ מסך לד</span></button>
       <button data-comp="lampseq"><span>🚦 רצף מנורה</span></button>
@@ -57542,6 +57591,13 @@ export {
       <button id="moV">מאונך</button>
       <button id="moH" class="sel">מאוזן</button>
       <span class="moHint" id="moHint">הקש על מנוע קיים בלוח כדי לסובב אותו</span>
+    </div>
+    <div id="springRow">
+      <span class="moLabel">אורך הקפיץ:</span>
+      <button id="springLess" aria-label="קפיץ קצר יותר">−</button>
+      <span class="moLabel" id="springLenText" aria-live="polite"></span>
+      <button id="springMore" aria-label="קפיץ ארוך יותר">＋</button>
+      <span class="moHint">הקש על חלק מסובב כדי לחבר לו קפיץ, ואז בחר צבע והקש עליו שוב כדי לשים חלק על הקפיץ</span>
     </div>
     <div id="compMoveRow">
       <span class="moLabel" id="cmLabel"></span>
@@ -57564,12 +57620,33 @@ export {
       <button id="layerGhost" class="on" aria-label="הצג או הסתר את כל שאר השכבות" title="הצג או הסתר את כל שאר השכבות">👁</button>
       <div id="layerList"></div>
     </div>
+    <div id="placeBar" role="group" aria-label="מיקום על הלוח">
+      <div id="placeMsg" aria-live="polite"></div>
+      <div class="row">
+        <button data-side="above">מעל</button>
+        <button data-side="below">מתחת</button>
+        <button data-side="right">מימין</button>
+        <button data-side="left">משמאל</button>
+      </div>
+      <div class="row keys">
+        <button data-dir="left" aria-label="הזז שמאלה">◀</button>
+        <button data-dir="up" aria-label="הזז למעלה">▲</button>
+        <button data-dir="down" aria-label="הזז למטה">▼</button>
+        <button data-dir="right" aria-label="הזז ימינה">▶</button>
+      </div>
+      <div class="row">
+        <button id="placeOk">✓ הוסף כאן</button>
+        <button id="placeCancel">ביטול</button>
+      </div>
+    </div>
     <div id="paintActions">
+      <button id="addModelBtn">➕ הוסף דגם מהגלריה לציור</button>
       <button id="generateBtn">צור דגם תלת־ממדי</button>
       <button id="saveBtnPaint">שמור דגם</button>
       <button id="clearBtn">נקה הכל</button>
       <button id="undoBtn" disabled>↩ חזור</button>
       <button id="redoBtn" disabled>↪ שחזר</button>
+      <button id="sizeBtn">📐 גודל הלוח</button>
       <!-- sessions 24+25: the סידור (arrange) cluster — the whole
            painting moves/transforms as one block -->
       <span class="arrangeCluster">
@@ -57586,7 +57663,7 @@ export {
     </div>
     <div id="paintCount"></div>
     </div>
-    <div id="gridWrap"><div id="grid"></div><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div>
+    <div id="gridWrap"><div id="grid"></div><div id="gridPanBox"><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div><div id="gridPanYBox"><input id="gridPanY" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח למעלה ולמטה"></div></div>
   </div>
   <div id="paintMore">
     <div id="moreHead">
@@ -57637,6 +57714,7 @@ export {
     <div id="galleryTitle">גלריית דגמים</div>
     <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
   </div>
+  <div id="galleryAddNote">➕ בחרו דגם להוספה. הציור שעל הלוח נשאר.</div>
   <input id="gallerySearch" type="search" placeholder="חיפוש דגם…">
   <div id="galleryLevels">
     <button class="gLvlBtn sel" data-lvl="0">הכול</button>
@@ -57692,6 +57770,30 @@ export {
       <button id="renameOkBtn">שמור שם</button>
       <button id="renameOrigBtn">↩ שם מקורי</button>
       <button id="renameCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="sizeModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="sizeTitle">
+  <div class="modalCard">
+    <div class="modalTitle" id="sizeTitle">📐 גודל הלוח</div>
+    <div class="modalText" id="sizeNote"></div>
+    <div class="sizeRow"><label for="sizeCols">רוחב</label>
+      <button data-size="cols" data-by="1" aria-label="הגדל רוחב">+</button>
+      <input id="sizeCols" type="number" inputmode="numeric">
+      <button data-size="cols" data-by="-1" aria-label="הקטן רוחב">−</button></div>
+    <div class="sizeRow"><label for="sizeRows">גובה</label>
+      <button data-size="rows" data-by="1" aria-label="הגדל גובה">+</button>
+      <input id="sizeRows" type="number" inputmode="numeric">
+      <button data-size="rows" data-by="-1" aria-label="הקטן גובה">−</button></div>
+    <div id="sizePresets">
+      <button data-cols="14" data-rows="18">רגיל<br>14 על 18</button>
+      <button data-cols="24" data-rows="24">גדול<br>24 על 24</button>
+      <button data-cols="40" data-rows="30">ענק<br>40 על 30</button>
+    </div>
+    <div class="modalErr" id="sizeErr" role="alert"></div>
+    <div class="modalBtns">
+      <button id="sizeOkBtn">שנה גודל</button>
+      <button id="sizeCancelBtn">ביטול</button>
     </div>
   </div>
 </div>
@@ -58481,6 +58583,7 @@ renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
   tickProg(performance.now());
+  tickSprings(performance.now());
   tickSeqs(performance.now());
   tickRotate();
   renderer.render(scene, camera);
@@ -58489,12 +58592,13 @@ renderer.setAnimationLoop(() => {
 // ---------- paint board (לוח צביעה) + cube editing ----------
 // The board is 14 columns wide and widens for a drawing that needs more
 // (Baruch, 30.12: a word wider than the board could not be edited).
-// COLS is the width of the board that is open NOW; it follows the
-// loaded layers (bindActive). Saved models and ready designs carry
-// their own width in their rows, so code that reads those uses it.
-const BASE_COLS = 14, MAX_COLS = 200;
-let COLS = BASE_COLS;
-const ROWS = 18, PITCH = 6.35, CUBE_CZ = 3.175;
+// The size can also be chosen by hand ("תאפשר לקבוע את גודל הלוח").
+// COLS and ROWS are the size of the board that is open NOW; they follow
+// the loaded layers (bindActive). Saved models and ready designs carry
+// their own size in their rows, so code that reads those uses it.
+const BASE_COLS = 14, BASE_ROWS = 18, MIN_SIZE = 6, MAX_COLS = 200, MAX_ROWS = 60;
+let COLS = BASE_COLS, ROWS = BASE_ROWS;
+const PITCH = 6.35, CUBE_CZ = 3.175;
 const WHEEL_R = { wheel: PITCH * 0.75, bigwheel: PITCH * 1.25 };
 const LS_KEY = 'clicsPaintBoardV1';
 const PALETTE = [
@@ -58607,22 +58711,22 @@ function compDims(cp) {
   const d = COMP_DEFS[cp.type];
   return { w: d.w, h: d.h };
 }
-function emptyBoard(cols = COLS) {
-  return Array.from({ length: ROWS }, () => Array(cols).fill(null));
+function emptyBoard(cols = COLS, rows = ROWS) {
+  return Array.from({ length: rows }, () => Array(cols).fill(null));
 }
 function validBoard(b) {
-  return Array.isArray(b) && b.length === ROWS &&
-    Array.isArray(b[0]) && b[0].length >= BASE_COLS && b[0].length <= MAX_COLS &&
+  return Array.isArray(b) && b.length >= MIN_SIZE && b.length <= MAX_ROWS &&
+    Array.isArray(b[0]) && b[0].length >= MIN_SIZE && b[0].length <= MAX_COLS &&
     b.every(r => Array.isArray(r) && r.length === b[0].length);
 }
-function validComp(cp) { return validCompIn(cp, COLS); }
-function validCompIn(cp, cols) {
+function validComp(cp) { return validCompIn(cp, COLS, ROWS); }
+function validCompIn(cp, cols, rows) {
   if (!cp || !COMP_DEFS[cp.type]) return false;
   const d = compDims(cp);
   return cp.r >= 0 && cp.c >= 0 &&
-    cp.r + d.h <= ROWS && cp.c + d.w <= cols;
+    cp.r + d.h <= rows && cp.c + d.w <= cols;
 }
-function emptyLayer(cols = COLS) { return { b: emptyBoard(cols), comps: [] }; }
+function emptyLayer(cols = COLS, rows = ROWS) { return { b: emptyBoard(cols, rows), comps: [] }; }
 // Normalize ANY saved board shape into { layers, activeLayer }.
 // History of the saved shape under the same key clicsPaintBoardV1:
 // the oldest saves are a bare board array; then { b, comps } (a single
@@ -58641,6 +58745,12 @@ function validRopes(rp) {
                  anchor: { layer: x.anchor.layer, r: x.anchor.r, c: x.anchor.c },
                  cells: x.cells.map(cl => ({ dl: cl.dl, dr: cl.dr, dc: cl.dc })) }));
 }
+// the size chosen by hand, kept beside the drawing; null = the usual one
+function validSize(z) {
+  return z && Number.isInteger(z.cols) && Number.isInteger(z.rows) &&
+    z.cols >= MIN_SIZE && z.cols <= MAX_COLS && z.rows >= MIN_SIZE && z.rows <= MAX_ROWS
+    ? { cols: z.cols, rows: z.rows } : null;
+}
 function layersFromSaved(parsed) {
   if (Array.isArray(parsed)) {           // oldest format: board only
     if (validBoard(parsed)) return { layers: [{ b: parsed, comps: [] }], activeLayer: 0, ropes: [] };
@@ -58650,8 +58760,9 @@ function layersFromSaved(parsed) {
     if (Array.isArray(parsed.layers) && parsed.layers.length) {
       const ls = [];
       for (const L of parsed.layers) {
-        if (!L || !validBoard(L.b) || L.b[0].length !== parsed.layers[0].b[0].length) return null;
-        ls.push({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(cp => validCompIn(cp, L.b[0].length)) });
+        if (!L || !validBoard(L.b) || L.b[0].length !== parsed.layers[0].b[0].length ||
+            L.b.length !== parsed.layers[0].b.length) return null;
+        ls.push({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(cp => validCompIn(cp, L.b[0].length, L.b.length)) });
       }
       let a = parsed.activeLayer | 0;
       if (a < 0 || a >= ls.length) a = 0;
@@ -58664,16 +58775,16 @@ function layersFromSaved(parsed) {
         }
         cleanSeqs(cp);
       }
-      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes) };
+      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes), size: validSize(parsed.size) };
     }
     if (validBoard(parsed.b)) {          // single-layer format
-      return { layers: [{ b: parsed.b, comps: (Array.isArray(parsed.comps) ? parsed.comps.filter(cp => validCompIn(cp, parsed.b[0].length)) : []) }], activeLayer: 0, ropes: [] };
+      return { layers: [{ b: parsed.b, comps: (Array.isArray(parsed.comps) ? parsed.comps.filter(cp => validCompIn(cp, parsed.b[0].length, parsed.b.length)) : []) }], activeLayer: 0, ropes: [] };
     }
   }
   return null;
 }
 function loadState() {
-  const st = { layers: [emptyLayer()], activeLayer: 0 };
+  const st = { layers: [emptyLayer()], activeLayer: 0, size: null };
   try {
     const raw = localStorage.getItem(LS_KEY);
     if (!raw) return st;
@@ -58681,12 +58792,17 @@ function loadState() {
   } catch (e) { /* storage unavailable — start empty */ }
   return st;
 }
+function boardStateJSON() {
+  const o = { layers: layers, activeLayer: activeLayer, ropes: ropes };
+  if (chosenSize) o.size = chosenSize;
+  return JSON.stringify(o);
+}
 let boardUnsaved = false;          // the last save to the device failed
 function saveBoard() {
   model3dStale = true;   // any board change invalidates the built 3D set
   syncActive();
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify({ layers: layers, activeLayer: activeLayer, ropes: ropes }));
+    localStorage.setItem(LS_KEY, boardStateJSON());
     boardUnsaved = false;
   } catch (e) { boardUnsaved = true; }
 }
@@ -58729,6 +58845,17 @@ function lampColorId(cp) {
   return (cp && cp.type === 'lamp' && cp.color && DATA.colors[cp.color])
     ? cp.color : 'yellow';
 }
+// ----- spiral spring (Baruch, 30.12: "קפיץ ספירלה שמתחבר לחלק מסובב
+// ... ואני יכול לחבר לו חלק קליקס, מתקדם על הקפיץ, כמו מכונת ממתקים") -----
+// The spring belongs to a rotating part: { type: 'turntable', …,
+// spring: length in cells }. It runs along the part's axle: out of the
+// front, over the cells of the layers before it; or, lying above a
+// motor, straight up from the part's own cell.
+const SPRING_MIN = 2, SPRING_MAX = 8;
+function springLenOf(o) {          // a board component or a set component; 0 = none
+  const n = o && (o.type || o.comp) === 'turntable' ? o.spring : 0;
+  return Number.isInteger(n) && n >= SPRING_MIN && n <= SPRING_MAX ? n : 0;
+}
 // ----- sequences (Baruch, 29.12: "רצף של תמונות במסך ולקבוע כמה זמן
 // כל תמונה תוצג ... רצפים של המנורה בצבעים שונים וזמנים שונים") -----
 // Plain data beside the single picture / single colour, so that a
@@ -58764,6 +58891,7 @@ function normalizeLampSeq(v) {
 }
 function framePixels(f) { return [...f.pixels].map(ch => ch === '1'); }
 function cleanSeqs(cp) {
+  if (springLenOf(cp)) cp.spring = springLenOf(cp); else delete cp.spring;
   const ls = cp.type === 'controller' ? normalizeLedSeq(cp.ledSeq) : null;
   const ps = cp.type === 'lamp' ? normalizeLampSeq(cp.lampSeq) : null;
   if (ls) {
@@ -58776,12 +58904,14 @@ function cleanSeqs(cp) {
   } else delete cp.lampSeq;
 }
 function copySeqs(from, to) {
+  if (springLenOf(from)) to.spring = springLenOf(from);
   if (from.ledSeq) to.ledSeq = JSON.parse(JSON.stringify(from.ledSeq));
   if (from.lampSeq) to.lampSeq = JSON.parse(JSON.stringify(from.lampSeq));
 }
 function secText(ms) { return ms / 1000 + ' שנ׳'; }
 // the sequence in words, for the instructions page
 function seqTextOf(cp) {
+  if (springLenOf(cp)) return 'עם קפיץ ספירלה באורך ' + springLenOf(cp);
   const ls = cp.type === 'controller' && normalizeLedSeq(cp.ledSeq);
   if (ls) return ls.frames.map(f => '"' + f.name + '" ' + secText(f.ms)).join(', ');
   const ps = cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq);
@@ -58803,6 +58933,10 @@ const initState = loadState();
 let layers = initState.layers;
 let activeLayer = initState.activeLayer;
 let ropes = initState.ropes || [];
+// the size set in the "גודל הלוח" window: "נקה הכל" and ready designs
+// open on a board of this size
+let chosenSize = initState.size || null;
+function baseSize() { return chosenSize || { cols: BASE_COLS, rows: BASE_ROWS }; }
 let ropePick = null;   // session 27: the winch motor chosen by the rope tool, awaiting its load tap
 // `board` / `components` always reference the ACTIVE layer's data;
 // syncActive() writes reassigned references back into the layer, and
@@ -58829,14 +58963,22 @@ function bindActive() {
   layerHidden[activeLayer] = false;
   board = layers[activeLayer].b;
   components = layers[activeLayer].comps;
-  if (board[0].length !== COLS) { COLS = board[0].length; buildCells(); fitGrid(); }
+  if (board[0].length !== COLS || board.length !== ROWS) {
+    COLS = board[0].length;
+    ROWS = board.length;
+    buildCells();
+    fitGrid();
+    gridWrapEl.scrollLeft = (gridWrapEl.scrollWidth - gridWrapEl.clientWidth) / 2;
+    gridWrapEl.scrollTop = gridWrapEl.scrollHeight;   // drawings stand on the bottom row
+    syncPan();
+  }
 }
 function syncActive() {
   layers[activeLayer].b = board;
   layers[activeLayer].comps = components;
 }
-function resetToSingleLayer(cols = BASE_COLS) {
-  layers = [emptyLayer(cols)];
+function resetToSingleLayer(cols = baseSize().cols, rows = baseSize().rows) {
+  layers = [emptyLayer(cols, rows)];
   activeLayer = 0;
   ropes = [];
   layerHidden = [];
@@ -58871,6 +59013,7 @@ const ropeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 const cellEls = [];
 function buildCells() {
   const els = [];
+  cellEls.length = 0;
   for (let dr = 0; dr < ROWS; dr++) {
     const r = ROWS - 1 - dr;         // display top row = highest board row
     cellEls[r] = [];
@@ -58883,12 +59026,21 @@ function buildCells() {
   }
   gridEl.replaceChildren(...els, ropeSvg);
   gridEl.style.gridTemplateColumns = 'repeat(' + COLS + ', minmax(0, 1fr))';
+  gridEl.style.gridTemplateRows = 'repeat(' + ROWS + ', minmax(0, 1fr))';
   ropeSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
 }
-COLS = board[0].length;              // the drawing saved on this device may be a wide one
+COLS = board[0].length;              // the drawing saved on this device may have its own size
+ROWS = board.length;
 buildCells();
 // the rotating part drawn on its board cell: black tile with hinges,
 // blue insert, round hub and the plus-shaped hole
+const SPRING_SVG = d => 'url("data:image/svg+xml,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="none" stroke-linecap="round">' +
+  '<path stroke="#ffffff" stroke-width="6" d="' + d + '"/><path stroke="#5d6b78" stroke-width="3" d="' + d + '"/></g></svg>') +
+  '") center / 100% no-repeat';
+// seen from its end, and from its side
+const SPRING_END_BG = SPRING_SVG('M20 20c0-4 6-4 6 1c0 7-12 7-12-1c0-10 18-10 18 1c0 13-24 13-24-1c0-13 18-17 25-8');
+const SPRING_SIDE_BG = SPRING_SVG('M6 38C6 30 34 34 34 27S6 24 6 17S34 14 34 7S20 2 12 2');
 const TURNTABLE_CELL_BG = 'url("data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">' +
   '<path fill="#1b1c20" d="M8 6h5V2h4v4h6V2h4v4h5v3h6v9h-6v4h6v9h-6v3h-5v4h-4v-4h-6v4h-4v-4H8v-3H2v-9h6v-4H2V9h6z"/>' +
@@ -58924,6 +59076,7 @@ function paintCellEl(r, c) {
     if (cp.type === 'turntable') {
       el.textContent = '';
       el.style.background = TURNTABLE_CELL_BG + ', ' + (board[r][c] ? rgbCss(board[r][c]) : '#dfe6ee');
+      if (springLenOf(cp)) el.style.background = (liesOnMotor(components, cp) ? SPRING_SIDE_BG : SPRING_END_BG) + ', ' + el.style.background;
       const held = attachedCubeColor(cp);     // the cube it carries shows as a frame
       if (held) el.style.boxShadow = 'inset 0 0 0 4px ' + rgbCss(held);
     }
@@ -58940,6 +59093,9 @@ function paintCellEl(r, c) {
     el.style.color = gcp ? COMP_DEFS[gcp.type].fg : '';
     if (gcp && gcp.r === r && gcp.c === c) el.textContent = COMP_DEFS[gcp.type].mark;
     if (g) el.classList.add('ghost');
+    // a spring that starts elsewhere passes through this cell
+    const sp = springThrough(activeLayer, r, c);
+    if (sp) el.style.background = (sp.up ? SPRING_SIDE_BG : SPRING_END_BG) + ', ' + (el.style.background || '#ffffff');
   }
   // session 27: a rope shows as a small 🪢 badge on its winch motor
   // cell and on its load's anchor cell (active layer only — the
@@ -59221,6 +59377,7 @@ function placeComp(type, r, c) {
     if (prev && prev.led) placed.led = prev.led;
     if (prev) copySeqs(prev, placed);
   }
+  if (type === 'turntable' && same) copySeqs(same, placed);      // and a rotating part its spring
   // a lamp takes the currently selected paint colour (session 17):
   // placing a lamp on a lamp replaces it, which is also how a placed
   // lamp is RECOLOURED — pick a colour, tap the lamp with the lamp
@@ -59264,7 +59421,11 @@ function eraseAt(r, c) {
       return true;
     });
   }
-  if (cp) {
+  if (springLenOf(cp)) {                     // the spring comes off first, then the part
+    delete cp.spring;
+    saveBoard();
+    renderBoard();
+  } else if (cp) {
     components = components.filter(x => x !== cp);
     saveBoard();
     renderBoard();
@@ -59410,7 +59571,8 @@ function handleRopeTap(r, c) {
 function cellAtPoint(x, y) {
   if (gridWrapEl.classList.contains('pan')) {   // the part scrolled out of view is not under the finger
     const w = gridWrapEl.getBoundingClientRect();
-    if (x < w.left || x > w.right) return null;
+    if (x < w.left || x > w.right - (gridWrapEl.classList.contains('panY') ? 40 : 0) ||
+        y < w.top || y > w.bottom - (gridWrapEl.classList.contains('panX') ? 40 : 0)) return null;
   }
   const rect = gridEl.getBoundingClientRect();
   const c = Math.floor((x - rect.left) / rect.width * COLS);
@@ -59427,7 +59589,85 @@ function liesOnMotor(list, cp) {
   return !motorCovering(list, cp.r, cp.c) && list.some(m => m.type === 'motor' && m.orient !== 'h' &&
     m.r === cp.r - 1 && cp.c >= m.c && cp.c < m.c + compDims(m).w);
 }
+// The spring (if any) that takes up this cell: { cp, layer, up }.
+function springThrough(layer, r, c) {
+  for (let k = 0; k < layers.length && k <= layer; k++) {
+    const list = k === activeLayer ? components : layers[k].comps;
+    for (const cp of list) {
+      const n = springLenOf(cp);
+      if (!n || cp.c !== c) continue;
+      const up = liesOnMotor(list, cp);
+      if (up ? k === layer && r >= cp.r && r < cp.r + n : cp.r === r && layer > k && layer <= k + n)
+        return { cp: cp, layer: k, up: up };
+    }
+  }
+  return null;
+}
+// the cells where a part can sit on this spring, nearest first: above
+// a spring that runs forward, in front of one that stands up
+function springSeats(cp, layer, up) {
+  const out = [];
+  for (let i = 0; i < springLenOf(cp); i++)
+    out.push(up ? { layer: layer + 1, r: cp.r + i, c: cp.c } : { layer: layer + 1 + i, r: cp.r + 1, c: cp.c });
+  return out.filter(s => s.layer < MAX_LAYERS && s.r < ROWS);
+}
+function springMessage(msg, warn) {
+  const pc = document.getElementById('paintCount');
+  pc.textContent = msg;
+  pc.classList.toggle('warn', !!warn);
+}
+let springLen = 4;                 // length of the next spring
+function handleSpringTap(r, c) {
+  let cp = compAt(r, c);
+  if (cp && cp.type !== 'turntable' && cp.type !== 'motor') {
+    springMessage('הקפיץ מתחבר לחלק מסובב', true);
+    return;
+  }
+  if (!cp || cp.type === 'motor') {        // no rotating part here yet: it comes with the spring
+    placeComp('turntable', r, c);
+    cp = compAt(r, c);
+  }
+  const up = liesOnMotor(components, cp);
+  syncActive();
+  const next = layers[activeLayer + 1];
+  if (up ? board[r][c] : next && (next.b[r][c] || compAtIn(next.comps, r, c))) {
+    springMessage('כבר מחובר משהו לחלק המסובב. מחק אותו כדי לחבר קפיץ', true);
+    return;
+  }
+  cp.spring = springLen;
+  saveBoard();
+  renderBoard();
+  springMessage('הקפיץ חובר · עכשיו בחר צבע והקש עליו כדי לשים עליו חלק');
+}
+// paint colour on a rotating part with a spring: one more part on the
+// spring, in the first free place
+function putOnSpring(cp, layer) {
+  syncActive();
+  const up = liesOnMotor(layers[layer].comps, cp);
+  const free = springSeats(cp, layer, up).find(s => {
+    const L = layers[s.layer];
+    return !L || (!L.b[s.r][s.c] && !compAtIn(L.comps, s.r, s.c) && !springThrough(s.layer, s.r, s.c));
+  });
+  if (!free) { springMessage('אין עוד מקום פנוי על הקפיץ', true); return; }
+  while (layers.length <= free.layer) layers.push(emptyLayer());
+  layers[free.layer].b[free.r][free.c] = selectedColor;
+  saveBoard();
+  renderBoard();
+  springMessage('החלק הונח על הקפיץ · הוא בשכבה ' + (free.layer + 1));
+}
+function refreshSpringRow() {
+  document.getElementById('springRow').classList.toggle('show', paintTool === 'spring');
+  document.getElementById('springLenText').textContent = springLen + ' קוביות';
+  document.getElementById('springLess').disabled = springLen <= SPRING_MIN;
+  document.getElementById('springMore').disabled = springLen >= SPRING_MAX;
+}
+document.getElementById('springLess').addEventListener('click', () => { springLen = Math.max(SPRING_MIN, springLen - 1); refreshSpringRow(); });
+document.getElementById('springMore').addEventListener('click', () => { springLen = Math.min(SPRING_MAX, springLen + 1); refreshSpringRow(); });
 function attachedCubeColor(cp) {
+  if (springLenOf(cp)) {
+    const s = springSeats(cp, activeLayer, liesOnMotor(components, cp)).find(s => layers[s.layer] && layers[s.layer].b[s.r][s.c]);
+    return s ? layers[s.layer].b[s.r][s.c] : null;
+  }
   if (liesOnMotor(components, cp)) return board[cp.r][cp.c];
   const next = layers[activeLayer + 1];
   return next ? next.b[cp.r][cp.c] : null;
@@ -59487,6 +59727,10 @@ function paintAt(x, y, isDown) {
     }
     return;
   }
+  if (paintTool === 'spring') {
+    if (isDown) handleSpringTap(r, c);
+    return;
+  }
   if (paintTool === 'lampseq') {
     if (isDown) {
       const cp = compAt(r, c);
@@ -59509,10 +59753,16 @@ function paintAt(x, y, isDown) {
   if (paintTool === 'erase') { eraseAt(r, c); return; }
   const onPart = compAt(r, c);
   if (onPart && onPart.type === 'turntable') {   // a cube can be attached to the rotating part
-    if (isDown) attachCubeOnBoard(onPart);
+    if (isDown && springLenOf(onPart)) putOnSpring(onPart, activeLayer);
+    else if (isDown) attachCubeOnBoard(onPart);
     return;
   }
   if (onPart) return;                        // components are erased, not painted over
+  const spring = !board[r][c] && springThrough(activeLayer, r, c);
+  if (spring) {                              // the spring takes up this cell
+    if (isDown) putOnSpring(spring.cp, spring.layer);
+    return;
+  }
   // paint tool: set / recolour the cell. It NEVER erases — a cell or a
   // component is deleted only through eraseAt(): the eraser tool (מחק)
   // or the right mouse button (eraseAtPoint, below).
@@ -59533,6 +59783,7 @@ function eraseAtPoint(x, y) {
   if (cell) eraseAt(cell.r, cell.c);
 }
 gridEl.addEventListener('pointerdown', e => {
+  if (placing) { grabStamp(e); return; }
   if (boardMode === 'scroll') return;  // גלילה mode: don't capture the touch — the page scrolls
   // Right mouse button (button 2) starts an ERASE stroke; any other
   // button starts a normal stroke with the selected tool. Either way
@@ -59545,6 +59796,7 @@ gridEl.addEventListener('pointerdown', e => {
   e.preventDefault();
 });
 gridEl.addEventListener('pointermove', e => {
+  if (placing) { dragStamp(e); return; }
   if (erasing) eraseAtPoint(e.clientX, e.clientY);
   else if (painting) paintAt(e.clientX, e.clientY, false);
   if (ropePick && e.pointerType === 'mouse') {   // the rope follows the mouse to its second point
@@ -59554,6 +59806,7 @@ gridEl.addEventListener('pointermove', e => {
 });
 for (const ev of ['pointerup', 'pointercancel']) {
   gridEl.addEventListener(ev, () => {
+    if (placing) placing.grab = null;
     painting = false;
     erasing = false;
     if (strokeSnap !== null) { pushUndoIfChanged(strokeSnap); strokeSnap = null; }
@@ -59575,7 +59828,7 @@ let redoStack = [];
 let strokeSnap = null;             // snapshot taken at pointerdown
 function snapshotState() {
   syncActive();
-  return JSON.stringify({ layers: layers, activeLayer: activeLayer, ropes: ropes });
+  return boardStateJSON();
 }
 function pushUndo(preSnap) {
   undoStack.push(preSnap);
@@ -59593,6 +59846,7 @@ function applySnapshot(snap) {
   layers = norm.layers;
   activeLayer = norm.activeLayer;
   ropes = norm.ropes || [];
+  chosenSize = norm.size || null;
   bindActive();
   saveBoard();
   renderBoard();
@@ -59766,9 +60020,11 @@ function refreshPalettes() {
                               (paintTool === 'turn' && b.dataset.comp === 'turn') ||
                               (paintTool === 'select' && b.dataset.comp === 'select') ||
                               (paintTool === 'led' && b.dataset.comp === 'led') ||
+                              (paintTool === 'spring' && b.dataset.comp === 'spring') ||
                               (paintTool === 'lampseq' && b.dataset.comp === 'lampseq')));
   if (selComp && paintTool !== 'select') { selComp = null; renderBoard(); }
   refreshCompMoveRow();
+  refreshSpringRow();
   const moRow = document.getElementById('motorOrientRow');
   if (moRow) moRow.classList.toggle('show', paintTool === 'comp' && (compType === 'motor' || compType in standDefault));
 }
@@ -59798,6 +60054,12 @@ function setCompTool(type) {
     const pc = document.getElementById('paintCount');
     pc.textContent = 'לחץ על רכיב בלוח כדי לסובב אותו';
     pc.classList.remove('warn');
+    return;
+  }
+  if (type === 'spring') {
+    paintTool = 'spring';
+    refreshPalettes();
+    springMessage('הקש על חלק מסובב, או על מנוע, כדי לחבר קפיץ');
     return;
   }
   if (type === 'lampseq') {
@@ -59861,6 +60123,8 @@ refreshMotorOrientRow();
 // the big wheel's icon in its black and orange look (it replaces the
 // one in COMP_ICONS)
 COMP_ICONS.bigwheel = 'data:image/png;base64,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';
+COMP_ICONS.spring = SPRING_SVG('M3 32C3 4 13 4 13 20S7 36 10 24S21 4 21 20S15 36 18 24S29 4 29 20S23 36 26 24S37 4 37 28')
+  .slice(5, -'") center / 100% no-repeat'.length);
 document.querySelectorAll('#compBar img.compIcon').forEach(img => {
   const url = COMP_ICONS[img.dataset.compIcon];
   if (url) { img.src = url; img.classList.add('ready'); }
@@ -59872,18 +60136,7 @@ renderBoard();
 
 // ----- templates -----
 function loadTemplate(name) {
-  const rows = TEMPLATES[name];
-  if (!rows) return;
-  const snap = snapshotState();
-  resetToSingleLayer();   // templates are front-view designs: layer 1
-  for (let r = 0; r < ROWS && r < rows.length; r++) {
-    for (let c = 0; c < COLS && c < rows[r].length; c++) {
-      board[r][c] = CHAR_COLORS[rows[r][c]] || null;
-    }
-  }
-  saveBoard();
-  renderBoard();
-  pushUndoIfChanged(snap);
+  if (TEMPLATES[name]) applyDesignRows(templateBoardRows(name));   // front-view designs: layer 1
 }
 document.querySelectorAll('#templates button').forEach(b =>
   b.addEventListener('click', () => { loadTemplate(b.dataset.template); hideMore(); }));
@@ -59906,8 +60159,8 @@ document.getElementById('clearBtn').addEventListener('click', () => {
 // board's bottom-first rows when applied.
 function designRowsTopFirst(lines, mainId, accentId) {
   const out = [];
-  for (let r = 0; r < ROWS; r++) {
-    const line = lines[ROWS - 1 - r] || '';
+  for (let r = 0; r < BASE_ROWS; r++) {
+    const line = lines[BASE_ROWS - 1 - r] || '';
     const row = [];
     for (let c = 0; c < BASE_COLS; c++) {
       const ch = line[c] || '.';
@@ -59922,7 +60175,7 @@ function designRowsTopFirst(lines, mainId, accentId) {
 function templateDesignRows(templateName, charMap, mainId, accentId) {
   const src = TEMPLATES[templateName];
   const out = [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < BASE_ROWS; r++) {
     const line = (src && src[r]) || '';
     const row = [];
     for (let c = 0; c < BASE_COLS; c++) {
@@ -60165,7 +60418,7 @@ function wordBoardRows(word, color) {
   // a word wider than the usual board gets a wider one, with a free
   // column on each side
   const cols = word.width <= BASE_COLS ? BASE_COLS : word.width + 2;
-  const rows = emptyBoard(cols);
+  const rows = emptyBoard(cols, BASE_ROWS);
   const c0 = Math.floor((cols - word.width) / 2);
   for (let i = 0; i < 6; i++)
     for (let c = 0; c < word.width; c++)
@@ -60217,11 +60470,35 @@ function findTextColors(text) {
   found.sort((a, b) => a.idx - b.idx);
   return found.map(f => f.id);
 }
+// a ready design on a board of the chosen size: centred on a bigger
+// one; on a smaller one its empty margins go first, and the board
+// grows only if the design itself has no room
+function fitDesignRows(rows) {
+  const base = baseSize(), w = rows[0].length, h = rows.length;
+  if (w === base.cols && h === base.rows) return rows;
+  let minC = w, maxC = -1, maxR = -1, minR = h;
+  rows.forEach((row, r) => row.forEach((v, c) => {
+    if (!v) return;
+    minC = Math.min(minC, c); maxC = Math.max(maxC, c);
+    minR = Math.min(minR, r); maxR = Math.max(maxR, r);
+  }));
+  if (maxR < 0) return emptyBoard(base.cols, base.rows);
+  const cw = maxC - minC + 1, ch = maxR - minR + 1;
+  const cols = Math.max(base.cols, w > BASE_COLS ? w : cw), rowsN = Math.max(base.rows, ch);
+  const dc = cols >= w ? Math.floor((cols - w) / 2) : Math.floor((cols - cw) / 2) - minC;
+  const dr = Math.min(0, rowsN - 1 - maxR);
+  const out = emptyBoard(cols, rowsN);
+  for (let r = minR; r <= maxR; r++)
+    for (let c = minC; c <= maxC; c++)
+      if (rows[r][c]) out[r + dr][c + dc] = rows[r][c];
+  return out;
+}
 // load a full design (rows of colour ids) onto the board as ONE
 // undo step — shared by text creation and the gallery
 function applyDesignRows(rows) {
   const snap = snapshotState();
-  resetToSingleLayer(rows[0].length);   // text/gallery designs load into layer 1
+  rows = fitDesignRows(rows);
+  resetToSingleLayer(rows[0].length, rows.length);   // text/gallery designs load into layer 1
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       board[r][c] = rows[r][c];
@@ -60298,7 +60575,7 @@ function fitGrid() {
   // fitted the same way in scroll mode too — it cannot jump or
   // resize when the mode switches. Desktop scroll mode keeps the
   // classic CSS-sized full-width board.
-  if (boardMode === 'scroll' && COLS === BASE_COLS &&
+  if (boardMode === 'scroll' && COLS === BASE_COLS && ROWS === BASE_ROWS &&
       !window.matchMedia('(max-width: 1023px)').matches) {
     gridEl.style.width = '';
     gridEl.style.height = '';
@@ -60315,23 +60592,43 @@ function fitGrid() {
   const availW = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const availH = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
   if (availW < 10 || availH < 10) return;
-  // a wide board shrinks to fit only while its cells stay big enough to
-  // tap; past that it keeps its cells and slides sideways (#gridPan)
-  let cell = Math.min(availW / COLS, availH / ROWS);
-  const pan = COLS > BASE_COLS && cell < Math.min(24, availH / ROWS) - 0.01;
-  if (pan) cell = Math.min(24, (availH - 40) / ROWS);
-  gridWrapEl.classList.toggle('pan', pan);
+  // a big board shrinks to fit only while its cells stay big enough to
+  // tap; past that it keeps its cells and slides (#gridPan, #gridPanY)
+  const BAR = 40;
+  let cell = Math.min(availW / COLS, availH / ROWS), panX = false, panY = false;
+  if ((COLS > BASE_COLS || ROWS > BASE_ROWS) &&
+      cell < Math.min(24, availH / BASE_ROWS, availW / BASE_COLS) - 0.01) {
+    const c = Math.min(24, (availH - BAR) / BASE_ROWS, availW / BASE_COLS);
+    panX = c * COLS > availW + 0.01;
+    panY = c * ROWS > availH - (panX ? BAR : 0) + 0.01;
+    if (panY) panX = c * COLS > availW - BAR + 0.01;
+    if (panX || panY) cell = c;
+  }
+  gridWrapEl.classList.toggle('pan', panX || panY);
+  gridWrapEl.classList.toggle('panX', panX);
+  gridWrapEl.classList.toggle('panY', panY);
   gridEl.style.width = (cell * COLS) + 'px';
   gridEl.style.height = (cell * ROWS) + 'px';
   syncPan();
 }
+let placing = null;   // a model or word being added to the drawing (startPlacing)
 const gridPanEl = document.getElementById('gridPan');
+const gridPanYEl = document.getElementById('gridPanY');
 function syncPan() {
-  gridPanEl.max = Math.max(0, gridWrapEl.scrollWidth - gridWrapEl.clientWidth);
-  gridPanEl.style.width = gridWrapEl.clientWidth + 'px';
-  gridPanEl.value = gridWrapEl.scrollLeft;
+  const w = gridWrapEl, cs = window.getComputedStyle(w);
+  const panY = w.classList.contains('panY');
+  const viewH = w.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  gridPanEl.style.width = (w.clientWidth - (panY ? 40 : 0)) + 'px';
+  gridPanEl.parentNode.style.width = w.clientWidth + 'px';
+  gridPanEl.max = Math.max(0, w.scrollWidth - w.clientWidth);
+  gridPanEl.value = w.scrollLeft;
+  const h = Math.max(0, viewH - (w.classList.contains('panX') ? 40 : 0));
+  gridPanYEl.style.width = gridPanYEl.parentNode.style.height = h + 'px';
+  gridPanYEl.max = Math.max(0, w.scrollHeight - w.clientHeight);
+  gridPanYEl.value = w.scrollTop;
 }
 gridPanEl.addEventListener('input', () => { gridWrapEl.scrollLeft = +gridPanEl.value; });
+gridPanYEl.addEventListener('input', () => { gridWrapEl.scrollTop = +gridPanYEl.value; });
 gridWrapEl.addEventListener('scroll', syncPan);
 if (window.ResizeObserver) new ResizeObserver(() => fitGrid()).observe(gridWrapEl);
 window.addEventListener('resize', fitGrid);
@@ -60359,6 +60656,7 @@ function openPaintPanel() {
   requestAnimationFrame(fitGrid);
 }
 function exitPaintPanel() {
+  cancelPlacing();
   paintPanel.classList.remove('open');
   sceneEl.style.display = '';
   paintBtn.classList.remove('active');
@@ -60481,7 +60779,7 @@ function removeCompMesh(mesh) {
   // a lamp's halo sprite owns its material (its texture is shared —
   // do not dispose that); the lamp's own material is per-mesh too
   for (const ch of mesh.children) if (ch.isSprite) ch.material.dispose();
-  for (const ch of mesh.children) if (ch.userData.axle) ch.geometry.dispose();
+  for (const ch of mesh.children) if (ch.userData.axle || ch.userData.spring) ch.geometry.dispose();
   if (mesh.userData && mesh.userData.comp === 'lamp') mesh.material.dispose();
   paintCompMeshes = paintCompMeshes.filter(m => m !== mesh);
 }
@@ -60756,7 +61054,10 @@ function refreshMotorHint() {
 function setMotorsOn(on) {
   if (on && window.__prog) window.__prog.leave();   // the motors button takes over from a program
   if (!on) { cruiseDir = 0; driveV = 0; driveLane = 0; laneView = 0; }
-  else if (!motorsOn) startCruise();
+  else if (!motorsOn) {
+    startCruise();
+    if (springs.every(sp => sp.riders.every(rd => rd.fall))) resetSprings();   // the machine is empty: fill it again
+  }
   motorsOn = !!on;
   document.body.classList.toggle('motorsOn', motorsOn);
   motorsBtn.textContent = motorsOn ? '⏹ עצור מנועים' : '⚙️ הפעל מנועים';
@@ -60972,6 +61273,7 @@ function recordVideo(seconds) {
   }
   setMotorsOn(true);
   if (!lampsLit) setLampsLit(true);
+  resetSprings();
   restartSeqs();   // the video opens with the first picture and colour
   controls.autoRotate = true;
   controls.autoRotateSpeed = 60 / seconds;   // one full orbit per recording
@@ -62090,6 +62392,12 @@ function currentPaintSet() {
     rot: modelRot(paintRoot).slice()
   };
 }
+// a ready-made board design's rows (template, pixel model, design)
+function readyRows(en) {
+  return en.kind === 'template' ? templateBoardRows(en.template)
+    : en.kind === 'pixel' ? pixelBoardRows(en.pixel)
+    : en.design.build(en.design.main, en.design.accent);
+}
 function swapGalleryEntryIntoViewer(en) {
   if (en.kind === 'model3d') { showModel(en.id); return; }
   if (en.kind === 'saved' && en.entry.model3d) {
@@ -62103,13 +62411,9 @@ function swapGalleryEntryIntoViewer(en) {
     buildPaintModelFromSet(set);
     return;
   }
-  const rows = en.kind === 'template'
-    ? templateBoardRows(en.template)
-    : en.kind === 'pixel'
-      ? pixelBoardRows(en.pixel)
-      : en.design.build(en.design.main, en.design.accent);
+  const rows = readyRows(en);
   const cubes = [];
-  for (let r = 0; r < ROWS; r++)
+  for (let r = 0; r < rows.length; r++)
     for (let c = 0; c < rows[r].length; c++)
       if (rows[r][c]) cubes.push({ gx: c, gy: r, gz: 0, color: rows[r][c] });
   buildPaintModelFromSet({ cubes: cubes, comps: [] });
@@ -62447,7 +62751,11 @@ function attachCarried(s) {
 // anything back. Rope loads live in their own groups, so a model with
 // ropes keeps its groups and only takes in the new cubes.
 function reseat3d() {
-  if (paintRopes.length) { turntableSpinners.forEach(attachCarried); return; }
+  if (paintRopes.length) {
+    turntableSpinners.forEach(s => { if (!s.springCells) attachCarried(s); });
+    seatRiders();
+    return;
+  }
   const angles = turntableSpinners.filter(s => s.group).map(s => [JSON.stringify(s.mesh.userData.cell), s.axis, s.group.rotation[s.axis]]);
   applySnapshot3d(snapshot3d(), true);
   faceLikeBoard();
@@ -62455,6 +62763,7 @@ function reseat3d() {
     const was = s.group && angles.find(a => a[0] === JSON.stringify(s.mesh.userData.cell) && a[1] === s.axis);
     if (was) s.group.rotation[s.axis] = was[2];
   }
+  for (const sp of springs) sp.last = sp.s.group.rotation[sp.s.axis];
 }
 function mountComps(set) {
   wheelPivots = [];
@@ -62469,6 +62778,7 @@ function mountComps(set) {
     if (cp.type === 'controller' && cp.led) mesh.userData.led = cp.led;
     if (cp.type === 'controller' && normalizeLedSeq(cp.ledSeq)) mesh.userData.ledSeq = normalizeLedSeq(cp.ledSeq);
     if (cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq)) mesh.userData.lampSeq = normalizeLampSeq(cp.lampSeq);
+    if (springLenOf(cp)) mesh.userData.spring = springLenOf(cp);
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
     if (cp.type === 'dist' && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
@@ -62576,7 +62886,218 @@ function mountComps(set) {
     group.add(mesh);
     turntableSpinners.push({ group: group, mesh: mesh, driven: true, axis: 'z' });
   }
-  turntableSpinners.forEach(attachCarried);
+  turntableSpinners.forEach(s => { if (!mountSpring(s)) attachCarried(s); });
+  seatRiders();
+}
+// ----- the spiral spring in 3D -----
+// One winding is one cell long, so one full turn of the rotating part
+// moves whatever sits on the spring by one cell. Its winding goes the
+// way that makes the motors' usual direction push outwards.
+let springs = [];     // { s, n, up, shift, limit, last, riders: [{ group, cubes, along, fall }] }
+let springsTold = false;
+const springMaterial = new THREE.MeshStandardMaterial({ color: 0xc3ccd4, metalness: 0.55, roughness: 0.32 });
+class SpringCurve extends THREE.Curve {
+  constructor(len) { super(); this.len = len; }
+  getPoint(t, out = new THREE.Vector3()) {
+    const y = t * this.len, a = 2 * Math.PI * y / PITCH;
+    // the first bit runs out from the axle to the full width
+    const r = PITCH * (0.1 + 0.31 * Math.min(1, y / (PITCH * 0.3)));
+    return out.set(Math.sin(a) * r, y, Math.cos(a) * r);
+  }
+}
+// the cells the spring takes up, as [gx, gy, gz]
+function springCells(s) {
+  const c = s.mesh.userData.cell, n = springLenOf(s.mesh.userData), out = [];
+  for (let i = 0; i < n; i++) {
+    const at = s.axis === 'z' ? [c.col, c.row + i, c.layer] : [c.col, c.row, c.layer + 1 + i];
+    if (paintCubes.has(key3(...at))) break;      // a cube stands in its way: it ends there
+    out.push(at);
+  }
+  return out;
+}
+function mountSpring(s) {
+  const cells = springCells(s);
+  if (!cells.length) return false;
+  s.springCells = cells;
+  const len = cells.length * PITCH - (s.axis === 'z' ? PITCH * 0.2 : 0);
+  const coil = new THREE.Mesh(new THREE.TubeGeometry(new SpringCurve(len), cells.length * 40, PITCH * 0.045, 8), springMaterial);
+  coil.position.copy(TT_CENTRE);
+  coil.position.y += PITCH * 0.05;
+  coil.castShadow = true;
+  coil.userData = { spring: true };
+  s.mesh.add(coil);
+  return true;
+}
+// Finds what sits on every spring and gives each piece a group of its
+// own that slides along. Out of the front, every layer is a piece by
+// itself, like the sweets in a machine, and it falls off the end.
+// Upwards it is a lift: all that is connected goes up together and
+// stops at the top. A piece that also rests on the still model is
+// held there, so only what stands on the spring itself moves.
+function seatRiders() {
+  for (const sp of springs) for (const rd of sp.riders) {
+    for (const m of rd.group.children.slice()) paintTilt.add(m);
+    rd.group.removeFromParent();
+  }
+  springs = [];
+  springsTold = false;
+  const taken = new Set();
+  const at = (x, y, z) => {
+    const m = paintCubes.get(key3(x, y, z));
+    return m && m.parent === paintTilt && !taken.has(m) ? m : null;
+  };
+  const coils = new Set();
+  for (const s of turntableSpinners) for (const c of s.springCells || []) coils.add(key3(...c));
+  for (const s of turntableSpinners) {
+    if (!s.springCells || !s.group || !s.mesh.parent) continue;
+    const up = s.axis === 'z';
+    const sp = { s: s, n: s.springCells.length, up: up, shift: 0, last: s.group.rotation[s.axis], riders: [] };
+    const seats = s.springCells.map(c => up ? [c[0], c[1], c[2] + 1] : [c[0], c[1] + 1, c[2]]);
+    for (const seat of seats) {
+      const first = at(...seat);
+      if (!first) continue;
+      let cubes = [first];
+      taken.add(first);
+      for (let i = 0; i < cubes.length; i++) {
+        const u = cubes[i].userData;
+        for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+          if (up ? u.gz + d[2] < seat[2] : d[2] || u.gy + d[1] < seat[1]) continue;
+          const m = at(u.gx + d[0], u.gy + d[1], u.gz + d[2]);
+          if (m) { taken.add(m); cubes.push(m); }
+        }
+      }
+      if (!up && cubes.some(m => { const u = m.userData;
+        const under = key3(u.gx, u.gy - 1, u.gz);
+        return u.gx !== seat[0] && u.gy === seat[1] && (paintCubes.has(under) || coils.has(under)); })) {
+        const column = cubes.filter(m => m.userData.gx === seat[0]);
+        for (const m of cubes) if (!column.includes(m)) taken.delete(m);
+        cubes = column;
+      }
+      const group = new THREE.Group();
+      paintTilt.add(group);
+      for (const m of cubes) group.add(m);
+      const keys = new Set(cubes.map(m => key3(m.userData.gx, m.userData.gy, m.userData.gz)));
+      for (const m of paintCompMeshes) {            // a lamp on the piece goes along
+        const u = m.userData;
+        if (m.parent === paintTilt && u.cell && u.comp !== 'motor' && u.comp !== 'turntable' &&
+            keys.has(key3(u.cell.col, u.cell.row, u.cell.layer))) group.add(m);
+      }
+      // along = its place on the spring, counted from the spring's start
+      const on = cubes.filter(m => seats.some(q => q[0] === m.userData.gx && q[1] === m.userData.gy && q[2] === m.userData.gz))
+        .map(m => up ? m.userData.gy - seats[0][1] : m.userData.gz - seats[0][2]);
+      sp.riders.push({ group: group, cubes: cubes, first: Math.min(...on), along: Math.max(...on), fall: null });
+    }
+    if (sp.riders.length) springs.push(sp);
+  }
+  // how far each spring can push before a still cube is in the way
+  for (const sp of springs) {
+    sp.limit = sp.up ? Math.max(0, sp.n - 1 - Math.max(...sp.riders.map(r => r.along))) : Infinity;
+    for (const rd of sp.riders) for (const m of rd.cubes) for (const o of paintCubes.values()) {
+      if (taken.has(o)) continue;
+      const a = m.userData, b = o.userData;
+      if (a.gx !== b.gx || (sp.up ? a.gz !== b.gz : a.gy !== b.gy)) continue;
+      const gap = sp.up ? b.gy - a.gy - 1 : b.gz - a.gz - 1;
+      if (gap >= 0 && (sp.up || a.gz + gap < sp.s.springCells[0][2] + sp.n + 1)) sp.limit = Math.min(sp.limit, gap);
+    }
+  }
+}
+// everything back in its first place on the spring
+function resetSprings() {
+  springsTold = false;
+  for (const sp of springs) {
+    sp.shift = 0;
+    sp.last = sp.s.group.rotation[sp.s.axis];
+    for (const rd of sp.riders) { rd.fall = null; placeRider(sp, rd); }
+  }
+}
+function placeRider(sp, rd) {
+  const g = rd.group;
+  g.matrixAutoUpdate = true;
+  g.rotation.set(0, 0, 0);
+  g.position.set(0, sp.up ? 0 : sp.shift * PITCH, sp.up ? sp.shift * PITCH : 0);
+}
+// Where a piece leaving the spring comes to rest: straight down on the
+// ground, on the model below or on pieces that fell before; with no
+// room there it is pushed a little further.
+function landingOf(rd, shift) {
+  const floor = springFloor();
+  const solid = [];
+  for (const m of paintCubes.values()) if (m.parent === paintTilt) solid.push([m.userData.gx, m.userData.gy, m.userData.gz]);
+  for (const sp of springs) for (const o of sp.riders) if (o.fall) {
+    const end = fallMatrix(o.fall, o.fall.to, o.fall.drop);        // the model may have driven away from it
+    for (const m of o.cubes) {
+      const p = m.position.clone().applyMatrix4(end);
+      solid.push([p.x / PITCH, (p.z - CUBE_CZ) / PITCH, p.y / PITCH]);
+    }
+  }
+  for (let push = 0; push < 12; push++) {
+    const to = shift + push * 1.05;
+    let drop = Infinity;
+    for (const m of rd.cubes) {
+      const u = m.userData;
+      let top = floor;
+      for (const q of solid)
+        if (Math.abs(q[0] - u.gx) < 0.95 && Math.abs(q[2] - u.gz - to) < 0.95 && q[1] < u.gy + 0.05) top = Math.max(top, q[1] + 1);
+      drop = Math.min(drop, u.gy - top);
+    }
+    if (drop > 0.5) return { to: to, drop: drop };
+  }
+  return { to: shift, drop: 0 };
+}
+// the ground, in rows
+function springFloor() {
+  return -paintTilt.position.y / PITCH;
+}
+function tickSprings(now) {
+  const dt = Math.min(0.05, Math.max(0, (now - lastSpringTick) / 1000));
+  lastSpringTick = now;
+  if (!springs.length || currentId !== 'paint_model') return;
+  const upright = onItsWheels();
+  paintTilt.updateWorldMatrix(true, false);
+  for (const sp of springs) {
+    const angle = sp.s.group.rotation[sp.s.axis];
+    const turned = (sp.last - angle) / (2 * Math.PI);
+    sp.last = angle;
+    const on = sp.riders.filter(rd => !rd.fall);
+    if (turned && on.length) {
+      const back = -Math.min(...on.map(rd => rd.first));
+      const limit = upright || sp.up ? sp.limit : Math.min(sp.limit, sp.n - 1 - Math.max(...on.map(rd => rd.along)));
+      sp.shift = Math.max(back, Math.min(Math.max(limit, back), sp.shift + turned));
+      for (const rd of on) {
+        placeRider(sp, rd);
+        // clear of the last winding: off it goes
+        if (!sp.up && rd.along + sp.shift >= sp.n + 0.7) {
+          const land = landingOf(rd, sp.shift);
+          rd.fall = { from: sp.shift, to: land.to, drop: land.drop, t: 0, down: 0, landed: false,
+            tilt: paintTilt.matrixWorld.clone() };
+          rd.group.matrixAutoUpdate = false;
+        }
+      }
+    }
+    for (const rd of sp.riders) if (rd.fall) fallRider(rd, dt);
+  }
+  if (motorsOn && !videoRec && !springsTold && springs.every(sp => !sp.up && sp.riders.every(rd => rd.fall && rd.fall.landed))) {
+    springsTold = true;
+    showToast('הכול יצא. עצרו את המנועים והפעילו שוב כדי למלא את הקפיץ');
+  }
+}
+let lastSpringTick = 0;
+// Once off the spring a piece belongs to the ground, not to the model:
+// it falls and stays where the model stood then (fall.tilt), also when
+// the model drives on. Its place in the model's own frame:
+function fallMatrix(f, shift, down) {
+  return paintTilt.matrixWorld.clone().invert().multiply(f.tilt)
+    .multiply(new THREE.Matrix4().makeTranslation(0, shift * PITCH, -down * PITCH));
+}
+function fallRider(rd, dt) {
+  const f = rd.fall;
+  if (!f.landed) {
+    f.t += dt;
+    f.down = Math.min(f.drop, 6 * f.t * f.t);
+    f.landed = f.down >= f.drop && f.t >= 0.25;
+  }
+  rd.group.matrix.copy(fallMatrix(f, f.from + (f.to - f.from) * Math.min(1, f.t / 0.25), f.down));
+  rd.group.matrixWorldNeedsUpdate = true;
 }
 function buildPaintModelFromSet(set) {
   if (window.__prog) window.__prog.leave();   // a program runs on the model it started with
@@ -62591,6 +63112,7 @@ function buildPaintModelFromSet(set) {
   wheelPivots = [];
   freeWheels = [];
   turntableSpinners = [];
+  springs = [];
   resetHistory3d();          // a freshly built model starts a new history
   clearFaceMarks();
   paintTilt = new THREE.Group();
@@ -62652,6 +63174,7 @@ function buildPaintModelFromSet(set) {
     paintRopes.push(rec);
     updateRopeLine(rec);
   }
+  if (springs.length) seatRiders();      // without the cubes that hang on a rope
   document.body.classList.toggle('hasRopes', paintRopes.length > 0);
   refreshMotorHint();
   faceLikeBoard();
@@ -62724,7 +63247,7 @@ function setFromLayers(ls) {
   const comps = [];
   for (let k = 0; k < ls.length; k++) {
     const L = ls[k];
-    for (let r = 0; r < ROWS; r++) {
+    for (let r = 0; r < L.b.length; r++) {
       for (let c = 0; c < L.b[r].length; c++) {
         if (L.b[r][c]) cubes.push({ gx: c, gy: r, gz: k, color: L.b[r][c] });
       }
@@ -62870,7 +63393,7 @@ function hitFace(hit) {
 function handleFaceTap(hits) {
   for (const hit of hits) {
     const u = hit.object.userData;
-    if (u.comp) { showToast('יש כאן רכיב. סובבו את הדגם וסמנו פאה של קובייה'); return; }
+    if (u.comp || u.spring) { showToast('יש כאן רכיב. סובבו את הדגם וסמנו פאה של קובייה'); return; }
     if (u.hole) {
       const mesh = hit.object.parent, marked = !!findFaceMark(mesh, u.hole);
       toggleFaceMark(mesh, u.hole);
@@ -62913,6 +63436,34 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!paintCubes.size && !paintCompMeshes.length) return;
   handleEditTap(e);
 });
+// a tap on a spring: delete takes it off, add puts one more piece on it
+function editSpring(hit) {
+  const mesh = hit.object.userData.spring === true ? hit.object.parent : hit.object;
+  const s = turntableSpinners.find(x => x.mesh === mesh);
+  if (!s) return;
+  const pre = snapshot3d();
+  if (editMode === 'delete') {
+    delete mesh.userData.spring;
+  } else {
+    const up = s.axis === 'z';
+    const seats = (s.springCells || []).map(c => up ? [c[0], c[1], c[2] + 1] : [c[0], c[1] + 1, c[2]])
+      .filter(c => !paintCubes.has(key3(...c)));
+    if (!seats.length) { showToast('אין עוד מקום פנוי על הקפיץ'); return; }
+    // the free place nearest to the tap
+    const p = paintTilt.worldToLocal(hit.point.clone());
+    const far = c => Math.abs(up ? c[1] + 0.5 - p.z / PITCH : c[2] - p.y / PITCH);
+    seats.sort((a, b) => far(a) - far(b));
+    addCubeMesh(...seats[0], selectedColor);
+  }
+  if (paintRopes.length && editMode === 'delete') {
+    for (const ch of mesh.children.filter(o => o.userData.spring)) { mesh.remove(ch); ch.geometry.dispose(); }
+    s.springCells = null;
+  }
+  reseat3d();
+  pushUndo3d(pre);
+  if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
+  updatePaintInfo();
+}
 function handleEditTap(e) {
   const rect = renderer.domElement.getBoundingClientRect();
   const nd = new THREE.Vector2(
@@ -62920,11 +63471,13 @@ function handleEditTap(e) {
     -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(nd, camera);
   const targets = Array.from(paintCubes.values()).concat(paintCompMeshes);
+  for (const m of paintCompMeshes) targets.push(...m.children.filter(o => o.userData.spring));
   if (editMode !== 'delete') for (const m of paintCubes.values()) targets.push(...m.userData.holes);
   const hits = raycaster.intersectObjects(targets, false);
   if (!hits.length) return;
   if (editMode === 'face') { handleFaceTap(hits); return; }
   const hit = hits[0];
+  if (hit.object.userData.spring || (editMode === 'add' && springLenOf(hit.object.userData))) { editSpring(hit); return; }
   const hole = hit.object.userData.hole;       // adding on the open side of a cube
   const u = hole ? hit.object.parent.userData : hit.object.userData;
   if (editMode === 'delete') {
@@ -63377,9 +63930,9 @@ document.querySelectorAll('#galleryLevels .gLvlBtn').forEach(b =>
 
 function templateBoardRows(name) {
   const rows = TEMPLATES[name];
-  const out = emptyBoard(BASE_COLS);
+  const out = emptyBoard(BASE_COLS, BASE_ROWS);
   if (!rows) return out;
-  for (let r = 0; r < ROWS && r < rows.length; r++)
+  for (let r = 0; r < BASE_ROWS && r < rows.length; r++)
     for (let c = 0; c < BASE_COLS && c < rows[r].length; c++)
       out[r][c] = CHAR_COLORS[rows[r][c]] || null;
   return out;
@@ -63387,8 +63940,8 @@ function templateBoardRows(name) {
 // a pixel model as board rows (colour ids, bottom row first — the
 // stored char rows decode through the same CHAR_COLORS as templates)
 function pixelBoardRows(pm) {
-  const out = emptyBoard(BASE_COLS);
-  for (let r = 0; r < ROWS && r < pm.rows.length; r++)
+  const out = emptyBoard(BASE_COLS, BASE_ROWS);
+  for (let r = 0; r < BASE_ROWS && r < pm.rows.length; r++)
     for (let c = 0; c < BASE_COLS && c < pm.rows[r].length; c++)
       out[r][c] = CHAR_COLORS[pm.rows[r][c]] || null;
   return out;
@@ -63413,17 +63966,17 @@ function fillTurnedMark(ctx, cp, x, y) {
   ctx.restore();
 }
 function boardThumbURL(boardRows, comps) {
-  const cell = 14, pad = 4, cols = boardRows[0].length;
+  const cell = 14, pad = 4, cols = boardRows[0].length, nRows = boardRows.length;
   const cv = document.createElement('canvas');
   cv.width = cols * cell + pad * 2;
-  cv.height = ROWS * cell + pad * 2;
+  cv.height = nRows * cell + pad * 2;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, cv.width, cv.height);
   const list = comps || [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < nRows; r++) {
     for (let c = 0; c < cols; c++) {
-      const x = pad + c * cell, y = pad + (ROWS - 1 - r) * cell;
+      const x = pad + c * cell, y = pad + (nRows - 1 - r) * cell;
       const cp = compAtIn(list, r, c);
       ctx.strokeStyle = '#d7dee5';
       ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
@@ -63442,7 +63995,7 @@ function boardThumbURL(boardRows, comps) {
   for (const cp of list) {
     const d = compDims(cp);
     const x = pad + (cp.c + d.w / 2) * cell;
-    const y = pad + (ROWS - cp.r - d.h / 2) * cell;
+    const y = pad + (nRows - cp.r - d.h / 2) * cell;
     ctx.fillStyle = COMP_DEFS[cp.type].fg;
     fillTurnedMark(ctx, cp, x, y);
   }
@@ -63555,11 +64108,12 @@ function galleryEntryThumb(en) {
     if (norm) {
       // thumbnail: all layers merged into one board (the FRONT layer
       // wins a shared cell — it is what a viewer sees first)
-      const merged = emptyBoard(cols);
+      const nRows = norm.layers[0].b.length;
+      const merged = emptyBoard(cols, nRows);
       const mcomps = [];
       for (let k = norm.layers.length - 1; k >= 0; k--) {
         const L = norm.layers[k];
-        for (let r = 0; r < ROWS; r++)
+        for (let r = 0; r < nRows; r++)
           for (let c = 0; c < cols; c++)
             if (L.b[r][c]) merged[r][c] = L.b[r][c];
       }
@@ -63992,6 +64546,13 @@ function renderGallery() {
       bInstr.className = 'gBtn gInstr';
       bInstr.textContent = '📋 הוראות';
       bInstr.addEventListener('click', e => { e.stopPropagation(); openInstructions(instructionsDataForEntry(en)); });
+      if (document.body.classList.contains('paintOpen')) {
+        const bAdd = document.createElement('button');
+        bAdd.className = 'gBtn gAdd';
+        bAdd.textContent = '➕ הוסף ללוח';
+        bAdd.addEventListener('click', e => { e.stopPropagation(); addEntryToBoard(en); });
+        btns.appendChild(bAdd);
+      }
       btns.appendChild(bView);
       btns.appendChild(bDl);
       btns.appendChild(bShare);
@@ -64047,7 +64608,8 @@ function renderGallery() {
       card.appendChild(img);
       card.appendChild(nm);
       card.appendChild(btns);
-      card.addEventListener('click', () => galleryActivate(en));
+      card.addEventListener('click', () =>
+        galleryEl.classList.contains('adding') ? addEntryToBoard(en) : galleryActivate(en));
       grid.appendChild(card);
       shown++;
     }
@@ -64105,7 +64667,9 @@ function renderGallery() {
   galleryEmptyEl.classList.toggle('show', shown === 0);
   return shown;
 }
-function openGallery() {
+// adding = opened to ADD to the drawing: a tap on a card adds it
+function openGallery(adding) {
+  galleryEl.classList.toggle('adding', adding === true);
   hideHome();
   renderGallery();
   galleryEl.classList.add('open');
@@ -64115,6 +64679,307 @@ function closeGallery() { galleryEl.classList.remove('open'); }
 document.getElementById('galleryBtn').addEventListener('click', openGallery);
 document.getElementById('galleryBack').addEventListener('click', closeGallery);
 gallerySearchEl.addEventListener('input', renderGallery);
+
+document.getElementById('addModelBtn').addEventListener('click', () => openGallery(true));
+
+// ----- adding to the drawing (Baruch, 30.12: "להוסיף ללוח צביעה
+// דגמים מהגלריה", "להוסיף כמה מילים על הלוח צביעה") -----
+// A gallery model or a word becomes a stamp: { name, w, h, layers:
+// [{ cells: [{ r, c, color }], comps }], ropes }, with its bottom-left
+// corner at 0,0. It floats over the board until "הוסף כאן" merges it
+// into the drawing as ONE undo step; "ביטול" puts everything back,
+// the board's size included. Its first layer goes to the open layer.
+function makeStamp(name, ls, rp) {
+  const used = ls.filter(L => L.cells.length || L.comps.length);
+  if (!used.length) return null;
+  const k0 = ls.indexOf(used[0]), k1 = ls.indexOf(used[used.length - 1]);
+  const boxes = used.flatMap(L => [...L.cells.map(q => ({ r: q.r, c: q.c, w: 1, h: 1 })), ...L.comps.map(compRectOf)]);
+  const min = (k, f) => boxes.reduce((n, b) => Math.min(n, b[k]), Infinity);
+  const max = (k, d) => boxes.reduce((n, b) => Math.max(n, b[k] + b[d]), -Infinity);
+  const r0 = min('r'), c0 = min('c');
+  const at = ref => ({ layer: ref.layer - k0, r: ref.r - r0, c: ref.c - c0 });
+  return { name: name, w: max('c', 'w') - c0, h: max('r', 'h') - r0,
+    layers: ls.slice(k0, k1 + 1).map(L => ({
+      cells: L.cells.map(q => ({ r: q.r - r0, c: q.c - c0, color: q.color })),
+      comps: L.comps.map(cp => Object.assign({}, cp, { r: cp.r - r0, c: cp.c - c0 })) })),
+    ropes: (rp || []).map(x => ({ motor: at(x.motor), anchor: at(x.anchor), cells: x.cells })) };
+}
+function cellsOfRows(rows) {
+  return rows.flatMap((row, r) => row.flatMap((color, c) => color ? [{ r: r, c: c, color: color }] : []));
+}
+// The built-in 3D models have no drawing. Those made of whole cubes
+// are one cube deep and are read off their tiles; the two hollow ones
+// are drawn here (top row first), the dog from its side.
+const BUILTIN_DRAWINGS = {
+  humanoid: ['..K..', '..Y..', 'BBBBB', 'BBBBB', 'YB.BY', '.B.B.'],
+  dog: ['..Y', '..K', 'RRR', '.RR']
+};
+function builtinCells(id) {
+  if (BUILTIN_DRAWINGS[id])
+    return cellsOfRows(BUILTIN_DRAWINGS[id].slice().reverse().map(s => [...s].map(ch => CHAR_COLORS[ch] || null)));
+  const cubes = new Map();
+  for (const t of DATA.models.find(m => m.id === id).tiles) {
+    const x = Math.round((t.c[0] - 2.95 * t.n[0]) * 2) / 2, z = Math.round((t.c[2] - 2.95 * t.n[2]) * 2) / 2;
+    if (!cubes.has(x + ',' + z) || t.n[1] > 0.9) cubes.set(x + ',' + z, { x: x, z: z, color: t.color });
+  }
+  const list = [...cubes.values()];
+  const rank = k => [...new Set(list.map(q => q[k]))].sort((a, b) => a - b);
+  const xs = rank('x'), zs = rank('z');
+  return list.map(q => ({ r: zs.indexOf(q.z), c: xs.indexOf(q.x), color: q.color }));
+}
+function stampOfEntry(en) {
+  if (en.kind === 'model3d') return makeStamp(en.name, [{ cells: builtinCells(en.id), comps: [] }]);
+  if (en.kind !== 'saved') return makeStamp(en.name, [{ cells: cellsOfRows(readyRows(en)), comps: [] }]);
+  const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
+  if (!norm) return null;
+  const ls = norm.layers.map(L => ({ cells: cellsOfRows(L.b), comps: L.comps }));
+  // cubes added or removed in 3D are only in the saved 3D set, whose
+  // coordinates are the board's own
+  const cubes = en.entry.model3d ? en.entry.model3d.cubes : [];
+  const back = cubes.reduce((n, q) => Math.min(n, q.gz), 0);
+  const depth = cubes.reduce((n, q) => Math.max(n, q.gz + 1), ls.length) - back;
+  if (!cubes.length || depth > MAX_LAYERS) return makeStamp(en.name, ls, norm.ropes);
+  const out = Array.from({ length: depth }, (_, k) => ({ cells: [], comps: ls[k + back] ? ls[k + back].comps : [] }));
+  for (const q of cubes) out[q.gz - back].cells.push({ r: q.gy, c: q.gx, color: q.color });
+  return makeStamp(en.name, out, norm.ropes.map(x => ({ cells: x.cells,
+    motor: Object.assign({}, x.motor, { layer: x.motor.layer - back }),
+    anchor: Object.assign({}, x.anchor, { layer: x.anchor.layer - back }) })));
+}
+function addEntryToBoard(en) {
+  const stamp = stampOfEntry(en);
+  if (!stamp) { showToast('אין בדגם הזה מה להוסיף'); return; }
+  closeGallery();
+  startPlacing(stamp);
+}
+const placeMsgEl = document.getElementById('placeMsg');
+const stampEl = document.createElement('canvas');
+stampEl.id = 'stamp';
+// side: where to start ('below'…); without it, the first free place
+function startPlacing(stamp, side) {
+  cancelPlacing();
+  hideHome();
+  openPaintPanel();
+  if (paintTool === 'select' || ropePick) setTool('paint');   // no half-made move or rope behind it
+  placing = { stamp: stamp, r: 0, c: 0, base: snapshotState(), stale: model3dStale, hidden: layerHidden.slice(), grab: null };
+  document.body.classList.add('placing');
+  document.getElementById('placeTitle').textContent = '➕ מוסיפים: ' + stamp.name;
+  document.querySelectorAll('#placeBar [data-side]').forEach(b => { b.disabled = !paintingBBox(); });
+  drawStamp();
+  if (!(side && paintingBBox() && placeBeside(side)) && !placeFree()) {
+    cancelPlacing();
+    showToast('הדגם גדול מדי ללוח');
+    return;
+  }
+  document.getElementById('placeOk').focus({ preventScroll: true });
+}
+function drawStamp() {
+  const s = placing.stamp, q = 24, ctx = stampEl.getContext('2d');
+  stampEl.width = s.w * q;
+  stampEl.height = s.h * q;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 17px Arial, sans-serif';
+  // the open layer is what the board shows on top, so it goes last
+  for (const L of s.layers.slice().reverse()) {
+    for (const u of L.cells) {
+      ctx.fillStyle = rgbCss(u.color);
+      ctx.fillRect(u.c * q + 1, (s.h - 1 - u.r) * q + 1, q - 2, q - 2);
+    }
+    for (const cp of L.comps) {
+      const d = compDims(cp), x = cp.c * q, y = (s.h - cp.r - d.h) * q;
+      ctx.fillStyle = compBgOf(cp);
+      ctx.fillRect(x + 2, y + 2, d.w * q - 4, d.h * q - 4);
+      ctx.fillStyle = COMP_DEFS[cp.type].fg;
+      fillTurnedMark(ctx, cp, x + d.w * q / 2, y + d.h * q / 2);
+    }
+  }
+}
+function moveStamp(r, c) {
+  const s = placing.stamp;
+  placing.r = Math.max(0, Math.min(r, ROWS - s.h));
+  placing.c = Math.max(0, Math.min(c, COLS - s.w));
+  if (stampEl.parentNode !== gridEl) gridEl.appendChild(stampEl);
+  stampEl.style.left = placing.c / COLS * 100 + '%';
+  stampEl.style.top = (ROWS - placing.r - s.h) / ROWS * 100 + '%';
+  stampEl.style.width = s.w / COLS * 100 + '%';
+  stampEl.style.height = s.h / ROWS * 100 + '%';
+  const n = coveredCells();
+  placeMsgEl.classList.toggle('warn', n > 0);
+  placeMsgEl.textContent = n
+    ? (n === 1 ? 'כאן תוחלף משבצת אחת בציור' : 'כאן יוחלפו ' + n + ' משבצות בציור')
+    : 'גררו על הלוח למקום הרצוי' + (paintingBBox() ? ', או בחרו מקום ליד הציור' : '');
+  return true;
+}
+function stampBaseLayer() {
+  return Math.max(0, Math.min(activeLayer, MAX_LAYERS - placing.stamp.layers.length));
+}
+// cubes and components of the drawing that the stamp would replace here
+function coveredCells() {
+  const p = placing, k0 = stampBaseLayer();
+  let n = 0;
+  p.stamp.layers.forEach((S, i) => {
+    const L = layers[k0 + i];
+    if (!L) return;
+    for (const u of S.cells) if (L.b[u.r + p.r][u.c + p.c]) n++;
+    n += L.comps.filter(cp => S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o)))).length;
+  });
+  return n;
+}
+function stampRect(cp) {
+  const q = compRectOf(cp);
+  return { r: q.r + placing.r, c: q.c + placing.c, w: q.w, h: q.h };
+}
+function fitBoardTo(cols, rows) {
+  return (cols <= COLS && rows <= ROWS) || growBoard(Math.max(cols, COLS), Math.max(rows, ROWS));
+}
+// the lowest free place, nearest the middle, one cell away from the
+// drawing; with none, beside the drawing on a board made wider
+function placeFree() {
+  const s = placing.stamp;
+  if (!fitBoardTo(s.w, s.h)) return false;
+  // sum[r][c] = taken cells below r and left of c
+  const taken = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  syncActive();
+  for (const L of layers) {
+    L.b.forEach((row, r) => row.forEach((v, c) => { if (v) taken[r][c] = 1; }));
+    for (const cp of L.comps) {
+      const q = compRectOf(cp);
+      for (let r = q.r; r < q.r + q.h; r++) for (let c = q.c; c < q.c + q.w; c++) taken[r][c] = 1;
+    }
+  }
+  const sum = Array.from({ length: ROWS + 1 }, () => Array(COLS + 1).fill(0));
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+    sum[r + 1][c + 1] = taken[r][c] + sum[r][c + 1] + sum[r + 1][c] - sum[r][c];
+  const mid = Math.floor((COLS - s.w) / 2);
+  const cs = Array.from({ length: COLS - s.w + 1 }, (_, c) => c).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+  for (let r = 0; r + s.h <= ROWS; r++) for (const c of cs) {
+    const a = Math.max(0, r - 1), b = Math.min(ROWS, r + s.h + 1), l = Math.max(0, c - 1), e = Math.min(COLS, c + s.w + 1);
+    if (sum[b][e] - sum[a][e] - sum[b][l] + sum[a][l] === 0) { moveStamp(r, c); showStamp(); return true; }
+  }
+  return placeBeside('left') || (moveStamp(0, mid), showStamp(), true);
+}
+// Right next to the drawing, one free cell between them. The board
+// grows, or the drawing slides over, when there is no room there.
+function placeBeside(side) {
+  const p = placing, s = p.stamp;
+  if (snapshotState() !== p.base) applySnapshot(p.base);
+  let bb = paintingBBox();
+  const flat = side === 'left' || side === 'right';
+  const w = bb.maxC - bb.minC + 1, h = bb.maxR - bb.minR + 1;
+  if (!fitBoardTo(flat ? w + 1 + s.w : Math.max(w, s.w), flat ? Math.max(h, s.h) : h + 1 + s.h)) return false;
+  bb = paintingBBox();
+  const dc = side === 'left' ? Math.max(0, s.w + 1 - bb.minC) : side === 'right' ? Math.min(0, COLS - 2 - s.w - bb.maxC) : 0;
+  const dr = side === 'below' ? Math.max(0, s.h + 1 - bb.minR) : side === 'above' ? Math.min(0, ROWS - 2 - s.h - bb.maxR) : 0;
+  if (dc || dr) { slideDrawing(dc, dr); bb = paintingBBox(); }
+  const midC = Math.round((bb.minC + bb.maxC + 1 - s.w) / 2);
+  moveStamp(side === 'below' ? bb.minR - 1 - s.h : side === 'above' ? bb.maxR + 2 : bb.minR,
+            side === 'left' ? bb.minC - 1 - s.w : side === 'right' ? bb.maxC + 2 : midC);
+  showStamp();
+  return true;
+}
+function slideDrawing(dc, dr) {
+  syncActive();
+  for (const L of layers) {
+    const nb = emptyBoard();
+    L.b.forEach((row, r) => row.forEach((v, c) => { if (v) nb[r + dr][c + dc] = v; }));
+    L.b = nb;
+    for (const cp of L.comps) { cp.r += dr; cp.c += dc; }
+  }
+  rederiveRopes((l, r, c) => ({ layer: l, r: r + dr, c: c + dc }));
+  bindActive();
+  renderBoard();
+}
+// a big board slides under the sliders: bring the stamp into view
+function showStamp() {
+  requestAnimationFrame(() => {
+    if (!placing) return;
+    fitGrid();
+    // half the size of what is seen of the board, sliders left out
+    const seen = (full, slider) => (full - (gridWrapEl.classList.contains(slider) ? 40 : 0)) / 2;
+    if (!gridWrapEl.classList.contains('pan')) return;
+    gridWrapEl.scrollLeft = (placing.c + placing.stamp.w / 2) / COLS * gridEl.offsetWidth - seen(gridWrapEl.clientWidth, 'panY');
+    gridWrapEl.scrollTop = (ROWS - placing.r - placing.stamp.h / 2) / ROWS * gridEl.offsetHeight - seen(gridWrapEl.clientHeight, 'panX');
+  });
+}
+function pointCell(e) {   // like cellAtPoint, but goes on past the board's edges
+  const q = gridEl.getBoundingClientRect();
+  return { r: ROWS - 1 - Math.floor((e.clientY - q.top) / q.height * ROWS), c: Math.floor((e.clientX - q.left) / q.width * COLS) };
+}
+function grabStamp(e) {
+  const p = placing, s = p.stamp, at = pointCell(e);
+  const on = at.r >= p.r && at.r < p.r + s.h && at.c >= p.c && at.c < p.c + s.w;
+  p.grab = on ? { r: at.r - p.r, c: at.c - p.c } : { r: Math.floor(s.h / 2), c: Math.floor(s.w / 2) };
+  try { gridEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  dragStamp(e);
+  e.preventDefault();
+}
+function dragStamp(e) {
+  if (!placing.grab) return;
+  const at = pointCell(e);
+  moveStamp(at.r - placing.grab.r, at.c - placing.grab.c);
+}
+function endPlacing() {
+  placing = null;
+  stampEl.remove();
+  document.body.classList.remove('placing');
+  requestAnimationFrame(fitGrid);
+}
+function cancelPlacing() {
+  if (!placing) return;
+  const p = placing;
+  endPlacing();
+  if (snapshotState() !== p.base) {
+    applySnapshot(p.base);
+    layerHidden = p.hidden;
+    model3dStale = p.stale;
+    renderBoard();
+  }
+}
+function commitPlacing() {
+  const p = placing, s = p.stamp, k0 = stampBaseLayer();
+  syncActive();
+  while (layers.length < k0 + s.layers.length) layers.push(emptyLayer());
+  s.layers.forEach((S, i) => {
+    const L = layers[k0 + i];
+    for (const u of S.cells) L.b[u.r + p.r][u.c + p.c] = u.color;
+    L.comps = L.comps.filter(cp => !S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o))));
+    for (const cp of S.comps)
+      L.comps.push(Object.assign(JSON.parse(JSON.stringify(cp)), { r: cp.r + p.r, c: cp.c + p.c }));
+  });
+  bindActive();
+  const at = ref => ({ layer: ref.layer + k0, r: ref.r + p.r, c: ref.c + p.c });
+  ropes = ropes.concat(s.ropes.map(x => ({ motor: at(x.motor), anchor: at(x.anchor), cells: x.cells })));
+  rederiveRopes((l, r, c) => ({ layer: l, r: r, c: c }));   // also drops a rope whose motor was replaced
+  endPlacing();
+  pushUndoIfChanged(p.base);
+  saveBoard();
+  renderBoard();
+  updateCounts();
+  showToast(s.name + ' נוסף לציור ✓');
+}
+document.getElementById('placeOk').addEventListener('click', commitPlacing);
+document.getElementById('placeCancel').addEventListener('click', cancelPlacing);
+document.querySelectorAll('#placeBar [data-side]').forEach(b => b.addEventListener('click', () => {
+  if (!placeBeside(b.dataset.side)) {
+    moveStamp(placing.r, placing.c);
+    placeMsgEl.textContent = 'אין מקום שם, הלוח כבר בגודל המרבי';
+    placeMsgEl.classList.add('warn');
+  }
+}));
+function nudgeStamp(dir) {
+  moveStamp(placing.r + MOVE_DIRS[dir][0], placing.c + MOVE_DIRS[dir][1]);
+  showStamp();
+}
+document.querySelectorAll('#placeBar [data-dir]').forEach(b =>
+  b.addEventListener('click', () => nudgeStamp(b.dataset.dir)));
+window.addEventListener('keydown', e => {
+  if (!placing || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
+  const dir = /^Arrow(Up|Down|Left|Right)$/.test(e.key) ? e.key.slice(5).toLowerCase() : null;
+  if (!dir && e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (dir) nudgeStamp(dir); else cancelPlacing();
+}, true);
 
 // ----- paint arrange: centre, nudge, mirror, rotate (sessions 24+25) -----
 // Baruch (29.12): "אפשרות מרכוז של הצביעה וגם הזזה... אפשרות לצייר
@@ -64171,6 +65036,103 @@ function shiftPainting(dc, dr) {
   updateCounts();
   return true;
 }
+// ----- board size (גודל הלוח) -----
+// Every layer changes size together. The drawing keeps standing on its
+// row and stays centred sideways; when the board shrinks it slides only
+// as far as it must. Nothing painted is ever cut: a size the drawing
+// has no room in returns false and changes nothing. No undo step here,
+// so a caller can join it with its own change.
+function resizeBoard(cols, rows) {
+  if (!validSize({ cols: cols, rows: rows })) return false;
+  if (cols === COLS && rows === ROWS) return true;
+  syncActive();
+  const bb = paintingBBox();
+  let dc = Math.trunc((cols - COLS) / 2), dr = 0;
+  if (bb) {
+    if (bb.maxC - bb.minC + 1 > cols || bb.maxR - bb.minR + 1 > rows) return false;
+    dc = Math.max(-bb.minC, Math.min(cols - 1 - bb.maxC, dc));
+    dr = Math.min(0, rows - 1 - bb.maxR);
+  }
+  const oldCols = COLS, oldRows = ROWS;
+  ropePick = null;
+  for (const L of layers) {
+    const nb = emptyBoard(cols, rows);
+    for (let r = 0; r < oldRows; r++) for (let c = 0; c < oldCols; c++)
+      if (L.b[r][c]) nb[r + dr][c + dc] = L.b[r][c];
+    L.b = nb;
+    for (const cp of L.comps) { cp.r += dr; cp.c += dc; }
+  }
+  bindActive();                        // COLS and ROWS follow
+  rederiveRopes((l, r, c) => ({ layer: l, r: r + dr, c: c + dc }));
+  saveBoard();
+  renderBoard();
+  return true;
+}
+// make room for something of this size; never shrinks
+function growBoard(minCols, minRows) {
+  return resizeBoard(Math.max(COLS, minCols), Math.max(ROWS, minRows));
+}
+// the size chosen by hand: one undo step, and it stays the size of the
+// next drawings on this device too
+function setBoardSize(cols, rows) {
+  const snap = snapshotState();
+  if (!resizeBoard(cols, rows)) return false;
+  chosenSize = cols === BASE_COLS && rows === BASE_ROWS ? null : { cols: cols, rows: rows };
+  pushUndoIfChanged(snap);
+  saveBoard();
+  updateCounts();
+  return true;
+}
+const sizeModal = document.getElementById('sizeModal');
+const sizeInputs = { cols: document.getElementById('sizeCols'), rows: document.getElementById('sizeRows') };
+function sizeLimits() {
+  const bb = paintingBBox();
+  return { cols: [Math.max(MIN_SIZE, bb ? bb.maxC - bb.minC + 1 : 0), MAX_COLS],
+           rows: [Math.max(MIN_SIZE, bb ? bb.maxR - bb.minR + 1 : 0), MAX_ROWS] };
+}
+function openSizeModal() {
+  const lim = sizeLimits();
+  sizeInputs.cols.value = COLS;
+  sizeInputs.rows.value = ROWS;
+  document.getElementById('sizeErr').textContent = '';
+  document.getElementById('sizeNote').textContent = 'כמה משבצות יהיו בלוח. ' +
+    (paintingBBox() ? 'הציור נשמר, ולכן הלוח לא יקטן ממנו: רוחב ' + lim.cols[0] + ', גובה ' + lim.rows[0] + '.' : '');
+  sizeModal.classList.add('open');
+}
+function closeSizeModal() { sizeModal.classList.remove('open'); }
+// a number outside the limits is set to the nearest one that fits, with the reason
+function checkSize(key) {
+  const [lo, hi] = sizeLimits()[key], name = key === 'cols' ? 'הרוחב' : 'הגובה';
+  const v = Math.round(Number(sizeInputs[key].value));
+  if (sizeInputs[key].value.trim() && v >= lo && v <= hi) { sizeInputs[key].value = v; return ''; }
+  sizeInputs[key].value = v > hi ? hi : lo;
+  return v > hi ? name + ' הגדול ביותר הוא ' + hi : name + ' הקטן ביותר ' + (lo > MIN_SIZE ? 'לציור הזה ' : '') + 'הוא ' + lo;
+}
+document.getElementById('sizeBtn').addEventListener('click', openSizeModal);
+document.getElementById('sizeCancelBtn').addEventListener('click', closeSizeModal);
+sizeModal.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.size) {
+    sizeInputs[b.dataset.size].value = Number(sizeInputs[b.dataset.size].value) + Number(b.dataset.by);
+    document.getElementById('sizeErr').textContent = checkSize(b.dataset.size);
+  } else if (b.dataset.cols) {
+    sizeInputs.cols.value = b.dataset.cols;
+    sizeInputs.rows.value = b.dataset.rows;
+    document.getElementById('sizeErr').textContent = [checkSize('cols'), checkSize('rows')].filter(Boolean).join(' · ');
+  }
+});
+document.getElementById('sizeOkBtn').addEventListener('click', () => {
+  const err = [checkSize('cols'), checkSize('rows')].filter(Boolean).join(' · ');
+  if (err) { document.getElementById('sizeErr').textContent = err; return; }
+  setBoardSize(Number(sizeInputs.cols.value), Number(sizeInputs.rows.value));
+  closeSizeModal();
+  showToast('גודל הלוח: ' + COLS + ' על ' + ROWS + ' ✓');
+});
+sizeModal.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeSizeModal();
+  else if (e.key === 'Enter' && e.target.tagName === 'INPUT') document.getElementById('sizeOkBtn').click();
+});
 function centerPainting() {
   const bb = paintingBBox();
   if (!bb) return false;
@@ -64203,6 +65165,7 @@ function mirrorPainting(axis) {
         r: axis === 'v' ? cp.r : ROWS - cp.r - d.h,
         c: axis === 'v' ? COLS - cp.c - d.w : cp.c };
       if (cp.type === 'lamp') { m.color = cp.color; copySeqs(cp, m); }
+      if (cp.type === 'turntable') copySeqs(cp, m);
       if (cp.type === 'motor') m.orient = cp.orient;
       if (cp.type === 'dist' && cp.orient) m.orient = cp.orient;
       // session 33: left/right trade places in a ↔ mirror; a ↕ mirror
@@ -64233,8 +65196,9 @@ function rotatePainting(dir) {
   // refused whole — nothing changes. A motor's footprint swaps
   // with its orientation (2x1 מאוזן becomes 1x2 מאונך and back);
   // 2x2 and 1x1 parts are footprint-invariant.
-  // On a wider board both numbers follow its own centre.
-  const mid = (COLS - 1) / 2, sum = Math.floor(8.5 + mid), dif = Math.floor(8.5 - mid);   // 15 and 2 at 14 columns
+  // On a board of another size both numbers follow its own centre.
+  const midC = (COLS - 1) / 2, midR = (ROWS - 1) / 2;
+  const sum = Math.floor(midR + midC), dif = Math.floor(midR - midC);   // 15 and 2 on the usual board
   const mapCell = (r, c) => dir > 0 ? [sum - c, r - dif] : [c + dif, sum - r];
   for (const L of layers) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
@@ -64470,10 +65434,10 @@ function resolveSharedEntry() {
 function stepsFromLayers(ls) {
   return ls.map(L => {
     const cells = {};
-    for (let r = 0; r < ROWS; r++)
+    for (let r = 0; r < L.b.length; r++)
       for (let c = 0; c < L.b[r].length; c++)
         if (L.b[r][c]) cells[r + ',' + c] = L.b[r][c];
-    return { cells: cells, w: L.b[0].length, h: ROWS,
+    return { cells: cells, w: L.b[0].length, h: L.b.length,
       comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c,
         color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
         ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
@@ -64704,7 +65668,7 @@ function openInstructions(data) {
       (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
       (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
-      (cc.seqText ? ' · ' + (cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
+      (cc.seqText ? ' · ' + (cc.type === 'turntable' ? '' : cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
         : cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
       ' × ' + cc.count + '</div>';
   }
@@ -64782,7 +65746,7 @@ function packGlyphRows(ch) {
   const w = Math.max(...g.map(r => r.length));
   const c0 = Math.floor((BASE_COLS - w) / 2);
   const rows = [];
-  for (let r = 0; r < ROWS; r++) {
+  for (let r = 0; r < BASE_ROWS; r++) {
     let row = '';
     for (let c = 0; c < BASE_COLS; c++) {
       let on = false;
@@ -65703,12 +66667,15 @@ function refreshWordView() {
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
   document.getElementById('word3dBtn').disabled = !word;
   document.getElementById('wordToBoard').disabled = !word;
+  const drawn = countBoard() > 0 || totalComps() > 0;
+  document.getElementById('wordAdd').hidden = !drawn;
+  document.getElementById('wordAdd').disabled = !word;
   wordMsg.classList.toggle('warn', !!text && !word);
   wordMsg.textContent = !text ? 'כתבו מילה והיא תופיע כאן'
     : !word ? 'אפשר לכתוב אותיות בעברית או באנגלית וספרות, בלי סימנים'
     : cells.length + ' קוביות' +
-      (word.width > BASE_COLS ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
-      (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '');
+      (word.width > baseSize().cols ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
+      (drawn ? ' · "הוסף לציור" שומר את מה שעל הלוח. תלת־ממד ו"ערוך את המילה" מחליפים אותו (אפשר לבטל בלחצן "חזור")' : '');
 }
 function openWordView() {
   // coming back from a word in 3D, that word is still in the box
@@ -65755,6 +66722,15 @@ document.getElementById('wordToBoard').addEventListener('click', () => {
   openPaintPanel();
   // a long word opens at its beginning: on the right in Hebrew
   requestAnimationFrame(() => { fitGrid(); gridWrapEl.scrollLeft = word.hebrew ? gridWrapEl.scrollWidth : 0; });
+});
+// one more word on the same board, by default under what is there
+document.getElementById('wordAdd').addEventListener('click', () => {
+  const text = wordText(), word = composeWordRows(text);
+  if (!word) return;
+  const cells = cellsOfRows(wordBoardRows(word, wordColor()));
+  closeWordView();
+  wordInput.value = '';   // ready for the next word
+  startPlacing(makeStamp(text, [{ cells: cells, comps: [] }]), 'below');
 });
 for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
   document.getElementById(id).addEventListener('click', openWordView);
@@ -65897,6 +66873,8 @@ Object.assign(window.__paintTest, {
     angle: s.group ? Math.round(s.group.rotation[s.axis] * 1000) / 1000 : null,
     cubes: s.group ? s.group.children.filter(o => o.userData && o.userData.color).length : 0
   })),
+  springsInfo: () => springs.map(sp => ({ up: sp.up, n: sp.n, shift: sp.shift, limit: sp.limit,
+    riders: sp.riders.map(rd => ({ cubes: rd.cubes.length, along: rd.along, fall: rd.fall && { to: rd.fall.to, drop: rd.fall.drop, landed: rd.fall.landed } })) })),
   wheelSpin: () => wheelPivots.map(w => ({
     orient: w.motorSet.orient || 'v',
     angle: Math.round(w.pivot.rotation.y * 1000) / 1000
@@ -65917,6 +66895,9 @@ Object.assign(window.__paintTest, {
   nudgePainting: shiftPainting,
   mirrorPainting: mirrorPainting,
   rotatePainting: rotatePainting,
+  boardSize: () => ({ cols: COLS, rows: ROWS }),
+  setBoardSize: setBoardSize,
+  growBoard: growBoard,
   cellValue: (r, c) => board[r][c],
   layersSummary: () => layers.map(L => ({
     cells: countLayerCells(L),
@@ -66981,6 +67962,7 @@ async function progStart(program) {
   if (currentId === 'paint_model' && paintRoot) { paintRoot.position.set(0, 0, 0); paintRoot.rotation.y = 0; paintRoot.updateMatrixWorld(true); }
   run.rig = progRig();
   for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
+  resetSprings();
   if (run.rig.drive.length) { progBuildArena(); progPenMove(); }
   let usesLamp = false;
   progWalk(program.blocks, b => { if (b.t === 'led' || b.t === 'seqLamp') usesLamp = true; });
@@ -67021,6 +68003,7 @@ function progEnd(again) {
   for (const m of run.rig.lamps) delete m.userData.progHold;      // setLampsLit gives them their own colour
   setLampsLit(run.before.lit);
   progClearArena();
+  resetSprings();
   if (run.before.root === paintRoot && paintRoot) {
     paintRoot.position.copy(run.before.pos);
     paintRoot.rotation.y = run.before.yaw;
