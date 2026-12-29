@@ -340,6 +340,18 @@
   #videoCloseBtn { display: none; }
   #videoBox.done #videoCloseBtn { display: block; }
   #grid .cell { position: relative; }
+  /* the rope itself on the board: a line from point to point, drawn
+     over the cells like a dimension line (drawRopeLines) */
+  #grid { position: relative; }
+  #ropeSvg { position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; overflow: visible; z-index: 1; }
+  #ropeSvg line { stroke-linecap: round; }
+  #ropeSvg .halo { stroke: #ffffff; stroke-width: 0.34; }
+  #ropeSvg .rope { stroke: #7a4a21; stroke-width: 0.17; }
+  #ropeSvg .tick { stroke: #7a4a21; stroke-width: 0.12; }
+  #ropeSvg circle { fill: #ffffff; stroke: #7a4a21; stroke-width: 0.12; }
+  #ropeSvg .otherLayer { opacity: 0.45; }
+  #ropeSvg .preview .rope { stroke-dasharray: 0.3 0.32; }
   .ropeBadge { position: absolute; top: 0; inset-inline-end: 1px; font-size: 10px; line-height: 1; pointer-events: none; }
   /* session 30: the LED drawing editor (adapted from the Codekeff
      M5 led-gallery: a 7x5 dot painter on the source's own colours) */
@@ -58294,9 +58306,58 @@ function paintCellEl(r, c) {
     el.appendChild(b);
   }
 }
+// The rope as a visible line on the board, from its motor's centre to
+// the cube it was tied to — ends marked with a ring and a cross tick,
+// like a dimension line in a drawing. One SVG over the grid, in cell
+// units (14x18), so it scales with the board and never takes a tap.
+// A rope with an end on another layer is drawn faintly.
+const ropeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+ropeSvg.id = 'ropeSvg';
+ropeSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
+ropeSvg.setAttribute('aria-hidden', 'true');
+gridEl.appendChild(ropeSvg);
+let ropeHover = null;              // cell under the mouse while the load is being picked
+function ropeMotorPoint(ref) {
+  const L = layers[ref.layer];
+  const m = L ? motorCovering(L.comps, ref.r, ref.c) : null;
+  if (!m) return null;
+  const d = compDims(m);
+  return { x: m.c + d.w / 2, y: ROWS - m.r - d.h / 2 };
+}
+function ropeCellPoint(cell) {
+  return { x: cell.c + 0.5, y: ROWS - cell.r - 0.5 };
+}
+function ropeSvgLine(a, b, cls) {
+  const len = Math.hypot(b.x - a.x, b.y - a.y);
+  const ln = (k, x1, y1, x2, y2) => '<line class="' + k + '" x1="' + x1 + '" y1="' + y1 +
+    '" x2="' + x2 + '" y2="' + y2 + '"/>';
+  const ring = p => '<circle cx="' + p.x + '" cy="' + p.y + '" r="0.2"/>';
+  let out = '<g class="' + cls + '">';
+  if (len > 0.01) {
+    const nx = -(b.y - a.y) / len * 0.42, ny = (b.x - a.x) / len * 0.42;
+    out += ln('halo', a.x, a.y, b.x, b.y) + ln('rope', a.x, a.y, b.x, b.y);
+    for (const p of [a, b]) out += ln('tick', p.x - nx, p.y - ny, p.x + nx, p.y + ny);
+    out += ring(b);
+  }
+  return out + ring(a) + '</g>';
+}
+function drawRopeLines() {
+  syncActive();
+  let out = '';
+  for (const x of ropes) {
+    const a = ropeMotorPoint(x.motor);
+    if (!a) continue;
+    const here = x.motor.layer === activeLayer && x.anchor.layer === activeLayer;
+    out += ropeSvgLine(a, ropeCellPoint(x.anchor), here ? '' : 'otherLayer');
+  }
+  const p = ropePick ? ropeMotorPoint(ropePick) : null;
+  if (p) out += ropeSvgLine(p, ropeHover ? ropeCellPoint(ropeHover) : p, 'preview');
+  ropeSvg.innerHTML = out;
+}
 function renderBoard() {
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) paintCellEl(r, c);
+  drawRopeLines();
   updateBoardCount();
   updateLayerBar();
 }
@@ -58433,6 +58494,7 @@ function eraseAt(r, c) {
   // session 27: erasing a rope's winch motor, or ANY cube of its
   // load, removes the rope — inside the same undo step, so one
   // חזור restores the part and the rope together.
+  const ropesBefore = ropes.length;
   if (cp || board[r][c]) {
     ropes = ropes.filter(x => {
       if (cp && cp.type === 'motor' && x.motor.layer === activeLayer &&
@@ -58451,6 +58513,7 @@ function eraseAt(r, c) {
     paintCellEl(r, c);
     saveBoard();
     updateBoardCount();
+    if (ropes.length !== ropesBefore) renderBoard();   // its line and both badges go too
   }
 }
 // ----- ropes (session 27) -----
@@ -58557,6 +58620,8 @@ function handleRopeTap(r, c) {
     const mc = motorCovering(components, r, c);
     if (mc) {
       ropePick = { layer: activeLayer, r: mc.r, c: mc.c };
+      ropeHover = null;
+      drawRopeLines();
       pc.textContent = 'המנוע נבחר · עכשיו בחר את החלק להרמה';
       pc.classList.remove('warn');
     } else {
@@ -58568,6 +58633,7 @@ function handleRopeTap(r, c) {
   if (board[r][c]) {
     const res = addRope(ropePick, { layer: activeLayer, r: r, c: c });
     ropePick = null;
+    drawRopeLines();
     if (res.ok) {
       pc.textContent = 'החבל חובר · ' + res.size + ' קוביות בעומס';
       pc.classList.remove('warn');
@@ -58654,6 +58720,10 @@ gridEl.addEventListener('pointerdown', e => {
 gridEl.addEventListener('pointermove', e => {
   if (erasing) eraseAtPoint(e.clientX, e.clientY);
   else if (painting) paintAt(e.clientX, e.clientY, false);
+  if (ropePick && e.pointerType === 'mouse') {   // the rope follows the mouse to its second point
+    ropeHover = cellAtPoint(e.clientX, e.clientY);
+    drawRopeLines();
+  }
 });
 for (const ev of ['pointerup', 'pointercancel']) {
   gridEl.addEventListener(ev, () => {
@@ -58806,6 +58876,7 @@ function buildPalette(container, withEraser) {
   }
 }
 function refreshPalettes() {
+  drawRopeLines();   // switching tools drops a half-made rope
   document.querySelectorAll('.swatch[data-color]').forEach(b =>
     b.classList.toggle('sel', paintTool === 'paint' && b.dataset.color === selectedColor));
   const er = document.getElementById('eraserBtn');
@@ -60627,15 +60698,22 @@ function galleryView3d(en) {
   else applyDesignRows(en.design.build(en.design.main, en.design.accent));
   generateFromBoard();
   paintModelName = en.name;
-  document.getElementById('info').innerHTML = '<b>' + en.name + '</b> · מהגלריה';
+  document.getElementById('info').innerHTML = '<b>' + escHtml(en.name) + '</b> · מהגלריה';
 }
 document.getElementById('exportClose').addEventListener('click', () =>
   document.getElementById('exportView').classList.remove('open'));
 
+// Text that came from a person or from a share link (#s=) goes through
+// here before it is put into innerHTML, so a crafted model or LED
+// drawing name shows up as text and never runs as code.
+function escHtml(v) {
+  return String(v).replace(/[&<>"']/g, ch =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+}
 function updatePaintInfo() {
   if (currentId === 'paint_model') {
     document.getElementById('info').innerHTML =
-      '<b>' + (paintModelName || 'הדגם שלי') + '</b> · ' + paintCubes.size + ' קוביות · ' +
+      '<b>' + escHtml(paintModelName || 'הדגם שלי') + '</b> · ' + paintCubes.size + ' קוביות · ' +
       paintCompMeshes.length + ' רכיבים';
   }
 }
@@ -60771,29 +60849,31 @@ let paintRopes = [];       // session 27: {motorMesh, group, line, meshes, motor
 let ropeLift = 0;          // session 27: the shared lift, in cells (all loads move together)
 let liftHeld = 0;          // session 27: -1 | 0 | 1 while a lift control is held
 // session 27: aim a rope's cylinder from its winch motor's axle to
-// the top centre of its load (tilt-local coords; the load's lift
-// rides on top of the group's z)
+// the cube it was tied to — the same two points as the line on the
+// board (tilt-local coords; the load's lift rides on top of the
+// group's z). It ends on the FRONT face of the load at that cell, so
+// the rope is never buried inside the cubes.
 function updateRopeLine(rec) {
   const mm = rec.motorMesh;
   const A = mm.outLocal.clone().applyQuaternion(mm.quaternion).add(mm.position);
-  let minGx = 1e9, maxGx = -1, maxGy = -1, sumY = 0;
+  const an = rec.anchorCell;
+  let maxGy = -1, frontGz = an.layer;
   for (const m of rec.meshes) {
     const u = m.userData;
-    if (u.gx < minGx) minGx = u.gx;
-    if (u.gx > maxGx) maxGx = u.gx;
     if (u.gy > maxGy) maxGy = u.gy;
-    sumY += u.gz;
+    if (u.gx === an.c && u.gy === an.r && u.gz > frontGz) frontGz = u.gz;
   }
-  const B = new THREE.Vector3((minGx + maxGx) / 2 * PITCH,
-    (sumY / rec.meshes.length) * PITCH,
-    CUBE_CZ + (maxGy + 0.5) * PITCH + rec.lift * PITCH);
+  const B = new THREE.Vector3(an.c * PITCH, (frontGz + 0.6) * PITCH,
+    CUBE_CZ + (an.r + rec.lift) * PITCH);
   const dir = B.clone().sub(A);
   const len = Math.max(dir.length(), 0.001);
   rec.line.position.copy(A);
   rec.line.scale.set(1, len, 1);
   rec.line.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
   rec.lineLen = len;
-  rec.topZ = B.z;
+  rec.knots[0].position.copy(A);
+  rec.knots[1].position.copy(B);
+  rec.topZ = CUBE_CZ + (maxGy + 0.5 + rec.lift) * PITCH;
 }
 // Mounts every component of a set into paintTilt (whose cubes are
 // already there) and rebuilds the spinners. Shared by a fresh build
@@ -60933,8 +61013,8 @@ function buildPaintModelFromSet(set) {
   // Session 27: ropes. A rope's load cubes move into a group the
   // lift engine translates along tilt-local +z (the board's row
   // direction = world up once the tilt is applied); a thin cylinder
-  // is the visible rope, from the winch motor to the load's top
-  // centre, re-aimed every time the load moves.
+  // is the visible rope, from the winch motor to the cube it was
+  // tied to, re-aimed every time the load moves.
   paintRopes = [];
   ropeLift = 0;
   for (const rp of (set.ropes || [])) {
@@ -60956,18 +61036,23 @@ function buildPaintModelFromSet(set) {
     const group = new THREE.Group();
     paintTilt.add(group);
     for (const cube of meshes) group.add(cube);
-    const lineGeo = new THREE.CylinderGeometry(PITCH * 0.045, PITCH * 0.045, 1, 8);
+    const lineGeo = new THREE.CylinderGeometry(PITCH * 0.09, PITCH * 0.09, 1, 10);
     lineGeo.translate(0, 0.5, 0);
-    const line = new THREE.Mesh(lineGeo,
-      new THREE.MeshStandardMaterial({ color: 0x8d6e63, roughness: 0.9 }));
+    const ropeMat = new THREE.MeshStandardMaterial({ color: 0xb07a45, roughness: 0.9 });
+    const line = new THREE.Mesh(lineGeo, ropeMat);
+    line.castShadow = true;
     paintTilt.add(line);
+    // a knot at each end marks the two points the rope ties together
+    const knots = [0, 1].map(() =>
+      new THREE.Mesh(new THREE.SphereGeometry(PITCH * 0.2, 16, 12), ropeMat));
+    knots.forEach(k => paintTilt.add(k));
     let minRow = 1e9, maxRow = -1;
     for (const cell of rp.cells) {
       const rr = rp.anchor.r + cell.dr;
       if (rr < minRow) minRow = rr;
       if (rr > maxRow) maxRow = rr;
     }
-    const rec = { motorMesh: motorMesh, group: group, line: line, meshes: meshes,
+    const rec = { motorMesh: motorMesh, group: group, line: line, knots: knots, meshes: meshes,
       motorCell: rp.motor, anchorCell: rp.anchor, cells: rp.cells, lift: 0,
       minLift: -minRow, maxLift: rp.motor.r - 1 - maxRow, lineLen: 0, topZ: 0 };
     paintRopes.push(rec);
@@ -61503,7 +61588,7 @@ document.getElementById('saveConfirm').addEventListener('click', () => {
       paintCountEl.classList.remove('warn');
       paintCountEl.textContent = 'הדגם "' + name + '" נשמר ✓';
     } else {
-      document.getElementById('info').innerHTML = '<b>נשמר ✓</b> · ' + name;
+      document.getElementById('info').innerHTML = '<b>נשמר ✓</b> · ' + escHtml(name);
     }
   }
 });
@@ -62668,16 +62753,16 @@ function openInstructions(data) {
   for (const id of Object.keys(data.colorTiles)) {
     if (PALETTE.some(p => p.id === id)) continue;
     html += '<div class="instrPartRow"><span class="instrSwatch" style="background:' +
-      rgbCss(id) + '"></span>' + colorName(id) + ' — ' + data.colorTiles[id] + ' אריחים</div>';
+      rgbCss(id) + '"></span>' + escHtml(colorName(id)) + ' — ' + data.colorTiles[id] + ' אריחים</div>';
   }
   for (const cc of data.compCounts) {
     const d = COMP_DEFS[cc.type];
     html += '<div class="instrPartRow"><span class="instrSwatch" style="background:' +
       (cc.type === 'lamp' ? rgbCss(cc.color || 'yellow') : d.bg) + '"></span>' +
-      d.name + (cc.type === 'lamp' ? ' (' + colorName(cc.color || 'yellow') + ')' : '') +
+      d.name + (cc.type === 'lamp' ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
       (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאוזן)' : ' (מאונך)') : '') +
       (cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
-      (cc.ledName ? ' · עם ציור LED "' + cc.ledName + '"' : '') +
+      (cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
       ' × ' + cc.count + '</div>';
   }
   if (data.ropeCount) {
