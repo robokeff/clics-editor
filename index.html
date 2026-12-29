@@ -57621,6 +57621,7 @@ renderer.setAnimationLoop(() => {
 });
 // ---------- paint board (לוח צביעה) + cube editing ----------
 const COLS = 14, ROWS = 18, PITCH = 6.35, CUBE_CZ = 3.175;
+const WHEEL_R = { wheel: PITCH * 0.75, bigwheel: PITCH * 1.25 };
 const LS_KEY = 'clicsPaintBoardV1';
 const PALETTE = [
   { id: 'blue',   name: 'כחול' },
@@ -59215,6 +59216,11 @@ function setLampsLit(on) {
 // and hides the remote. The camera steps back once, when the drive
 // starts, so the lane fits; after that it stays the user's.
 const DRIVE_SPEED = 16, DRIVE_LIMIT = 55;
+// Wheel radii. Baruch (29.12): the wheel joins at the centre of a
+// Clics "ומרים את כל הדגם באוויר שיוכל לזוז" — so both reach below
+// their own cell. A big wheel (axle at the cell's centre) and a small
+// one between the ears (axle on the bottom edge) in the same row
+// reach equally deep, so a model with both stands level.
 let motorsOn = false;
 let cruiseDir = 0;      // 1 | -1 while driving by itself, 0 = remote only
 let driveV = 0;         // current speed along the model's own x axis
@@ -59231,13 +59237,15 @@ function startCruise() {
 }
 // Sort the wheels: `drive` push the model, `spin` turn in place,
 // `free` have no motor but stand on the ground and roll along.
-// Standing = within one row of the model's lowest row.
+// Standing = its tire comes within about a row of the lowest point.
 function motorWheels() {
-  let low = Infinity;
-  for (const m of paintCubes.values()) low = Math.min(low, m.userData.gy);
-  for (const m of paintCompMeshes) low = Math.min(low, Math.round((m.userData.pos || m.position).z / PITCH));
   const live = w => w.pivot.parent;          // not erased in the 3D edit mode
-  const stands = w => w.mesh.userData.cell.row <= low + 1;
+  const foot = w => w.pivot.position.z - WHEEL_R[w.mesh.userData.comp];
+  let low = Infinity;
+  for (const m of paintCubes.values()) low = Math.min(low, m.userData.gy * PITCH);
+  for (const m of paintCompMeshes) low = Math.min(low, m.userData.pos.z);
+  for (const w of wheelPivots.concat(freeWheels)) if (live(w)) low = Math.min(low, foot(w));
+  const stands = w => foot(w) <= low + PITCH * 1.3;
   const drives = w => (w.motorSet.orient || 'v') === 'h' || stands(w);
   const powered = wheelPivots.filter(live);
   return {
@@ -59249,7 +59257,7 @@ function motorWheels() {
 // turn a wheel by the distance its own contact point travelled
 function rollWheel(w, dx, dYaw) {
   const z = paintTilt.position.z - w.pivot.position.y;
-  w.pivot.rotation.y += (dx + dYaw * z) / wheelAxleLocal(w.mesh.userData.comp).z;
+  w.pivot.rotation.y += (dx + dYaw * z) / WHEEL_R[w.mesh.userData.comp];
 }
 function tickDrive(dt) {
   const wheels = motorWheels();
@@ -59736,22 +59744,22 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
     cylY(P * 0.19, P * 0.1, 0, P * 0.89, P * 0.55, [0.1, 0.1, 0.12]);
     cylY(P * 0.13, P * 0.14, 0, P * 0.9, P * 0.55, [0.65, 0.9, 1.0]);
   } else if (type === 'wheel') {
-    // standing on the cell's bottom edge, mounted on the front face:
-    // y .48–.78, z 0–.96; lighter hub protruding forward. Black and
-    // orange wedges, so that the turning is seen (Baruch, 29.12)
-    wedgesY(P * 0.48, P * 0.3, 0, P * 0.63, P * 0.48, 3, WHEEL_BLACK, WHEEL_ORANGE);
-    cylY(P * 0.2, P * 0.44, 0, P * 0.64, P * 0.48, [0.62, 0.66, 0.7]);
+    // Black and orange wedges, so that the turning is seen (Baruch,
+    // 29.12); lighter hub. Larger than a cell, so that it carries the
+    // model clear of the ground (see WHEEL_R)
+    wedgesY(WHEEL_R.wheel, P * 0.26, 0, P * 0.63, P * 0.5, 3, WHEEL_BLACK, WHEEL_ORANGE);
+    cylY(P * 0.24, P * 0.38, 0, P * 0.63, P * 0.5, [0.62, 0.66, 0.7]);
   } else if (type === 'bigwheel') {
     // גלגל גדול (Baruch, 28.12 23:45): a BIG wheel, 2x2 footprint: a
-    // tire ring (diameter 1.9 cells) standing on the footprint's
-    // bottom edge like the small wheel, a disk inside it, a light hub
-    // and an axle protruding from the front. Tire and disk are black
+    // tire ring around the centre of the footprint's ANCHOR cell (the
+    // wheel joins at the centre of a Clics, Baruch 29.12), a disk
+    // inside it, a light hub and an axle protruding from the front. Tire and disk are black
     // and orange wedges in opposite order, so that the turning is
     // seen (Baruch, 29.12)
-    wedgesY(P * 0.95, P * 0.3, 0, P * 0.62, P * 0.95, 4, WHEEL_ORANGE, WHEEL_BLACK);
-    wedgesY(P * 0.78, P * 0.38, 0, P * 0.63, P * 0.95, 4, WHEEL_BLACK, WHEEL_ORANGE);
-    cylY(P * 0.3, P * 0.52, 0, P * 0.66, P * 0.95, [0.96, 0.9, 0.78]);
-    cylY(P * 0.13, P * 0.64, 0, P * 0.7, P * 0.95, [0.35, 0.35, 0.38]);
+    wedgesY(WHEEL_R.bigwheel, P * 0.3, -P * 0.5, P * 0.62, P * 0.5, 4, WHEEL_ORANGE, WHEEL_BLACK);
+    wedgesY(P * 1.03, P * 0.38, -P * 0.5, P * 0.63, P * 0.5, 4, WHEEL_BLACK, WHEEL_ORANGE);
+    cylY(P * 0.3, P * 0.52, -P * 0.5, P * 0.66, P * 0.5, [0.96, 0.9, 0.78]);
+    cylY(P * 0.13, P * 0.64, -P * 0.5, P * 0.7, P * 0.5, [0.35, 0.35, 0.38]);
   } else if (type === 'dist' || type === 'colorsensor' || type === 'tilt' ||
              type === 'mic' || type === 'buttonmod') {
     // session 18: the Alpha sensor family — a white body with a
@@ -60279,9 +60287,42 @@ function pairedMotorFor(set, wheelCp) {
 // (from buildCompMesh: the tire/hub cylinders sit there)
 function wheelAxleLocal(type) {
   return type === 'bigwheel'
-    ? new THREE.Vector3(0, PITCH * 0.62, PITCH * 0.95)
+    ? new THREE.Vector3(-PITCH * 0.5, PITCH * 0.62, PITCH * 0.5)
     : type === 'turntable' ? TT_CENTRE.clone()
-    : new THREE.Vector3(0, PITCH * 0.63, PITCH * 0.48);
+    : new THREE.Vector3(0, PITCH * 0.63, PITCH * 0.5);
+}
+// Where a small wheel WITHOUT a motor is held. Baruch (29.12): "גלגל
+// קטן מתחבר בין 2 אוזנים מקצה לקצה בקוביה עם ציר עגול" — between two
+// ears of a cube, on a round axle running the whole depth of the
+// cube's bottom edge. The cube is the one in the wheel's cell, else
+// the one right above it; the edge is the open one, else the one
+// nearer to the model's end. Returns the axle's centre, or null when
+// there is no cube to hold it, or when a small wheel on a motor stands
+// in the same row: its axle is at the cell's centre, and all the
+// wheels of a row must reach the same ground.
+function earAxle(set, cp) {
+  if (cp.type !== 'wheel') return null;
+  const c = compCellOf(cp);
+  if (set.comps.some(o => o.type === 'wheel' && compCellOf(o).row === c.row && pairedMotorFor(set, o))) return null;
+  const has = (col, row) => paintCubes.has(key3(col, row, c.layer));
+  const row = has(c.col, c.row) ? c.row : has(c.col, c.row + 1) ? c.row + 1 : null;
+  if (row === null) return null;
+  const less = has(c.col - 1, row), more = has(c.col + 1, row);
+  let side = less ? 1 : -1;
+  if (less === more) {
+    const cols = [...paintCubes.values()].map(m => m.userData.gx);
+    side = c.col * 2 > Math.min(...cols) + Math.max(...cols) ? 1 : -1;
+  }
+  return new THREE.Vector3((c.col + side * 0.5) * PITCH, c.layer * PITCH, row * PITCH);
+}
+function addRoundAxle(mesh) {
+  const a = wheelAxleLocal('wheel');
+  const geo = colored(new THREE.CylinderGeometry(PITCH * 0.07, PITCH * 0.07, PITCH * 1.14, 16), [0.62, 0.66, 0.7]);
+  geo.translate(a.x, a.y, a.z);
+  const ax = new THREE.Mesh(geo, tileMaterial);
+  ax.castShadow = true;
+  ax.userData = { axle: true };
+  mesh.add(ax);
 }
 // the rotating parts in the row right above a VERTICAL motor
 function turntablesAbove(set, motor) {
@@ -60318,8 +60359,7 @@ function motorMount(set, motor) {
   if (!cell && cubeIn(-1) && !cubeIn(1)) outEnd = 1;
   const open = !cubeIn(outEnd);
   return { outEnd: outEnd, part: part, above: above, out: cellAt(outEnd), open: open,
-    // a big wheel's axle is between cells, so its motor cannot sit in one
-    recessed: open && cubeIn(-outEnd) && !above && !(part && part.type === 'bigwheel') };
+    recessed: open && cubeIn(-outEnd) && !above };
 }
 // how far a recessed motor moves back: body inside the cube, hub just
 // proud of the cube fronts so a mounted part can turn freely
@@ -60403,10 +60443,12 @@ function mountComps(set) {
       if (isTT) turntableSpinners.push({ group: pivot, mesh: mesh, driven: true, axis: 'y' });
       else wheelPivots.push({ pivot: pivot, mesh: mesh, motorSet: motor });
     } else if (cp.type === 'wheel' || cp.type === 'bigwheel') {
-      // no motor: same place as ever, but on a pivot so it can roll
+      // no motor: on a pivot, so that it rolls along with the model
       const axle = wheelAxleLocal(cp.type);
+      const ear = earAxle(set, cp);
       const pivot = new THREE.Group();
-      pivot.position.set(cp.x, cp.y, cp.z).add(axle);
+      if (ear) { pivot.position.copy(ear); addRoundAxle(mesh); }
+      else pivot.position.set(cp.x, cp.y, cp.z).add(axle);
       mesh.position.copy(axle).multiplyScalar(-1);
       mesh.userData.pivot = pivot;
       pivot.add(mesh);
@@ -60417,7 +60459,7 @@ function mountComps(set) {
       if (mount && mount.part) {
         // bring the output onto the mounted part's axle line
         const a = wheelAxleLocal(mount.part.type);
-        mesh.position.x = mount.part.x - mesh.outLocal.x;
+        mesh.position.x = mount.part.x + a.x - mesh.outLocal.x;
         mesh.position.z = mount.part.z + a.z - mesh.outLocal.z;
       } else if (mount && mount.above) {
         // the rotating part is ABOVE: the motor lies on its back, output
