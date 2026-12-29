@@ -1115,6 +1115,26 @@
   #sidePanel #bar button { min-height: 44px; padding: 6px 4px; }
   #sidePanel #bar #paintBtn, #sidePanel #bar #galleryBtn { grid-column: auto; }
   #sidePanel #adminBtn { display: block; margin: 0 auto 12px; border: 0; background: none; color: var(--ui-soft); font-size: 14px; }
+  /* marking single faces of a cube: the action bar lies over the canvas */
+  #faceBar { display: none; position: absolute; z-index: 4; inset: auto 6px 6px; margin-inline: auto; max-width: 440px;
+    padding: 8px; flex-direction: column; gap: 6px; background: rgba(255, 255, 255, .95);
+    border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
+  body.faceMode #faceBar { display: flex; }
+  body.faceMode #hint { display: none; }
+  #faceMsg { text-align: center; font-size: 15px; font-weight: 700; color: var(--ui-ink); }
+  #faceBtns { display: flex; gap: 6px; }
+  #faceBtns button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px 6px; font-family: inherit; font-size: 15.5px;
+    font-weight: 700; cursor: pointer; border-radius: 12px; border: 1.5px solid var(--ui-line); background: #ffffff;
+    color: var(--ui-ink); touch-action: manipulation; }
+  #faceBtns #faceRemoveBtn { background: #a02626; border-color: #a02626; color: #ffffff; }
+  #faceBtns #faceRestoreBtn { background: #1b7a3d; border-color: #1b7a3d; color: #ffffff; }
+  #faceBtns button:disabled { opacity: .4; cursor: default; }
+  #faceBtns button[hidden] { display: none; }
+  #sidePanel #editModes { flex-wrap: wrap; }
+  #sidePanel #editModes #faceModeBtn { flex: 1 0 100%; }
+  .instrOpen { margin: 8px auto 0; max-width: 420px; padding: 0; list-style: none; font-size: 15px; color: #33475c; }
+  .instrOpen b { display: inline-block; min-width: 20px; margin-inline-end: 6px; padding: 0 4px; border-radius: 10px;
+    background: #102a43; color: #ffffff; font-size: 13px; text-align: center; }
   #hint { width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 4px 14px;
     border-radius: 999px; background: rgba(255, 255, 255, .85); color: var(--ui-soft); font-size: 14px; }
 
@@ -57191,6 +57211,7 @@ export {
       <div id="editModes">
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
+        <button id="faceModeBtn">הסר פאה מקובייה</button>
       </div>
       <div id="editHistory">
         <button id="undoBtn3d" disabled>↩ חזור</button>
@@ -57247,6 +57268,10 @@ export {
       <div class="rotSet"><button data-rot="2" data-sign="-1" aria-label="מצד לצד: פחות">−</button><input id="rotIn2" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="2" data-sign="1" aria-label="מצד לצד: עוד">+</button></div>
     </div>
     <div id="rotSteps"><span>קפיצות:</span><button data-step="1" aria-pressed="false">1°</button><button data-step="5" aria-pressed="false">5°</button><button data-step="15" class="sel" aria-pressed="true">15°</button><button data-step="45" aria-pressed="false">45°</button><button data-step="90" aria-pressed="false">90°</button></div>
+  </div>
+  <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
+    <div id="faceMsg" aria-live="polite"></div>
+    <div id="faceBtns"><button id="faceRemoveBtn">הסר</button><button id="faceRestoreBtn" hidden>החזר</button><button id="faceDoneBtn">סיום</button></div>
   </div>
   </div>
 </div>
@@ -59650,14 +59675,39 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
   off: [t.c[0], t.c[1], t.c[2] - CUBE_CZ], u: t.u, v: t.v, n: t.n
 }));
 let paintRoot = null, paintTilt = null;
+let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | null
 let paintCubes = new Map();
 function key3(gx, gy, gz) { return gx + ',' + gy + ',' + gz; }
 
-function buildCubeMesh(colorId) {
+// ----- open cubes: a cube with some of its 6 faces taken off -----
+// (ברוך, 29.12: "אם אני רוצה למחוק פאה מקוביה אני רוצה אפשרות לסמן
+// פאה ולהחסיר"). A face is named by the side it is on, in the tilt's
+// own axes: x+ right, x- left, y+ front, y- back, z+ top, z- bottom.
+// The removed ones are saved as an optional `open: ['y+', ...]` of the
+// cube in the 3D set; a cube without it is a whole cube, as always.
+const CUBE_FACES = CUBE_TILES.map(t => {
+  const i = t.n.findIndex(v => Math.abs(v) > 0.5);
+  return 'xyz'[i] + (t.n[i] > 0 ? '+' : '-');
+});
+const FACE_NAMES = { 'y+': 'קדמית', 'y-': 'אחורית', 'x+': 'ימנית', 'x-': 'שמאלית', 'z+': 'עליונה', 'z-': 'תחתונה' };
+// anything else (an old save, a broken share link) reads as a whole cube
+function cleanOpen(open) {
+  if (!Array.isArray(open)) return [];
+  const list = CUBE_FACES.filter(f => open.includes(f));
+  return list.length < CUBE_FACES.length ? list : [];
+}
+function cubeRecord(mesh) {
+  const u = mesh.userData;
+  const o = { gx: u.gx, gy: u.gy, gz: u.gz, color: u.color };
+  if (u.open.length) o.open = u.open.slice();
+  return o;
+}
+function buildCubeGeometry(colorId, open) {
   const rgb = DATA.colors[colorId];
   const geos = [];
   const basis = new THREE.Matrix4();
-  for (const t of CUBE_TILES) {
+  CUBE_TILES.forEach((t, i) => {
+    if (open.includes(CUBE_FACES[i])) return;
     basis.makeBasis(
       new THREE.Vector3(t.u[0], t.u[1], t.u[2]),
       new THREE.Vector3(t.v[0], t.v[1], t.v[2]),
@@ -59667,16 +59717,48 @@ function buildCubeMesh(colorId) {
       g.applyMatrix4(basis);
       geos.push(g);
     }
+  });
+  return mergeGeometries(geos, false);
+}
+// A flat plate over one face of a cube: the outline of a removed face,
+// or the coloured mark on a chosen one. Lives inside the cube's mesh.
+function facePlate(face, size, thick, material) {
+  const plate = new THREE.Mesh(new THREE.BoxGeometry(size, size, thick), material);
+  const t = CUBE_TILES[CUBE_FACES.indexOf(face)];
+  plate.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(t.n[0], t.n[1], t.n[2]));
+  plate.position.set(t.off[0], t.off[1], t.off[2]);
+  return plate;
+}
+const holeMaterial = new THREE.MeshBasicMaterial({ color: 0x0b5cad, transparent: true, opacity: 0.16, depthWrite: false });
+const holeLineMaterial = new THREE.LineBasicMaterial({ color: 0x0b5cad });
+// takes faces off a cube / puts them back, on the same mesh, so a cube
+// that hangs on a rope or turns on a rotating part stays there
+function setCubeOpen(mesh, open) {
+  if (mesh.geometry) mesh.geometry.dispose();
+  mesh.userData.open = cleanOpen(open);
+  mesh.geometry = buildCubeGeometry(mesh.userData.color, mesh.userData.open);
+  for (const h of mesh.userData.holes || []) {
+    mesh.remove(h);
+    h.geometry.dispose();
+    h.children[0].geometry.dispose();
   }
-  const mesh = new THREE.Mesh(mergeGeometries(geos, false), tileMaterial);
+  // shown (and tappable) only while marking faces
+  mesh.userData.holes = mesh.userData.open.map(face => {
+    const h = facePlate(face, 5.4, 0.1, holeMaterial);
+    h.add(new THREE.LineSegments(new THREE.EdgesGeometry(h.geometry), holeLineMaterial));
+    h.userData.hole = face;
+    h.visible = editMode === 'face';
+    mesh.add(h);
+    return h;
+  });
+}
+function addCubeMesh(gx, gy, gz, colorId, open) {
+  const mesh = new THREE.Mesh(undefined, tileMaterial);
   mesh.castShadow = true;
   mesh.receiveShadow = true;
-  return mesh;
-}
-function addCubeMesh(gx, gy, gz, colorId) {
-  const mesh = buildCubeMesh(colorId);
   mesh.position.set(gx * PITCH, gz * PITCH, CUBE_CZ + gy * PITCH);
   mesh.userData = { gx: gx, gy: gy, gz: gz, color: colorId };
+  setCubeOpen(mesh, open);
   paintTilt.add(mesh);
   paintCubes.set(key3(gx, gy, gz), mesh);
   return mesh;
@@ -60090,6 +60172,7 @@ function recordVideo(seconds) {
   }
   if (videoRec) return videoRec.promise;
   setRotMode(false);     // no rings in the video
+  if (editMode === 'face') setEditMode(null);     // no marks in the video
   const name = currentModelName();
   const saved = {
     camPos: camera.position.clone(), target: controls.target.clone(),
@@ -61112,6 +61195,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function composeExportPNG(name) {
+  if (editMode === 'face') setEditMode(null);     // no marks in the picture
   const W = 2400, H = 1800;
   // Session 16: a DESIGNED download sheet. A blue header band
   // (inset from the edges, rounded) carries the RoboKeff logo on a
@@ -61217,7 +61301,7 @@ document.getElementById('exportBtn').addEventListener('click', exportModelImage)
 // undo history starts fresh — the model itself is restored exactly.
 function currentPaintSet() {
   return {
-    cubes: [...paintCubes.values()].map(m => ({ gx: m.userData.gx, gy: m.userData.gy, gz: m.userData.gz, color: m.userData.color })),
+    cubes: [...paintCubes.values()].map(cubeRecord),
     comps: paintCompMeshes.map(m => {
       const p = m.userData.pos || m.position;
       const o = { type: m.userData.comp, x: p.x, y: p.y, z: p.z };
@@ -61312,12 +61396,17 @@ function escHtml(v) {
   return String(v).replace(/[&<>"']/g, ch =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 }
+function openFacesText() {
+  let n = 0;
+  for (const m of paintCubes.values()) n += m.userData.open.length;
+  return n ? ' · ' + (n === 1 ? 'פאה אחת הוסרה' : n + ' פאות הוסרו') : '';
+}
 function updatePaintInfo() {
   refreshWordBtn();
   if (currentId === 'paint_model') {
     document.getElementById('info').innerHTML =
       '<b>' + escHtml(paintModelName || 'הדגם שלי') + '</b> · ' + paintCubes.size + ' קוביות · ' +
-      paintCompMeshes.length + ' רכיבים';
+      paintCompMeshes.length + ' רכיבים' + openFacesText();
   }
 }
 // Build the editable paint model from a plain set:
@@ -61609,9 +61698,10 @@ function buildPaintModelFromSet(set) {
   freeWheels = [];
   turntableSpinners = [];
   resetHistory3d();          // a freshly built model starts a new history
+  clearFaceMarks();
   paintTilt = new THREE.Group();
   paintTilt.rotation.x = -Math.PI / 2;
-  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color);
+  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open);
   mountComps(set);
   // Session 27: ropes. A rope's load cubes move into a group the
   // lift engine translates along tilt-local +z (the board's row
@@ -61706,7 +61796,7 @@ function faceLikeBoard() {
 function serializePaintModel() {
   const cubes = [];
   for (const m of paintCubes.values()) {
-    cubes.push({ gx: m.userData.gx, gy: m.userData.gy, gz: m.userData.gz, color: m.userData.color });
+    cubes.push(cubeRecord(m));
   }
   const comps = paintCompMeshes.map(m => {
     const p = m.userData.pos || m.position;
@@ -61798,14 +61888,111 @@ function revealPaintModel() {
 document.getElementById('generateBtn').addEventListener('click', generateFromBoard);
 
 // ----- 3D cube editing (tap = edit, drag = orbit) -----
-let editMode = null;               // 'add' | 'delete' | null
 function setEditMode(m) {
   editMode = (editMode === m) ? null : m;
   document.getElementById('addModeBtn').classList.toggle('active', editMode === 'add');
   document.getElementById('delModeBtn').classList.toggle('active', editMode === 'delete');
+  const face = editMode === 'face';
+  document.getElementById('faceModeBtn').classList.toggle('active', face);
+  document.body.classList.toggle('faceMode', face);
+  for (const mesh of paintCubes.values()) for (const h of mesh.userData.holes) h.visible = face;
+  clearFaceMarks();
+  // on a phone the open panel leaves the model a thin strip: close it,
+  // so that there is room to see and touch single faces
+  if (face && window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) panelToggleBtn.click();
 }
 document.getElementById('addModeBtn').addEventListener('click', () => setEditMode('add'));
 document.getElementById('delModeBtn').addEventListener('click', () => setEditMode('delete'));
+document.getElementById('faceModeBtn').addEventListener('click', () => setEditMode('face'));
+document.getElementById('faceDoneBtn').addEventListener('click', () => { if (editMode === 'face') setEditMode(null); });
+document.getElementById('faceRemoveBtn').addEventListener('click', () => changeMarkedFaces(false));
+document.getElementById('faceRestoreBtn').addEventListener('click', () => changeMarkedFaces(true));
+
+// ----- mark faces, then remove them (or put them back) -----
+// A tap marks a face and a second tap unmarks it, any number of them
+// on any cubes. A removed face shows as a blue outline that can be
+// marked too, to put it back; tapping a marked outline once more goes
+// through it, to the inner side of the face behind.
+let faceMarks = [];                // { mesh, face, hole, plate }
+const markMaterials = [0xff7a00, 0x1b9a4b].map(color => new THREE.MeshBasicMaterial({
+  color: color, transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }));
+function clearFaceMarks() {
+  for (const m of faceMarks) { m.mesh.remove(m.plate); m.plate.geometry.dispose(); }
+  faceMarks = [];
+  refreshFaceBar();
+}
+function findFaceMark(mesh, face) { return faceMarks.find(m => m.mesh === mesh && m.face === face); }
+function toggleFaceMark(mesh, face) {
+  const old = findFaceMark(mesh, face);
+  if (old) {
+    mesh.remove(old.plate);
+    old.plate.geometry.dispose();
+    faceMarks = faceMarks.filter(m => m !== old);
+  } else {
+    const hole = mesh.userData.open.includes(face);
+    const plate = facePlate(face, 5.5, hole ? 0.2 : 0.62, markMaterials[hole ? 1 : 0]);
+    mesh.add(plate);
+    faceMarks.push({ mesh: mesh, face: face, hole: hole, plate: plate });
+  }
+  refreshFaceBar();
+}
+function refreshFaceBar() {
+  const back = faceMarks.filter(m => m.hole).length, off = faceMarks.length - back;
+  const rm = document.getElementById('faceRemoveBtn'), rs = document.getElementById('faceRestoreBtn');
+  const n = (k, verb) => verb + (k === 1 ? ' פאה' : ' ' + k + ' פאות');
+  rm.disabled = !off;
+  rm.hidden = !off && back > 0;
+  rm.textContent = n(off || 1, 'הסר');
+  rs.hidden = !back;
+  rs.textContent = n(back, 'החזר');
+  document.getElementById('faceMsg').textContent = !faceMarks.length
+    ? 'לחצו על פאה של קובייה כדי לסמן אותה'
+    : faceMarks.length === 1 ? 'סומנה פאה אחת' : 'סומנו ' + faceMarks.length + ' פאות';
+}
+// Which face of the cube was hit. The tiles' hinges reach over the
+// cube's edges, so from outside the side the point is on decides; from
+// inside an open cube it is the tile that was hit.
+function hitFace(hit) {
+  const mesh = hit.object, open = mesh.userData.open;
+  const there = CUBE_FACES.filter(f => !open.includes(f));
+  const perTile = mesh.geometry.index.count / 3 / there.length;
+  const tile = there[Math.floor(hit.faceIndex / perTile)];
+  const p = mesh.worldToLocal(hit.point.clone());
+  const axis = ['x', 'y', 'z'].sort((a, b) => Math.abs(p[b]) - Math.abs(p[a]))[0];
+  const side = axis + (p[axis] > 0 ? '+' : '-');
+  const outside = hit.face.normal[axis] * Math.sign(p[axis]) > -0.01;
+  return outside && there.includes(side) ? side : tile;
+}
+function handleFaceTap(hits) {
+  for (const hit of hits) {
+    const u = hit.object.userData;
+    if (u.comp) { showToast('יש כאן רכיב. סובבו את הדגם וסמנו פאה של קובייה'); return; }
+    if (u.hole) {
+      const mesh = hit.object.parent, marked = !!findFaceMark(mesh, u.hole);
+      toggleFaceMark(mesh, u.hole);
+      if (!marked) return;
+      continue;                    // already marked: on to what is behind it
+    }
+    toggleFaceMark(hit.object, hitFace(hit));
+    return;
+  }
+}
+function changeMarkedFaces(putBack) {
+  const chosen = faceMarks.filter(m => m.hole === putBack);
+  if (!chosen.length) return;
+  const pre = snapshot3d();
+  let gone = 0;
+  for (const mesh of new Set(chosen.map(m => m.mesh))) {
+    const faces = chosen.filter(m => m.mesh === mesh).map(m => m.face);
+    const open = putBack ? mesh.userData.open.filter(f => !faces.includes(f)) : mesh.userData.open.concat(faces);
+    if (open.length === CUBE_FACES.length) { removeCubeMesh(mesh); gone++; }   // nothing is left of it
+    else setCubeOpen(mesh, open);
+  }
+  clearFaceMarks();
+  pushUndo3d(pre);
+  updatePaintInfo();
+  if (gone) showToast(gone === 1 ? 'כל הפאות הוסרו, אז הקובייה נמחקה' : 'כל הפאות הוסרו, אז ' + gone + ' קוביות נמחקו');
+}
 
 const raycaster = new THREE.Raycaster();
 let pDown = null;
@@ -61829,10 +62016,13 @@ function handleEditTap(e) {
     -((e.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(nd, camera);
   const targets = Array.from(paintCubes.values()).concat(paintCompMeshes);
+  if (editMode !== 'delete') for (const m of paintCubes.values()) targets.push(...m.userData.holes);
   const hits = raycaster.intersectObjects(targets, false);
   if (!hits.length) return;
+  if (editMode === 'face') { handleFaceTap(hits); return; }
   const hit = hits[0];
-  const u = hit.object.userData;
+  const hole = hit.object.userData.hole;       // adding on the open side of a cube
+  const u = hole ? hit.object.parent.userData : hit.object.userData;
   if (editMode === 'delete') {
     const pre = snapshot3d();
     if (u.comp) {
@@ -61849,7 +62039,8 @@ function handleEditTap(e) {
   }
   if (u.comp) return;                            // cubes are added on cube faces
   if (editMode === 'add' && hit.face) {
-    const n = hit.face.normal;     // geometry space = python frame (x=col, y=depth, z=up)
+    const n = hole ? new THREE.Vector3(...CUBE_TILES[CUBE_FACES.indexOf(hole)].n)
+      : hit.face.normal;           // geometry space = python frame (x=col, y=depth, z=up)
     const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
     let d;
     if (ax >= ay && ax >= az) d = [Math.sign(n.x), 0, 0];
@@ -61886,6 +62077,7 @@ function pushUndo3d(preSnap) {
 }
 function applySnapshot3d(snap) {
   const set = JSON.parse(snap);
+  clearFaceMarks();
   // a step that only turned the model: turn it back and leave the
   // parts (paired wheels, spinners, ropes) as they are
   const now = JSON.parse(snapshot3d());
@@ -61897,7 +62089,7 @@ function applySnapshot3d(snap) {
   }
   for (const m of Array.from(paintCubes.values())) removeCubeMesh(m);
   for (const m of paintCompMeshes.slice()) removeCompMesh(m);
-  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color);
+  for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open);
   mountComps(set);
   refreshMotorHint();
   applyModelRot(paintRoot, rot);
@@ -61987,9 +62179,6 @@ window.__paintHooks = {
     barEl.classList.remove('barHidden');   // built-in models get the bar back
     editBar.classList.remove('open');
     setEditMode(null);
-    editMode = null;
-    document.getElementById('addModeBtn').classList.remove('active');
-    document.getElementById('delModeBtn').classList.remove('active');
   }
 };
 
@@ -63217,7 +63406,8 @@ function resolveSharedEntry() {
 // { name, steps: [{cells: {'r,c': colorId}, comps: [{type,r,c,color,
 //   orient}], w, h}], colorTiles, compCounts, totalCubes, totalTiles }
 // Board models count tiles as cubes×6 (the app's convention); the
-// built-in tile models count their REAL tiles.
+// built-in tile models count their REAL tiles. Faces removed from a
+// cube in the 3D view (step.open: {'r,c': [faces]}) are not counted.
 function stepsFromLayers(ls) {
   return ls.map(L => {
     const cells = {};
@@ -63240,6 +63430,8 @@ function stepsFromSet(set) {
   for (const cu of set.cubes) {
     const s = get(cu.gz);
     s.cells[cu.gy + ',' + cu.gx] = cu.color;
+    const open = cleanOpen(cu.open);
+    if (open.length) (s.open = s.open || {})[cu.gy + ',' + cu.gx] = open;
     s.w = Math.max(s.w, cu.gx + 1);
     s.h = Math.max(s.h, cu.gy + 1);
   }
@@ -63259,11 +63451,14 @@ function stepsFromSet(set) {
 function finalizeInstr(name, steps, real) {
   const colorTiles = {};
   const compMap = new Map();
-  let cubes = 0;
+  let cubes = 0, openFaces = 0;
   for (const st of steps) {
     cubes += Object.keys(st.cells).length;
-    if (!real) for (const k in st.cells)
-      colorTiles[st.cells[k]] = (colorTiles[st.cells[k]] || 0) + 6;
+    if (!real) for (const k in st.cells) {
+      const off = st.open && st.open[k] ? st.open[k].length : 0;   // removed faces need no tile
+      openFaces += off;
+      colorTiles[st.cells[k]] = (colorTiles[st.cells[k]] || 0) + 6 - off;
+    }
     for (const cp of st.comps) {
       const key = cp.type + '|' + (cp.color || '') + '|' +
         (cp.type === 'motor' ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0);
@@ -63275,7 +63470,7 @@ function finalizeInstr(name, steps, real) {
     colorTiles: real ? real.colorTiles : colorTiles,
     compCounts: [...compMap.values()],
     totalCubes: real ? real.totalCubes : cubes,
-    totalTiles: real ? real.totalTiles : cubes * 6 };
+    totalTiles: real ? real.totalTiles : cubes * 6 - openFaces };
 }
 function builtinInstrData(model) {
   // reconstruct cube units from the tile list: a tile's centre sits
@@ -63372,7 +63567,37 @@ function drawStepCanvas(step) {
     ctx.fillStyle = dd.fg;
     fillTurnedMark(ctx, cp, x, y);
   }
+  // cubes with removed faces are numbered; openCubesList says which
+  ctx.font = 'bold 9px Arial, sans-serif';
+  openCubesOf(step).forEach((o, i) => {
+    const x = 1 + (o.c + 0.68) * cell, y = 1 + (step.h - 1 - o.r + 0.32) * cell;
+    ctx.fillStyle = '#102a43';
+    ctx.beginPath();
+    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(String(i + 1), x, y + 0.5);
+  });
   return cv;
+}
+function openCubesOf(step) {
+  return Object.keys(step.open || {}).map(k => {
+    const [r, c] = k.split(',').map(Number);
+    return { r: r, c: c, faces: step.open[k] };
+  }).sort((a, b) => b.r - a.r || a.c - b.c);      // top row first, as in the picture
+}
+function openCubesList(step) {
+  const ul = document.createElement('ul');
+  ul.className = 'instrOpen';
+  openCubesOf(step).forEach((o, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('b');
+    b.textContent = i + 1;
+    const names = Object.keys(FACE_NAMES).filter(f => o.faces.includes(f)).map(f => FACE_NAMES[f]);
+    li.append(b, names.length === 1 ? 'קובייה בלי הפאה ה' + names[0] : 'קובייה בלי הפאות: ' + names.join(', '));
+    ul.appendChild(li);
+  });
+  return ul;
 }
 const COLOR_NAMES = { darkgray: 'אפור כהה' };
 function colorName(id) {
@@ -63395,6 +63620,7 @@ function openInstructions(data) {
     title.textContent = 'שלב ' + (i + 1) + (data.steps.length > 1 ? ' — שכבה ' + (i + 1) : '');
     div.appendChild(title);
     div.appendChild(drawStepCanvas(st));
+    if (st.open) div.appendChild(openCubesList(st));
     body.appendChild(div);
   });
   const parts = document.createElement('div');
@@ -63989,6 +64215,16 @@ window.__paintTest = {
     if (!d) return false;
     applyDesignRows(d.build());
     return true;
+  },
+  openFaces: k => { const m = paintCubes.get(k); return m ? m.userData.open.slice() : null; },
+  faceMarks: () => faceMarks.map(m => key3(m.mesh.userData.gx, m.mesh.userData.gy, m.mesh.userData.gz) + ':' + m.face),
+  faceScreenPos(k, face) {
+    const mesh = paintCubes.get(k);
+    if (!mesh) return null;
+    mesh.updateWorldMatrix(true, false);
+    const p = mesh.localToWorld(new THREE.Vector3(...CUBE_TILES[CUBE_FACES.indexOf(face)].off)).project(camera);
+    const rect = renderer.domElement.getBoundingClientRect();
+    return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height };
   },
   cubeScreenPos(k) {
     const mesh = paintCubes.get(k);
