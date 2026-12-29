@@ -9,6 +9,33 @@
      the slider under it stays put (it works in paint mode too, where a
      finger on the board paints) */
   #gridPan { display: none; }
+  /* adding a gallery model or a word to the drawing: it floats over
+     the board (#stamp) and #placeBar takes the place of the tools */
+  #stamp { position: absolute; z-index: 3; pointer-events: none; outline: 3px dashed #e65100; outline-offset: 1px;
+    border-radius: 4px; box-shadow: 0 4px 16px rgba(16, 42, 67, .35); }
+  #placeBar, #placeTitle { display: none; }
+  body.placing #paintSide > :not(#placeBar), body.placing #paintTopRow > button,
+  body.placing #paintActions > *, body.placing .arrangeCluster > * { display: none !important; }
+  body.placing #placeTitle { display: block; flex: 1; align-self: center; text-align: center; font-size: 18px; font-weight: 800;
+    color: #16293d; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body.placing #placeBar { display: flex; flex-direction: column; gap: 8px; order: 2; }
+  body.placing #grid { touch-action: none; cursor: move; }
+  #placeMsg { font-size: 16px; line-height: 1.4; text-align: center; color: #33475c; min-height: 45px; }
+  #placeMsg.warn { color: #a02626; font-weight: 700; }
+  #placeBar .row { display: flex; gap: 6px; }
+  #placeBar .row.keys { direction: ltr; }
+  #placeBar button { flex: 1 1 0; min-width: 0; min-height: 46px; padding: 4px; font-family: inherit; font-size: 15.5px; font-weight: 700;
+    cursor: pointer; touch-action: manipulation; border-radius: 12px; border: 1.5px solid #b7c7d6; background: #fff; color: #16293d; }
+  #placeBar button:disabled { opacity: 0.4; cursor: default; }
+  #placeBar #placeOk { flex-grow: 2; min-height: 52px; font-size: 19px; background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+  #placeBar #placeCancel { min-height: 52px; background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
+  #paintMain #paintActions > #addModelBtn { flex-basis: 100%; background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
+  #galleryAddNote { display: none; padding: 10px 14px; margin-bottom: 8px; border-radius: 12px; font-size: 16px; font-weight: 700;
+    background: #e8f6ec; color: #1e5c2e; }
+  #gallery.adding #galleryAddNote { display: block; }
+  .gcard .gBtn.gAdd { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px; background: #1b7a3d; color: #ffffff; }
+  #wordAdd { min-height: 52px; font-size: 18px; border: 0; background: #1b7a3d; color: #ffffff; }
+  #wordAdd[hidden] { display: none; }
   #paintMain #gridWrap.pan { display: grid; grid-template-columns: max-content; justify-content: start; align-content: center;
     direction: ltr; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior-x: contain; }
   #paintMain #gridWrap.pan::-webkit-scrollbar { display: none; }
@@ -57220,6 +57247,7 @@ export {
   </div>
   <canvas id="wordCanvas" role="img"></canvas>
   <div id="wordMsg" aria-live="polite"></div>
+  <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
   <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
 </div>
 <div id="exportView">
@@ -57313,6 +57341,7 @@ export {
       <button id="galleryBtnPaint">גלריית דגמים</button>
       <button id="moreBtn">עוד כלים</button>
       <button id="wordBtnPaint">✍️ מילה</button>
+      <span id="placeTitle"></span>
     </div>
     <div id="paintSide">
     <div id="boardModes">
@@ -57367,7 +57396,27 @@ export {
       <button id="layerGhost" class="on" aria-label="הצג או הסתר את כל שאר השכבות" title="הצג או הסתר את כל שאר השכבות">👁</button>
       <div id="layerList"></div>
     </div>
+    <div id="placeBar" role="group" aria-label="מיקום על הלוח">
+      <div id="placeMsg" aria-live="polite"></div>
+      <div class="row">
+        <button data-side="above">מעל</button>
+        <button data-side="below">מתחת</button>
+        <button data-side="right">מימין</button>
+        <button data-side="left">משמאל</button>
+      </div>
+      <div class="row keys">
+        <button data-dir="left" aria-label="הזז שמאלה">◀</button>
+        <button data-dir="up" aria-label="הזז למעלה">▲</button>
+        <button data-dir="down" aria-label="הזז למטה">▼</button>
+        <button data-dir="right" aria-label="הזז ימינה">▶</button>
+      </div>
+      <div class="row">
+        <button id="placeOk">✓ הוסף כאן</button>
+        <button id="placeCancel">ביטול</button>
+      </div>
+    </div>
     <div id="paintActions">
+      <button id="addModelBtn">➕ הוסף דגם מהגלריה לציור</button>
       <button id="generateBtn">צור דגם תלת־ממדי</button>
       <button id="saveBtnPaint">שמור דגם</button>
       <button id="clearBtn">נקה הכל</button>
@@ -57438,6 +57487,7 @@ export {
     <div id="galleryTitle">גלריית דגמים</div>
     <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
   </div>
+  <div id="galleryAddNote">➕ בחרו דגם להוספה. הציור שעל הלוח נשאר.</div>
   <input id="gallerySearch" type="search" placeholder="חיפוש דגם…">
   <div id="galleryLevels">
     <button class="gLvlBtn sel" data-lvl="0">הכול</button>
@@ -59068,6 +59118,7 @@ function eraseAtPoint(x, y) {
   if (cell) eraseAt(cell.r, cell.c);
 }
 gridEl.addEventListener('pointerdown', e => {
+  if (placing) { grabStamp(e); return; }
   if (boardMode === 'scroll') return;  // גלילה mode: don't capture the touch — the page scrolls
   // Right mouse button (button 2) starts an ERASE stroke; any other
   // button starts a normal stroke with the selected tool. Either way
@@ -59080,6 +59131,7 @@ gridEl.addEventListener('pointerdown', e => {
   e.preventDefault();
 });
 gridEl.addEventListener('pointermove', e => {
+  if (placing) { dragStamp(e); return; }
   if (erasing) eraseAtPoint(e.clientX, e.clientY);
   else if (painting) paintAt(e.clientX, e.clientY, false);
   if (ropePick && e.pointerType === 'mouse') {   // the rope follows the mouse to its second point
@@ -59089,6 +59141,7 @@ gridEl.addEventListener('pointermove', e => {
 });
 for (const ev of ['pointerup', 'pointercancel']) {
   gridEl.addEventListener(ev, () => {
+    if (placing) placing.grab = null;
     painting = false;
     erasing = false;
     if (strokeSnap !== null) { pushUndoIfChanged(strokeSnap); strokeSnap = null; }
@@ -59851,6 +59904,7 @@ function fitGrid() {
   gridEl.style.height = (cell * ROWS) + 'px';
   syncPan();
 }
+let placing = null;   // a model or word being added to the drawing (startPlacing)
 const gridPanEl = document.getElementById('gridPan');
 function syncPan() {
   gridPanEl.max = Math.max(0, gridWrapEl.scrollWidth - gridWrapEl.clientWidth);
@@ -59885,6 +59939,7 @@ function openPaintPanel() {
   requestAnimationFrame(fitGrid);
 }
 function exitPaintPanel() {
+  cancelPlacing();
   paintPanel.classList.remove('open');
   sceneEl.style.display = '';
   paintBtn.classList.remove('active');
@@ -61548,6 +61603,12 @@ function currentPaintSet() {
     rot: modelRot(paintRoot).slice()
   };
 }
+// a ready-made board design's rows (template, pixel model, design)
+function readyRows(en) {
+  return en.kind === 'template' ? templateBoardRows(en.template)
+    : en.kind === 'pixel' ? pixelBoardRows(en.pixel)
+    : en.design.build(en.design.main, en.design.accent);
+}
 function swapGalleryEntryIntoViewer(en) {
   if (en.kind === 'model3d') { showModel(en.id); return; }
   if (en.kind === 'saved' && en.entry.model3d) {
@@ -61561,11 +61622,7 @@ function swapGalleryEntryIntoViewer(en) {
     buildPaintModelFromSet(set);
     return;
   }
-  const rows = en.kind === 'template'
-    ? templateBoardRows(en.template)
-    : en.kind === 'pixel'
-      ? pixelBoardRows(en.pixel)
-      : en.design.build(en.design.main, en.design.accent);
+  const rows = readyRows(en);
   const cubes = [];
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < rows[r].length; c++)
@@ -63218,6 +63275,13 @@ function renderGallery() {
       bInstr.className = 'gBtn gInstr';
       bInstr.textContent = '📋 הוראות';
       bInstr.addEventListener('click', e => { e.stopPropagation(); openInstructions(instructionsDataForEntry(en)); });
+      if (document.body.classList.contains('paintOpen')) {
+        const bAdd = document.createElement('button');
+        bAdd.className = 'gBtn gAdd';
+        bAdd.textContent = '➕ הוסף ללוח';
+        bAdd.addEventListener('click', e => { e.stopPropagation(); addEntryToBoard(en); });
+        btns.appendChild(bAdd);
+      }
       btns.appendChild(bView);
       btns.appendChild(bDl);
       btns.appendChild(bShare);
@@ -63272,7 +63336,8 @@ function renderGallery() {
       card.appendChild(img);
       card.appendChild(nm);
       card.appendChild(btns);
-      card.addEventListener('click', () => galleryActivate(en));
+      card.addEventListener('click', () =>
+        galleryEl.classList.contains('adding') ? addEntryToBoard(en) : galleryActivate(en));
       grid.appendChild(card);
       shown++;
     }
@@ -63327,7 +63392,9 @@ function renderGallery() {
   galleryEmptyEl.classList.toggle('show', shown === 0);
   return shown;
 }
-function openGallery() {
+// adding = opened to ADD to the drawing: a tap on a card adds it
+function openGallery(adding) {
+  galleryEl.classList.toggle('adding', adding === true);
   hideHome();
   renderGallery();
   galleryEl.classList.add('open');
@@ -63337,6 +63404,304 @@ function closeGallery() { galleryEl.classList.remove('open'); }
 document.getElementById('galleryBtn').addEventListener('click', openGallery);
 document.getElementById('galleryBack').addEventListener('click', closeGallery);
 gallerySearchEl.addEventListener('input', renderGallery);
+
+document.getElementById('addModelBtn').addEventListener('click', () => openGallery(true));
+
+// ----- adding to the drawing (Baruch, 30.12: "להוסיף ללוח צביעה
+// דגמים מהגלריה", "להוסיף כמה מילים על הלוח צביעה") -----
+// A gallery model or a word becomes a stamp: { name, w, h, layers:
+// [{ cells: [{ r, c, color }], comps }], ropes }, with its bottom-left
+// corner at 0,0. It floats over the board until "הוסף כאן" merges it
+// into the drawing as ONE undo step; "ביטול" puts everything back,
+// the board's size included. Its first layer goes to the open layer.
+function makeStamp(name, ls, rp) {
+  const used = ls.filter(L => L.cells.length || L.comps.length);
+  if (!used.length) return null;
+  const k0 = ls.indexOf(used[0]), k1 = ls.indexOf(used[used.length - 1]);
+  const boxes = used.flatMap(L => [...L.cells.map(q => ({ r: q.r, c: q.c, w: 1, h: 1 })), ...L.comps.map(compRectOf)]);
+  const min = (k, f) => boxes.reduce((n, b) => Math.min(n, b[k]), Infinity);
+  const max = (k, d) => boxes.reduce((n, b) => Math.max(n, b[k] + b[d]), -Infinity);
+  const r0 = min('r'), c0 = min('c');
+  const at = ref => ({ layer: ref.layer - k0, r: ref.r - r0, c: ref.c - c0 });
+  return { name: name, w: max('c', 'w') - c0, h: max('r', 'h') - r0,
+    layers: ls.slice(k0, k1 + 1).map(L => ({
+      cells: L.cells.map(q => ({ r: q.r - r0, c: q.c - c0, color: q.color })),
+      comps: L.comps.map(cp => Object.assign({}, cp, { r: cp.r - r0, c: cp.c - c0 })) })),
+    ropes: (rp || []).map(x => ({ motor: at(x.motor), anchor: at(x.anchor), cells: x.cells })) };
+}
+function cellsOfRows(rows) {
+  return rows.flatMap((row, r) => row.flatMap((color, c) => color ? [{ r: r, c: c, color: color }] : []));
+}
+// The built-in 3D models have no drawing. Those made of whole cubes
+// are one cube deep and are read off their tiles; the two hollow ones
+// are drawn here (top row first), the dog from its side.
+const BUILTIN_DRAWINGS = {
+  humanoid: ['..K..', '..Y..', 'BBBBB', 'BBBBB', 'YB.BY', '.B.B.'],
+  dog: ['..Y', '..K', 'RRR', '.RR']
+};
+function builtinCells(id) {
+  if (BUILTIN_DRAWINGS[id])
+    return cellsOfRows(BUILTIN_DRAWINGS[id].slice().reverse().map(s => [...s].map(ch => CHAR_COLORS[ch] || null)));
+  const cubes = new Map();
+  for (const t of DATA.models.find(m => m.id === id).tiles) {
+    const x = Math.round((t.c[0] - 2.95 * t.n[0]) * 2) / 2, z = Math.round((t.c[2] - 2.95 * t.n[2]) * 2) / 2;
+    if (!cubes.has(x + ',' + z) || t.n[1] > 0.9) cubes.set(x + ',' + z, { x: x, z: z, color: t.color });
+  }
+  const list = [...cubes.values()];
+  const rank = k => [...new Set(list.map(q => q[k]))].sort((a, b) => a - b);
+  const xs = rank('x'), zs = rank('z');
+  return list.map(q => ({ r: zs.indexOf(q.z), c: xs.indexOf(q.x), color: q.color }));
+}
+function stampOfEntry(en) {
+  if (en.kind === 'model3d') return makeStamp(en.name, [{ cells: builtinCells(en.id), comps: [] }]);
+  if (en.kind !== 'saved') return makeStamp(en.name, [{ cells: cellsOfRows(readyRows(en)), comps: [] }]);
+  const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
+  if (!norm) return null;
+  const ls = norm.layers.map(L => ({ cells: cellsOfRows(L.b), comps: L.comps }));
+  // cubes added or removed in 3D are only in the saved 3D set, whose
+  // coordinates are the board's own
+  const cubes = en.entry.model3d ? en.entry.model3d.cubes : [];
+  const back = cubes.reduce((n, q) => Math.min(n, q.gz), 0);
+  const depth = cubes.reduce((n, q) => Math.max(n, q.gz + 1), ls.length) - back;
+  if (!cubes.length || depth > MAX_LAYERS) return makeStamp(en.name, ls, norm.ropes);
+  const out = Array.from({ length: depth }, (_, k) => ({ cells: [], comps: ls[k + back] ? ls[k + back].comps : [] }));
+  for (const q of cubes) out[q.gz - back].cells.push({ r: q.gy, c: q.gx, color: q.color });
+  return makeStamp(en.name, out, norm.ropes.map(x => ({ cells: x.cells,
+    motor: Object.assign({}, x.motor, { layer: x.motor.layer - back }),
+    anchor: Object.assign({}, x.anchor, { layer: x.anchor.layer - back }) })));
+}
+function addEntryToBoard(en) {
+  const stamp = stampOfEntry(en);
+  if (!stamp) { showToast('אין בדגם הזה מה להוסיף'); return; }
+  closeGallery();
+  startPlacing(stamp);
+}
+const placeMsgEl = document.getElementById('placeMsg');
+const stampEl = document.createElement('canvas');
+stampEl.id = 'stamp';
+// side: where to start ('below'…); without it, the first free place
+function startPlacing(stamp, side) {
+  cancelPlacing();
+  hideHome();
+  openPaintPanel();
+  if (paintTool === 'select' || ropePick) setTool('paint');   // no half-made move or rope behind it
+  placing = { stamp: stamp, r: 0, c: 0, base: snapshotState(), stale: model3dStale, hidden: layerHidden.slice(), grab: null };
+  document.body.classList.add('placing');
+  document.getElementById('placeTitle').textContent = '➕ מוסיפים: ' + stamp.name;
+  document.querySelectorAll('#placeBar [data-side]').forEach(b => { b.disabled = !paintingBBox(); });
+  drawStamp();
+  if (!(side && paintingBBox() && placeBeside(side)) && !placeFree()) {
+    cancelPlacing();
+    showToast('הדגם גדול מדי ללוח');
+    return;
+  }
+  document.getElementById('placeOk').focus({ preventScroll: true });
+}
+function drawStamp() {
+  const s = placing.stamp, q = 24, ctx = stampEl.getContext('2d');
+  stampEl.width = s.w * q;
+  stampEl.height = s.h * q;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold 17px Arial, sans-serif';
+  // the open layer is what the board shows on top, so it goes last
+  for (const L of s.layers.slice().reverse()) {
+    for (const u of L.cells) {
+      ctx.fillStyle = rgbCss(u.color);
+      ctx.fillRect(u.c * q + 1, (s.h - 1 - u.r) * q + 1, q - 2, q - 2);
+    }
+    for (const cp of L.comps) {
+      const d = compDims(cp), x = cp.c * q, y = (s.h - cp.r - d.h) * q;
+      ctx.fillStyle = compBgOf(cp);
+      ctx.fillRect(x + 2, y + 2, d.w * q - 4, d.h * q - 4);
+      ctx.fillStyle = COMP_DEFS[cp.type].fg;
+      fillTurnedMark(ctx, cp, x + d.w * q / 2, y + d.h * q / 2);
+    }
+  }
+}
+function moveStamp(r, c) {
+  const s = placing.stamp;
+  placing.r = Math.max(0, Math.min(r, ROWS - s.h));
+  placing.c = Math.max(0, Math.min(c, COLS - s.w));
+  if (stampEl.parentNode !== gridEl) gridEl.appendChild(stampEl);
+  stampEl.style.left = placing.c / COLS * 100 + '%';
+  stampEl.style.top = (ROWS - placing.r - s.h) / ROWS * 100 + '%';
+  stampEl.style.width = s.w / COLS * 100 + '%';
+  stampEl.style.height = s.h / ROWS * 100 + '%';
+  const n = coveredCells();
+  placeMsgEl.classList.toggle('warn', n > 0);
+  placeMsgEl.textContent = n
+    ? (n === 1 ? 'כאן תוחלף משבצת אחת בציור' : 'כאן יוחלפו ' + n + ' משבצות בציור')
+    : 'גררו על הלוח למקום הרצוי' + (paintingBBox() ? ', או בחרו מקום ליד הציור' : '');
+  return true;
+}
+function stampBaseLayer() {
+  return Math.max(0, Math.min(activeLayer, MAX_LAYERS - placing.stamp.layers.length));
+}
+// cubes and components of the drawing that the stamp would replace here
+function coveredCells() {
+  const p = placing, k0 = stampBaseLayer();
+  let n = 0;
+  p.stamp.layers.forEach((S, i) => {
+    const L = layers[k0 + i];
+    if (!L) return;
+    for (const u of S.cells) if (L.b[u.r + p.r][u.c + p.c]) n++;
+    n += L.comps.filter(cp => S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o)))).length;
+  });
+  return n;
+}
+function stampRect(cp) {
+  const q = compRectOf(cp);
+  return { r: q.r + placing.r, c: q.c + placing.c, w: q.w, h: q.h };
+}
+function fitBoardTo(cols, rows) {
+  return (cols <= COLS && rows <= ROWS) || growBoard(Math.max(cols, COLS), Math.max(rows, ROWS));
+}
+// the lowest free place, nearest the middle, one cell away from the
+// drawing; with none, beside the drawing on a board made wider
+function placeFree() {
+  const s = placing.stamp;
+  if (!fitBoardTo(s.w, s.h)) return false;
+  // sum[r][c] = taken cells below r and left of c
+  const taken = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+  syncActive();
+  for (const L of layers) {
+    L.b.forEach((row, r) => row.forEach((v, c) => { if (v) taken[r][c] = 1; }));
+    for (const cp of L.comps) {
+      const q = compRectOf(cp);
+      for (let r = q.r; r < q.r + q.h; r++) for (let c = q.c; c < q.c + q.w; c++) taken[r][c] = 1;
+    }
+  }
+  const sum = Array.from({ length: ROWS + 1 }, () => Array(COLS + 1).fill(0));
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
+    sum[r + 1][c + 1] = taken[r][c] + sum[r][c + 1] + sum[r + 1][c] - sum[r][c];
+  const mid = Math.floor((COLS - s.w) / 2);
+  const cs = Array.from({ length: COLS - s.w + 1 }, (_, c) => c).sort((a, b) => Math.abs(a - mid) - Math.abs(b - mid));
+  for (let r = 0; r + s.h <= ROWS; r++) for (const c of cs) {
+    const a = Math.max(0, r - 1), b = Math.min(ROWS, r + s.h + 1), l = Math.max(0, c - 1), e = Math.min(COLS, c + s.w + 1);
+    if (sum[b][e] - sum[a][e] - sum[b][l] + sum[a][l] === 0) { moveStamp(r, c); showStamp(); return true; }
+  }
+  return placeBeside('left') || (moveStamp(0, mid), showStamp(), true);
+}
+// Right next to the drawing, one free cell between them. The board
+// grows, or the drawing slides over, when there is no room there.
+function placeBeside(side) {
+  const p = placing, s = p.stamp;
+  if (snapshotState() !== p.base) applySnapshot(p.base);
+  let bb = paintingBBox();
+  const flat = side === 'left' || side === 'right';
+  const w = bb.maxC - bb.minC + 1, h = bb.maxR - bb.minR + 1;
+  if (!fitBoardTo(flat ? w + 1 + s.w : Math.max(w, s.w), flat ? Math.max(h, s.h) : h + 1 + s.h)) return false;
+  bb = paintingBBox();
+  const dc = side === 'left' ? Math.max(0, s.w + 1 - bb.minC) : side === 'right' ? Math.min(0, COLS - 2 - s.w - bb.maxC) : 0;
+  const dr = side === 'below' ? Math.max(0, s.h + 1 - bb.minR) : side === 'above' ? Math.min(0, ROWS - 2 - s.h - bb.maxR) : 0;
+  if (dc || dr) { slideDrawing(dc, dr); bb = paintingBBox(); }
+  const midC = Math.round((bb.minC + bb.maxC + 1 - s.w) / 2);
+  moveStamp(side === 'below' ? bb.minR - 1 - s.h : side === 'above' ? bb.maxR + 2 : bb.minR,
+            side === 'left' ? bb.minC - 1 - s.w : side === 'right' ? bb.maxC + 2 : midC);
+  showStamp();
+  return true;
+}
+function slideDrawing(dc, dr) {
+  syncActive();
+  for (const L of layers) {
+    const nb = emptyBoard();
+    L.b.forEach((row, r) => row.forEach((v, c) => { if (v) nb[r + dr][c + dc] = v; }));
+    L.b = nb;
+    for (const cp of L.comps) { cp.r += dr; cp.c += dc; }
+  }
+  rederiveRopes((l, r, c) => ({ layer: l, r: r + dr, c: c + dc }));
+  bindActive();
+  renderBoard();
+}
+// a wide board slides sideways: bring the stamp into view
+function showStamp() {
+  requestAnimationFrame(() => {
+    if (!placing) return;
+    fitGrid();
+    if (gridWrapEl.classList.contains('pan'))
+      gridWrapEl.scrollLeft = (placing.c + placing.stamp.w / 2) / COLS * gridEl.offsetWidth - gridWrapEl.clientWidth / 2;
+  });
+}
+function pointCell(e) {   // like cellAtPoint, but goes on past the board's edges
+  const q = gridEl.getBoundingClientRect();
+  return { r: ROWS - 1 - Math.floor((e.clientY - q.top) / q.height * ROWS), c: Math.floor((e.clientX - q.left) / q.width * COLS) };
+}
+function grabStamp(e) {
+  const p = placing, s = p.stamp, at = pointCell(e);
+  const on = at.r >= p.r && at.r < p.r + s.h && at.c >= p.c && at.c < p.c + s.w;
+  p.grab = on ? { r: at.r - p.r, c: at.c - p.c } : { r: Math.floor(s.h / 2), c: Math.floor(s.w / 2) };
+  try { gridEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  dragStamp(e);
+  e.preventDefault();
+}
+function dragStamp(e) {
+  if (!placing.grab) return;
+  const at = pointCell(e);
+  moveStamp(at.r - placing.grab.r, at.c - placing.grab.c);
+}
+function endPlacing() {
+  placing = null;
+  stampEl.remove();
+  document.body.classList.remove('placing');
+  requestAnimationFrame(fitGrid);
+}
+function cancelPlacing() {
+  if (!placing) return;
+  const p = placing;
+  endPlacing();
+  if (snapshotState() !== p.base) {
+    applySnapshot(p.base);
+    layerHidden = p.hidden;
+    model3dStale = p.stale;
+    renderBoard();
+  }
+}
+function commitPlacing() {
+  const p = placing, s = p.stamp, k0 = stampBaseLayer();
+  syncActive();
+  while (layers.length < k0 + s.layers.length) layers.push(emptyLayer());
+  s.layers.forEach((S, i) => {
+    const L = layers[k0 + i];
+    for (const u of S.cells) L.b[u.r + p.r][u.c + p.c] = u.color;
+    L.comps = L.comps.filter(cp => !S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o))));
+    for (const cp of S.comps)
+      L.comps.push(Object.assign(JSON.parse(JSON.stringify(cp)), { r: cp.r + p.r, c: cp.c + p.c }));
+  });
+  bindActive();
+  const at = ref => ({ layer: ref.layer + k0, r: ref.r + p.r, c: ref.c + p.c });
+  ropes = ropes.concat(s.ropes.map(x => ({ motor: at(x.motor), anchor: at(x.anchor), cells: x.cells })));
+  rederiveRopes((l, r, c) => ({ layer: l, r: r, c: c }));   // also drops a rope whose motor was replaced
+  endPlacing();
+  pushUndoIfChanged(p.base);
+  saveBoard();
+  renderBoard();
+  updateCounts();
+  showToast(s.name + ' נוסף לציור ✓');
+}
+document.getElementById('placeOk').addEventListener('click', commitPlacing);
+document.getElementById('placeCancel').addEventListener('click', cancelPlacing);
+document.querySelectorAll('#placeBar [data-side]').forEach(b => b.addEventListener('click', () => {
+  if (!placeBeside(b.dataset.side)) {
+    moveStamp(placing.r, placing.c);
+    placeMsgEl.textContent = 'אין מקום שם, הלוח כבר בגודל המרבי';
+    placeMsgEl.classList.add('warn');
+  }
+}));
+function nudgeStamp(dir) {
+  moveStamp(placing.r + MOVE_DIRS[dir][0], placing.c + MOVE_DIRS[dir][1]);
+  showStamp();
+}
+document.querySelectorAll('#placeBar [data-dir]').forEach(b =>
+  b.addEventListener('click', () => nudgeStamp(b.dataset.dir)));
+window.addEventListener('keydown', e => {
+  if (!placing || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
+  const dir = /^Arrow(Up|Down|Left|Right)$/.test(e.key) ? e.key.slice(5).toLowerCase() : null;
+  if (!dir && e.key !== 'Escape') return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  if (dir) nudgeStamp(dir); else cancelPlacing();
+}, true);
 
 // ----- paint arrange: centre, nudge, mirror, rotate (sessions 24+25) -----
 // Baruch (29.12): "אפשרות מרכוז של הצביעה וגם הזזה... אפשרות לצייר
@@ -64642,12 +65007,15 @@ function refreshWordView() {
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
   document.getElementById('word3dBtn').disabled = !word;
   document.getElementById('wordToBoard').disabled = !word;
+  const drawn = countBoard() > 0 || totalComps() > 0;
+  document.getElementById('wordAdd').hidden = !drawn;
+  document.getElementById('wordAdd').disabled = !word;
   wordMsg.classList.toggle('warn', !!text && !word);
   wordMsg.textContent = !text ? 'כתבו מילה והיא תופיע כאן'
     : !word ? 'אפשר לכתוב אותיות בעברית או באנגלית וספרות, בלי סימנים'
     : cells.length + ' קוביות' +
       (word.width > BASE_COLS ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
-      (countBoard() || totalComps() ? ' · המילה תחליף את הציור שעל הלוח (אפשר לבטל בלחצן "חזור")' : '');
+      (drawn ? ' · "הוסף לציור" שומר את מה שעל הלוח. תלת־ממד ו"ערוך את המילה" מחליפים אותו (אפשר לבטל בלחצן "חזור")' : '');
 }
 function openWordView() {
   // coming back from a word in 3D, that word is still in the box
@@ -64694,6 +65062,15 @@ document.getElementById('wordToBoard').addEventListener('click', () => {
   openPaintPanel();
   // a long word opens at its beginning: on the right in Hebrew
   requestAnimationFrame(() => { fitGrid(); gridWrapEl.scrollLeft = word.hebrew ? gridWrapEl.scrollWidth : 0; });
+});
+// one more word on the same board, by default under what is there
+document.getElementById('wordAdd').addEventListener('click', () => {
+  const text = wordText(), word = composeWordRows(text);
+  if (!word) return;
+  const cells = cellsOfRows(wordBoardRows(word, wordColor()));
+  closeWordView();
+  wordInput.value = '';   // ready for the next word
+  startPlacing(makeStamp(text, [{ cells: cells, comps: [] }]), 'below');
 });
 for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
   document.getElementById(id).addEventListener('click', openWordView);
