@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="48">
+<meta name="site-version" content="49">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -1508,6 +1508,9 @@
   body.entryLocked .homeCtas > :not(#homeEnterBtn), body.entryLocked #home :is(.hxOpen, .hxGo, .hxMore) { display: none; }
   body.entryLocked .hxShut { display: block; }
   body.entryLocked #homeEnterBtn { display: block; grid-column: 1 / -1; }
+  #homeLockBtn { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; margin-top: 10px; padding: 4px 18px;
+    border: 0; border-radius: 12px; background: rgba(5, 30, 70, .28); color: #fff; cursor: pointer; }
+  body.entryLocked #homeLockBtn { display: none; }
   body.entryLocked #home :is(.hxCard, .hxLesson, #homeModels button) { pointer-events: none; cursor: default; box-shadow: none; }
   body.entryLocked #home .hxCode { margin-bottom: 0; }
 
@@ -57712,6 +57715,7 @@ export {
       <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
       <button id="homeEnterBtn" class="homeCta primary">🔑 כניסה עם קוד</button>
     </div>
+    <button id="homeLockBtn" type="button">🔒 נעילה</button>
     <p class="siteVersion"></p>
     </div>
     <img id="homeArt" alt="מכונית קליקס עם מנועים, גלגלים ומסך מחייך">
@@ -69382,8 +69386,8 @@ for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', '
 // too, opens after the 4-digit code that Baruch sets in admin mode.
 // While no code is set nobody but the admin gets in. The code lives
 // in Supabase (supabase/clics_entry.sql), hashed, so a change reaches
-// every device at once. A device that entered remembers the number of
-// the change ("ver") and is asked again only after the next one.
+// every device at once. A device that entered remembers the number
+// of the change ("ver"), so it is asked again after the next one too.
 // This is a light lock: the site itself is a public static file.
 // Changing the code takes a management password that the server checks,
 // because the admin code above can be read in this file.
@@ -69391,20 +69395,29 @@ for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', '
 // in place) carries data-free, and the lock leaves it alone.
 const ENTRY_URL = 'https://jgyoclrqkcblnjosxihu.supabase.co/rest/v1/rpc/clics_';
 const ENTRY_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpneW9jbHJxa2NibG5qb3N4aWh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczNTIxOTIsImV4cCI6MjA4MjkyODE5Mn0.TsyA61mtoL_361AT4L6-8tX9dhEmwrPKtfyHqRnQ0hc';   // the public (anon) key
-const LS_ENTRY_STATE = 'clicsEntryStateV1', LS_ENTRY_OK = 'clicsEntryOkV1';
+const LS_ENTRY_STATE = 'clicsEntryStateV1';
 const entryStore = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 };
+// Entered: remembered on the device until the end of the day, by the
+// device's own clock (Baruch, 30.12: ask once a day).
+const entryDay = () => new Date().toLocaleDateString('en-CA');
+const LS_ENTRY_DAY = 'clicsEntryDayV1';
+const entryOk = {
+  get: () => { const o = entryStore.get(LS_ENTRY_DAY); return o && o.day === entryDay() ? o.ver : 0; },
+  set: ver => entryStore.set(LS_ENTRY_DAY, ver ? { ver: ver, day: entryDay() } : null)
+};
+try { localStorage.removeItem('clicsEntryOkV1'); } catch (e) { }   // versions 44-46 remembered the device for good
 let entryState = null;        // what the server said in this visit
-let entryPassed = false;      // entered in this visit
+let entryPassed = '';         // the day of entering in this visit (if storage is blocked)
 let entryTarget = null;       // what waits for the code: a function
 let entryReplay = false;
 const entryRpc = (fn, body, ms) => clicsRpc('entry_' + fn, body, ms);
 async function clicsRpc(fn, body, ms) {
   const res = await fetch(ENTRY_URL + fn, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(ms || 10000),
     headers: { apikey: ENTRY_KEY, Authorization: 'Bearer ' + ENTRY_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-  if (!res.ok) throw new Error(fn + ' ' + res.status);
+  if (!res.ok) throw Object.assign(new Error(fn + ' ' + res.status), { refused: true });   // it answered, with an error
   return res.json();
 }
 let entryLoading = null;
@@ -69415,11 +69428,11 @@ function entryLoad() {
   }).catch(() => { }).finally(() => { entryLoading = null; entryPaint(); }));
 }
 // 'open', 'locked', or 'ask' while the server's answer is needed. A
-// device that entered works offline too, by the last known state.
+// device that entered today works offline too, by the last known state.
 function entryStatus() {
-  if (adminOn || entryPassed) return 'open';
+  if (adminOn || entryPassed === entryDay()) return 'open';
   const s = entryState || entryStore.get(LS_ENTRY_STATE);
-  if (s && s.on && entryStore.get(LS_ENTRY_OK) === s.ver) return 'open';
+  if (s && s.on && entryOk.get() === s.ver) return 'open';
   return entryState ? 'locked' : 'ask';
 }
 // body.entryLocked: the landing page shows its locked face (it starts so in the HTML)
@@ -69472,17 +69485,18 @@ async function entrySubmit() {
   entryBusy = entryOkBtn.disabled = true;
   entryErrEl.textContent = '';
   let r = null;
-  try { r = await entryRpc('check', { p_code: code }); } catch (e) { /* told below */ }
+  try { r = await entryRpc('check', { p_code: code }); } catch (e) { if (e.refused) r = { state: 'refused' }; }
   entryBusy = entryOkBtn.disabled = false;
   if (!entryModalEl.classList.contains('open')) return;   // cancelled meanwhile
   if (r && r.state === 'ok') {
-    entryPassed = true;
-    entryStore.set(LS_ENTRY_OK, r.ver);
+    entryPassed = entryDay();
+    entryOk.set(r.ver);
     entryGo();
     return;
   }
   if (r && r.state === 'closed') { entryState = Object.assign({}, entryState, { on: false }); entryShowAsk(); return; }
   entryErrEl.textContent = !r ? 'אין חיבור לאינטרנט. נסו שוב.' :
+    r.state === 'refused' ? 'תקלה בשירות הקוד. נסו שוב מאוחר יותר.' :
     r.state === 'busy' ? 'היו יותר מדי ניסיונות. נסו שוב בעוד דקה.' : 'קוד שגוי, נסו שוב';
   if (r) entryInput.value = '';
   entryInput.focus();
@@ -69499,6 +69513,12 @@ document.getElementById('entryCancelBtn').addEventListener('click', () => {
   entryTarget = null;
 });
 document.getElementById('entryAdminBtn').addEventListener('click', () => document.getElementById('adminBtn').click());
+document.getElementById('homeLockBtn').addEventListener('click', () => {
+  entryPassed = '';
+  entryOk.set(0);
+  setAdmin(false);          // paints the locked face too
+  showToast('האתר ננעל במכשיר הזה');
+});
 // called when the admin code was right: the waiting button goes on
 function entryAdminIn() { if (entryModalEl.classList.contains('open')) entryGo(); }
 
@@ -69537,12 +69557,12 @@ async function entrySave(code) {
   entryActs.forEach(b => { b.disabled = true; });
   entrySetErr.textContent = '';
   let r = null;
-  try { r = await entryRpc('set', { p_admin: entryPass.value, p_code: code }); } catch (e) { /* told below */ }
+  try { r = await entryRpc('set', { p_admin: entryPass.value, p_code: code }); } catch (e) { if (e.refused) r = { state: 'refused' }; }
   entryActs.forEach(b => { b.disabled = false; });
   if (r && r.state === 'ok') {
     entryState = { on: r.on, ver: r.ver, hasAdmin: true };
     entryStore.set(LS_ENTRY_STATE, entryState);
-    if (r.on) entryStore.set(LS_ENTRY_OK, r.ver);       // this device knows the code
+    if (r.on) entryOk.set(r.ver);       // whoever set the code goes on
     entryPaint();
     entrySetEl.classList.remove('open');
     entryPass.value = '';
@@ -69551,12 +69571,14 @@ async function entrySave(code) {
   }
   entrySetErr.textContent = !r ? 'אין חיבור. הקוד לא נשמר.' : {
     wrong: 'סיסמת הניהול שגויה', bad_admin: 'סיסמת הניהול צריכה להיות לפחות 4 ספרות', weak: ADMIN_PASS_WEAK, same_code: ADMIN_PASS_SAME,
-    locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' }[r.state] || 'הקוד לא נשמר';
+    locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' }[r.state] || 'תקלה בשירות. הקוד לא נשמר.';
 }
 entryActs[0].addEventListener('click', () => entrySave(entryNewCode.value));
 entryActs[1].addEventListener('click', () => entrySave(null));
 entryPaint();
 entryLoad();
+// a page left open since yesterday
+document.addEventListener('visibilitychange', () => { if (!document.hidden) entryPaint(); });
 if (sharedEntry) entryRun(() => openModelPage(sharedEntry));
 
 // ----- letter shapes for everyone (Baruch, 30.12) -----

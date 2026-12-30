@@ -1,7 +1,8 @@
 -- קוד הכניסה לתלמידים של עורך קליקס.
 -- שורה אחת: hash של הקוד, מספר שעולה בכל שינוי, ו-hash של סיסמת הניהול.
 -- לא כותבים כאן שום קוד או סיסמה. הסיסמה נקבעת בפעם הראשונה ששומרים קוד מתוך האתר.
--- איפוס סיסמה שנשכחה: update public.clics_entry set admin_hash = null;
+-- איפוס סיסמה שנשכחה: update public.clics_entry set admin_hash = null where id;
+-- ה-API של Supabase דוחה UPDATE בלי WHERE (safeupdate), ולכן בכל עדכון יש where id. עורך ה-SQL לא בודק את זה.
 
 create table if not exists public.clics_entry (
   id boolean primary key default true check (id),
@@ -32,14 +33,14 @@ begin
   select * into r from public.clics_entry for update;
   if r.code_hash is null then return jsonb_build_object('state', 'closed'); end if;   -- אין קוד: אין כניסה
   if r.tries_from < now() - interval '1 minute' then
-    update public.clics_entry set tries = 0, tries_from = now();
+    update public.clics_entry set tries = 0, tries_from = now() where id;
     r.tries := 0;
   end if;
   if r.tries >= 60 then return jsonb_build_object('state', 'busy'); end if;
   if p_code ~ '^[0-9]{4}$' and extensions.crypt(p_code, r.code_hash) = r.code_hash then
     return jsonb_build_object('state', 'ok', 'ver', r.ver);
   end if;
-  update public.clics_entry set tries = tries + 1;
+  update public.clics_entry set tries = tries + 1 where id;
   return jsonb_build_object('state', 'wrong');
 end $$;
 
@@ -57,14 +58,15 @@ begin
     if p_admin is null or length(p_admin) < 4 or octet_length(p_admin) > 72 then return 'bad_admin'; end if;
     if p_admin ~ '^(.)\1*$' or p_admin in ('0123', '1234', '2345', '3456', '4567', '5678', '6789', '4321', '9876', '12345', '123456', '12345678')
       then return 'weak'; end if;
-    update public.clics_entry set admin_hash = extensions.crypt(p_admin, extensions.gen_salt('bf', 8)), admin_fails = 0;
+    update public.clics_entry set admin_hash = extensions.crypt(p_admin, extensions.gen_salt('bf', 8)), admin_fails = 0 where id;
   elsif p_admin is null or octet_length(p_admin) > 72 or extensions.crypt(p_admin, r.admin_hash) <> r.admin_hash then
     update public.clics_entry set
       admin_fails = case when admin_fails >= 4 then 0 else admin_fails + 1 end,
-      admin_locked_until = case when admin_fails >= 4 then now() + interval '1 hour' end;
+      admin_locked_until = case when admin_fails >= 4 then now() + interval '1 hour' end
+    where id;
     return 'wrong';
   else
-    update public.clics_entry set admin_fails = 0, admin_locked_until = null;
+    update public.clics_entry set admin_fails = 0, admin_locked_until = null where id;
   end if;
   return 'ok';
 end $$;
@@ -80,6 +82,7 @@ begin
   if s <> 'ok' then return jsonb_build_object('state', s); end if;
   update public.clics_entry set tries = 0, ver = ver + 1,
     code_hash = case when p_code is null then null else extensions.crypt(p_code, extensions.gen_salt('bf', 6)) end
+  where id
   returning * into r;
   return jsonb_build_object('state', 'ok', 'on', r.code_hash is not null, 'ver', r.ver);
 end $$;
