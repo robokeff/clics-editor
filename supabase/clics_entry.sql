@@ -30,7 +30,7 @@ language plpgsql security definer set search_path = '' as $$
 declare r public.clics_entry;
 begin
   select * into r from public.clics_entry for update;
-  if r.code_hash is null then return jsonb_build_object('state', 'ok', 'ver', r.ver); end if;
+  if r.code_hash is null then return jsonb_build_object('state', 'closed'); end if;   -- אין קוד: אין כניסה
   if r.tries_from < now() - interval '1 minute' then
     update public.clics_entry set tries = 0, tries_from = now();
     r.tries := 0;
@@ -69,7 +69,7 @@ begin
   return 'ok';
 end $$;
 
--- קביעת קוד (4 ספרות), או ביטול שלו (null). הקוד לא יכול להיות זהה לסיסמת הניהול, כי התלמידים יודעים אותו.
+-- קביעת קוד (4 ספרות), או סגירת הכניסה (null). הקוד לא יכול להיות זהה לסיסמת הניהול, כי התלמידים יודעים אותו.
 create or replace function public.clics_entry_set(p_admin text, p_code text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
 declare r public.clics_entry; s text;
