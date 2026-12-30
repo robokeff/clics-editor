@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="61">
+<meta name="site-version" content="62">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -57778,7 +57778,7 @@ export {
   <button id="adminClearRemoval">נקה רשימה</button>
   <button id="adminCopyNames" class="adminCopyNames" hidden></button>
   <button class="adminCopyHome" hidden></button>
-  <span class="adminNote">הסרה, שינויי שמות ועריכת דגמים לכל המבקרים: בעדכון האתר הבא</span>
+  <span class="adminNote">הסרה ושינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
   <button class="entrySetBtn">🔢 קוד תלמידים</button>
   <button id="adminExitBtn">יציאה ממצב מנהל</button>
 </div>
@@ -58185,7 +58185,7 @@ export {
   <button class="adminCopyHome" hidden></button>
     <button id="gCopyChecked"></button>
     <button id="gPasteChecked">📥 הדבק רשימת נבדקים</button>
-    <span class="adminNote">הסרה, שינויי שמות ועריכת דגמים לכל המבקרים: בעדכון האתר הבא</span>
+    <span class="adminNote">הסרה ושינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
     <button class="entrySetBtn">🔢 קוד תלמידים</button>
     <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
   </div>
@@ -65644,22 +65644,35 @@ function nameKey(en) {
 }
 // ----- ready-made models edited by the admin -----
 // (Baruch, 30.12: "אני כמנהל לא יכול לערוך את כל הדגמים שבגלריה")
-// Like the names, an edit stays on this device (clicsModelEditsV1:
-// {nameKey: {board, model3d, thumb}}) and the admin bar copies the
-// edited models for the next site update. The gallery then shows a
-// drawing of kind 'saved' in the model's place: ready = its key, base =
-// the model as it came. Letters and digits have their own editor, and
-// the landing page's models are kept with HOME_EXAMPLES.
+// An edit is { board, model3d, thumb } under the model's nameKey. The
+// admin saves it for everyone (saveModelsForAll, siteEdits: read from
+// Supabase, with the last answer kept on the device); one that did not
+// get there stays in readyEdits, on this device, and wins here. The
+// gallery then shows a drawing of kind 'saved' in the model's place:
+// ready = its key, base = the model as it came. Letters and digits have
+// their own editor; edits of the landing page's models are put on
+// HOME_EXAMPLES (ex.own from the device, ex.site for everyone).
 const LS_EDITS_KEY = 'clicsModelEditsV1';
-const readyEdits = new Map();
-try {
-  const saved = JSON.parse(localStorage.getItem(LS_EDITS_KEY) || '{}') || {};
-  for (const [k, v] of Object.entries(saved))
-    if (NAMED_MODELS.has(k) && entryLayers(v)) readyEdits.set(k, { board: v.board,
-      model3d: validModel3d(v.model3d) ? v.model3d : null, thumb: /^data:image\//.test(v.thumb) ? v.thumb : '' });
-} catch (e) { /* junk is ignored */ }
+const LS_SITE_MODELS = 'clicsSiteModelsV1';
+const validEdit = v => v && typeof v === 'object' && entryLayers(v) ? { board: v.board,
+  model3d: validModel3d(v.model3d) ? v.model3d : null, thumb: /^data:image\//.test(v.thumb) ? v.thumb : '' } : null;
+function editsFrom(saved) {
+  const out = new Map();
+  for (const [k, v] of Object.entries(saved || {})) {
+    let ed = null;
+    try { ed = (NAMED_MODELS.has(k) || k.startsWith('home:')) && validEdit(v); } catch (e) { /* junk is ignored */ }
+    if (ed) out.set(k, ed);
+  }
+  return out;
+}
+function storedEdits(key) {
+  try { return editsFrom(JSON.parse(localStorage.getItem(key) || '{}')); } catch (e) { return new Map(); }
+}
+const readyEdits = storedEdits(LS_EDITS_KEY);
+let siteEdits = storedEdits(LS_SITE_MODELS);
+const editOf = k => readyEdits.get(k) || siteEdits.get(k);
 function editedEntry(en) {
-  const k = nameKey(en), ed = readyEdits.get(k);
+  const k = nameKey(en), ed = editOf(k);
   return !ed ? en : { name: en.name, group: en.group, kind: 'saved', ready: k, base: en, level: en.level,
     entryId: null, entry: { name: en.name, board: ed.board, model3d: ed.model3d } };
 }
@@ -65738,7 +65751,7 @@ function galleryEntries() {
 }
 function galleryEntryThumb(en) {
   if (en.home) return homeThumb(en.home);
-  if (en.ready && readyEdits.get(en.ready)?.thumb) return readyEdits.get(en.ready).thumb;
+  if (en.ready && editOf(en.ready)?.thumb) return editOf(en.ready).thumb;
   if (en.kind === 'model3d') return en.thumb;
   if (en.kind === 'pixel') return pixelThumb(en.pixel);
   if (en.kind === 'template') return boardThumbURL(templateBoardRows(en.template), []);
@@ -66245,7 +66258,7 @@ function renderGallery() {
         btns.appendChild(bRen);
       }
       const edited = en.ready || (en.home && HOME_EXAMPLES[en.home].edit);
-      if (edited) card.appendChild(pEl('div', { cls: 'gEdited' }, 'נערך'));
+      if (adminOn && edited) card.appendChild(pEl('div', { cls: 'gEdited' }, 'נערך'));
       if (adminOn && !letter) {        // a letter has its own editor, above
         btns.append(pBtn('🛠️ ערוך את הדגם', e => { e.stopPropagation(); modelEditStart(en); }, 'gBtn gEditHome'));
         if (edited)
@@ -70818,20 +70831,24 @@ function openHomeExample(id) {
 
 // ----- the landing page's models in the gallery, edited by the admin -----
 // (Baruch, 30.12: "אפשרות לערוך את הדגמים שמוצגים בדף הנחיתה תוסיף
-// אותם לגלרית הדגמים עם אפשרות עריכה למנהל"). Like the names, an edit
-// is kept on this device (clicsHomeModelsV1: {id: {board, model3d,
-// thumb}}) and the admin bar copies the edited models for the next site
-// update. HOME_ANIM shows the site's own model, so an edited one is a
-// still picture on the landing page until it is filmed again.
+// אותם לגלרית הדגמים עם אפשרות עריכה למנהל"). ex.own is an edit kept on
+// this device (clicsHomeModelsV1: {id: {board, model3d, thumb}}), ex.site
+// the one saved for everyone, and ex.edit the one that is shown. HOME_ANIM
+// shows the site's own model, so an edited one is a still picture on the
+// landing page until it is filmed again.
 const LS_HOME_KEY = 'clicsHomeModelsV1';
+function homeSync() {
+  for (const id in HOME_EXAMPLES) {
+    const ex = HOME_EXAMPLES[id];
+    ex.site = siteEdits.get('home:' + id) || null;
+    ex.edit = ex.own || ex.site;
+  }
+}
 try {
   const saved = JSON.parse(localStorage.getItem(LS_HOME_KEY) || '{}') || {};
-  for (const id in HOME_EXAMPLES) {
-    const v = Object.hasOwn(saved, id) ? saved[id] : null;
-    if (v && entryLayers(v)) HOME_EXAMPLES[id].edit = { board: v.board, model3d: validModel3d(v.model3d) ? v.model3d : null,
-      thumb: /^data:image\//.test(v.thumb) ? v.thumb : '' };
-  }
+  for (const id in HOME_EXAMPLES) HOME_EXAMPLES[id].own = Object.hasOwn(saved, id) ? validEdit(saved[id]) : null;
 } catch (e) { /* junk is ignored */ }
+homeSync();
 { // their names go with the other ready-made models' names
   let names = {};
   try { names = JSON.parse(localStorage.getItem(LS_NAMES_KEY) || '{}') || {}; } catch (e) { /* junk is ignored */ }
@@ -70850,10 +70867,10 @@ function homeEntry(id) {
     entry: { name: ex.name, board: ex.edit ? ex.edit.board : { layers: st.layers, activeLayer: 0, ropes: st.ropes }, model3d: ex.edit ? ex.edit.model3d : null } };
 }
 homeGallery = () => Object.keys(HOME_EXAMPLES).map(homeEntry);
-const homeEdited = () => Object.keys(HOME_EXAMPLES).filter(id => HOME_EXAMPLES[id].edit);
+const homeEdited = () => Object.keys(HOME_EXAMPLES).filter(id => HOME_EXAMPLES[id].own);
 function homeStore() {
   try {
-    localStorage.setItem(LS_HOME_KEY, JSON.stringify(Object.fromEntries(homeEdited().map(id => [id, HOME_EXAMPLES[id].edit]))));
+    localStorage.setItem(LS_HOME_KEY, JSON.stringify(Object.fromEntries(homeEdited().map(id => [id, HOME_EXAMPLES[id].own]))));
     return true;
   } catch (e) { return false; }
 }
@@ -70883,6 +70900,7 @@ function homeRefreshCards() {
     b.querySelector('span').textContent = en.name;
   });
 }
+var siteModelsOn;                // the service that saves models for everyone answered in this visit
 var homeEditing;                 // the model being edited: { en, hand } (var: read before this line runs)
 function homeEditBarSync() {
   document.body.classList.toggle('homeEditing', !!homeEditing);
@@ -70891,7 +70909,7 @@ function homeEditBarSync() {
   const n = homeGallery().length ? homeEdited().length + readyEdits.size : 0;
   document.querySelectorAll('.adminCopyHome').forEach(b => {
     b.hidden = n === 0;
-    b.textContent = '📋 העתק דגמים ערוכים (' + n + ')';
+    b.textContent = siteModelsOn ? '📤 שמור לכולם את הדגמים שערכתי (' + n + ')' : '📋 העתק דגמים ערוכים (' + n + ')';
   });
 }
 function homeEditEnd() {
@@ -70983,15 +71001,17 @@ function modelEditSave(sure) {
     if (card) card.scrollIntoView({ block: 'center' });
   }
   showToast('"' + en.name + '" נשמר במכשיר הזה');
+  if (!isMine(en) && siteModelsOn) saveModelsForAll({ [nameKey(en)]: edit }, '"' + en.name + '" נשמר לכולם ✓');
 }
 // edit = null puts the site's own model back; false: no room, nothing changed
 function modelEditStore(en, edit) {
   if (en.home) {
-    const ex = HOME_EXAMPLES[en.home], was = ex.edit;
-    ex.edit = edit;
-    if (homeStore()) return true;
-    ex.edit = was;
-    return false;
+    const ex = HOME_EXAMPLES[en.home], was = ex.own;
+    ex.own = edit;
+    const ok = homeStore();
+    if (!ok) ex.own = was;
+    homeSync();
+    return ok;
   }
   if (isMine(en)) {
     const i = library.findIndex(e => e.id === en.entryId), was = library[i];
@@ -71014,13 +71034,20 @@ function modelEditStore(en, edit) {
   }
 }
 function modelEditRestore(en) {
-  pAsk('להחזיר את "' + en.name + '" לדגם המקורי?', 'העריכה שלכם תימחק מהמכשיר הזה.', 'להחזיר', () => {
+  const k = nameKey(en), all = siteEdits.has(k);
+  if (all && !siteModelsOn) { showToast('הדגם הערוך נשמר לכולם, ואין כרגע חיבור לשירות. נסו שוב.'); return; }
+  pAsk('להחזיר את "' + en.name + '" לדגם המקורי?', all ? 'העריכה תימחק אצל כולם, בכל המכשירים.' : 'העריכה שלכם תימחק מהמכשיר הזה.', 'להחזיר', () => {
+    if (homeEditing && nameKey(homeEditing.en) === k) homeEditEnd();
+    if (all) { saveModelsForAll({ [k]: null }, '"' + en.name + '" חזר לדגם המקורי אצל כולם ✓'); return; }
     modelEditStore(en, null);
-    if (homeEditing && nameKey(homeEditing.en) === nameKey(en)) homeEditEnd();
-    updateAdminBar();
-    homeRefreshCards();
-    renderGallery();
+    modelsChanged();
   });
+}
+function modelsChanged() {
+  homeSync();
+  updateAdminBar();
+  homeRefreshCards();
+  if (galleryEl.classList.contains('open')) renderGallery();
 }
 document.getElementById('homeEditSave').addEventListener('click', () => modelEditSave());
 document.getElementById('homeEditCancel').addEventListener('click', () => {
@@ -71029,7 +71056,12 @@ document.getElementById('homeEditCancel').addEventListener('click', () => {
 });
 document.querySelectorAll('.adminCopyHome').forEach(b => b.addEventListener('click', () =>
 {
-  const list = [...homeEdited().map(homeEntry), ...galleryEntries().filter(en => en.ready)];
+  const list = [...homeEdited().map(homeEntry), ...galleryEntries().filter(en => readyEdits.has(en.ready))];
+  if (siteModelsOn) {
+    saveModelsForAll(Object.fromEntries(list.map(en => [nameKey(en), en.home ? HOME_EXAMPLES[en.home].own : readyEdits.get(en.ready)])),
+      'הדגמים נשמרו לכולם ✓');
+    return;
+  }
   copyText(['דגמים שנערכו (' + list.length + '):', ...list.map(en =>
     en.name.replace(/\s+/g, ' ') + ' (' + nameKey(en) + ') ' + buildShareLink(en))].join('\n'), 'הדגמים הועתקו ✓');
 }));
@@ -71291,7 +71323,8 @@ if (sharedEntry) entryRun(() => openModelPage(sharedEntry));
 // ----- letter shapes for everyone (Baruch, 30.12) -----
 // A letter the admin saves goes to Supabase (supabase/clics_letters.sql)
 // and every visit reads the shapes from there. Saving takes the same
-// management password as the students' code; it is asked once a visit.
+// management password as the students' code; it is asked once a visit
+// (gallery models, below, use the same window and password).
 let lettersPassword = '';     // kept for this visit only, never stored
 function useSiteLetters(shapes) {
   if (!shapes || typeof shapes !== 'object') return;
@@ -71310,7 +71343,7 @@ clicsRpc('letters_get').then(useSiteLetters).catch(() => { });
 
 const lettersPassEl = document.getElementById('lettersPassModal'), lettersPass = document.getElementById('lettersPass'),
   lettersPassErr = document.getElementById('lettersPassErr'), lettersPassOk = document.getElementById('lettersPassOk');
-let lettersWaiting = null;    // what waits for the password: [letters, doneText]
+let lettersWaiting = null;    // what waits for the password: a function that saves again
 let lettersBusy = false;
 const lettersErrors = { wrong: 'סיסמת הניהול שגויה', bad_admin: 'סיסמת הניהול צריכה להיות לפחות 4 ספרות',
   weak: ADMIN_PASS_WEAK, locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
@@ -71327,7 +71360,7 @@ function askLettersPass(err) {
 // letters: {character: rows, or null for the original drawing}
 async function saveLettersForAll(letters, doneText) {
   if (lettersBusy) return;
-  lettersWaiting = [letters, doneText];
+  lettersWaiting = () => saveLettersForAll(letters, doneText);
   if (!lettersPassword) {
     if (!entryState) await entryLoad();   // is there a password yet
     askLettersPass();
@@ -71363,7 +71396,7 @@ function lettersPassGo() {
   if (!lettersPass.value) { lettersPassErr.textContent = 'חסרה סיסמת ניהול'; lettersPass.focus(); return; }
   if (entryState && !entryState.hasAdmin && lettersPass.value === ADMIN_CODE) { lettersPassErr.textContent = ADMIN_PASS_PUBLIC; lettersPass.focus(); return; }
   lettersPassword = lettersPass.value;
-  if (lettersWaiting) saveLettersForAll(...lettersWaiting);
+  if (lettersWaiting) lettersWaiting();
 }
 lettersPassOk.addEventListener('click', lettersPassGo);
 lettersPass.addEventListener('keydown', e => { if (e.key === 'Enter') lettersPassGo(); });
@@ -71373,6 +71406,61 @@ document.getElementById('lettersPassCancel').addEventListener('click', () => {
 });
 for (const b of document.querySelectorAll('.shareLetters'))
   b.addEventListener('click', () => saveLettersForAll({ ...fontOverrides }, 'הצורות נשמרו לכולם ✓'));
+
+// ----- gallery models for everyone (Baruch, 30.12: chose on a card that
+// what he edits as admin reaches everyone, like the letters) -----
+// supabase/clics_models.sql. Until the service answers, edits stay on
+// the device, and the admin bar offers to copy them.
+function useSiteModels(models) {
+  if (!models || typeof models !== 'object') return;
+  const text = JSON.stringify(models);
+  let same = false;
+  try {
+    same = localStorage.getItem(LS_SITE_MODELS) === text;
+    if (!same) localStorage.setItem(LS_SITE_MODELS, text);
+  } catch (e) { try { localStorage.removeItem(LS_SITE_MODELS); } catch (e2) { } /* shown in this visit anyway */ }
+  siteModelsOn = true;
+  if (same) { updateAdminBar(); return; }
+  siteEdits = editsFrom(models);
+  modelsChanged();
+}
+clicsRpc('models_get').then(useSiteModels).catch(() => { });
+let modelsBusy = false;
+// models: {nameKey: edit, or null for the site's own model}
+async function saveModelsForAll(models, doneText) {
+  if (modelsBusy) return;
+  lettersWaiting = () => saveModelsForAll(models, doneText);
+  if (!lettersPassword) {
+    if (!entryState) await entryLoad();   // is there a password yet
+    askLettersPass();
+    return;
+  }
+  modelsBusy = lettersPassOk.disabled = true;
+  let r = null;
+  try { r = await clicsRpc('models_set', { p_admin: lettersPassword, p_models: models }, 30000); } catch (e) { /* told below */ }
+  modelsBusy = lettersPassOk.disabled = false;
+  if (r && r.state === 'ok') {
+    lettersWaiting = null;
+    lettersPassEl.classList.remove('open');
+    if (entryState) entryState.hasAdmin = true;
+    // the device's copy goes, unless it was edited again meanwhile
+    for (const [k, v] of Object.entries(models)) {
+      if (k.startsWith('home:')) { const ex = HOME_EXAMPLES[k.slice(5)]; if (!v || ex.own === v) ex.own = null; }
+      else if (!v || readyEdits.get(k) === v) readyEdits.delete(k);
+    }
+    homeStore();
+    try { localStorage.setItem(LS_EDITS_KEY, JSON.stringify(Object.fromEntries(readyEdits))); } catch (e) { /* ignore */ }
+    useSiteModels(r.models);
+    modelsChanged();
+    showToast(doneText);
+    return;
+  }
+  if (r && lettersErrors[r.state]) { lettersPassword = ''; askLettersPass(lettersErrors[r.state]); return; }
+  const kept = Object.values(models).some(v => v) ? ' העריכה שמורה במכשיר הזה.' : '';
+  const err = (r ? 'השמירה לכולם לא הצליחה.' : 'אין חיבור לשירות.') + kept;
+  if (lettersPassEl.classList.contains('open')) lettersPassErr.textContent = err;
+  else showToast(err);
+}
 
 window.__paintTest.home = { open: openHomeExample, lesson: openHomeLesson, ids: Object.keys(HOME_EXAMPLES), state: id => homeExampleState(HOME_EXAMPLES[id]) };
 
