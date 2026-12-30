@@ -57958,7 +57958,7 @@ export {
   <div class="modalCard">
     <div id="lettersPassTitle" class="modalTitle">📤 שמירה לכולם</div>
     <label class="entryField"><span id="lettersPassLabel">סיסמת ניהול</span>
-      <input id="lettersPass" type="password" dir="ltr" autocomplete="current-password"></label>
+      <input id="lettersPass" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password"></label>
     <div id="lettersPassErr" class="modalErr" aria-live="polite"></div>
     <div class="modalBtns">
       <button id="lettersPassOk">שמור לכולם</button>
@@ -68914,12 +68914,12 @@ const lettersPassEl = document.getElementById('lettersPassModal'), lettersPass =
   lettersPassErr = document.getElementById('lettersPassErr'), lettersPassOk = document.getElementById('lettersPassOk');
 let lettersWaiting = null;    // what waits for the password: [letters, doneText]
 let lettersBusy = false;
-const lettersErrors = { wrong: 'סיסמת הניהול שגויה', bad_admin: 'הסיסמה צריכה להיות לפחות 8 תווים',
-  locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד רבע שעה.' };
+const lettersErrors = { wrong: 'סיסמת הניהול שגויה', bad_admin: 'סיסמת הניהול צריכה להיות לפחות 4 ספרות',
+  weak: ADMIN_PASS_WEAK, locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
 function askLettersPass(err) {
   const first = !!entryState && !entryState.hasAdmin;
   document.getElementById('lettersPassLabel').textContent = first ?
-    'בחרו סיסמת ניהול, לפחות 8 תווים. היא תשמש גם לקוד התלמידים.' : 'סיסמת הניהול, אותה סיסמה של קוד התלמידים';
+    'בחרו סיסמת ניהול, לפחות 4 ספרות. היא תשמש גם לשינוי קוד התלמידים.' : 'סיסמת הניהול, אותה סיסמה של קוד התלמידים';
   lettersPass.autocomplete = first ? 'new-password' : 'current-password';
   lettersPass.value = '';
   lettersPassErr.textContent = err || '';
@@ -68930,7 +68930,11 @@ function askLettersPass(err) {
 async function saveLettersForAll(letters, doneText) {
   if (lettersBusy) return;
   lettersWaiting = [letters, doneText];
-  if (!lettersPassword) { askLettersPass(); return; }
+  if (!lettersPassword) {
+    if (!entryState) await entryLoad();   // is there a password yet
+    askLettersPass();
+    return;
+  }
   lettersBusy = lettersPassOk.disabled = true;
   document.getElementById('leErr').textContent = '';
   const shapes = {};
@@ -68959,6 +68963,7 @@ async function saveLettersForAll(letters, doneText) {
 }
 function lettersPassGo() {
   if (!lettersPass.value) { lettersPassErr.textContent = 'חסרה סיסמת ניהול'; lettersPass.focus(); return; }
+  if (entryState && !entryState.hasAdmin && lettersPass.value === ADMIN_CODE) { lettersPassErr.textContent = ADMIN_PASS_PUBLIC; lettersPass.focus(); return; }
   lettersPassword = lettersPass.value;
   if (lettersWaiting) saveLettersForAll(...lettersWaiting);
 }
