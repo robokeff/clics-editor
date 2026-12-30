@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="63">
+<meta name="site-version" content="64">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -69790,9 +69790,11 @@ const PROG_MAPS = {
         g.fillStyle = '#c4c1cd'; g.beginPath(); g.arc(x, z, q, 0, 7); g.fill();
         g.fillStyle = '#8b8798'; g.beginPath(); g.arc(x + 3, z + 3, q * 0.84, 0, 7); g.fill();
       }
-      for (const [x, z, c] of [[-20, 30, 3], [150, -60, 5], [-150, -170, 4], [90, 180, 2]]) { g.fillStyle = progInk(c); g.beginPath(); g.arc(x, z, 19, 0, 7); g.fill(); }
+      for (const [x, z, c] of [[-20, 30, 3], [87, 85, 5], [-150, -170, 4], [-20, 130, 2]]) { g.fillStyle = progInk(c); g.beginPath(); g.arc(x, z, 19, 0, 7); g.fill(); }
     },
-    props: add => { for (const [x, z, q] of [[95, 25, 30], [-40, -60, 24], [60, 140, 34], [-90, 190, 26], [190, -30, 28], [40, -170, 32], [-200, -90, 26]]) add('rock', x, z, q, q); } }
+    // the first four stand straight ahead of the tour of lesson 45, one at
+    // the end of each side: the distance sensor doesn't see a rock beside it
+    props: add => { for (const [x, z, q] of [[150, 30, 34], [87, 195, 34], [-190, 130, 34], [-128, -30, 30], [190, -70, 28], [40, -170, 32], [-30, -110, 24]]) add('rock', x, z, q, q); } }
 };
 // the map in use: chosen by hand, or '' = the one that suits the program
 const PROG_MAP_KEY = 'clicsProgMap';
