@@ -1312,6 +1312,11 @@
   body.partMode #partBar { display: flex; }
   body.partMode #hint { display: none; }
   body.partMode #toast { bottom: auto; top: 76px; }
+  #partGrip { margin: -8px -8px -2px; padding: 7px 10px 6px; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 5px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 16px 16px 0 0; background: #eef4fa; }
+  #partGrip::before { content: ''; width: 46px; height: 5px; border-radius: 9px; background: #9db4c9; }
+  #partBar.dragging { box-shadow: 0 10px 30px rgba(16, 42, 67, .35); }
+  #partBar.dragging #partGrip { cursor: grabbing; }
   #partMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
   #partBar button { min-width: 0; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 12px;
     border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); touch-action: manipulation; }
@@ -1356,10 +1361,11 @@
     border-color: transparent; background: #f1f5f9; }
   .gcard .gBtn.gView { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px;
     background: var(--ui-blue); border-color: var(--ui-blue); color: #ffffff; }
-  .gcard .gBtn.gEditLetter, .gcard .gBtn.gHide, .gcard .gBtn.gRemove, .gcard .gBtn.gDel,
+  .gcard .gBtn.gEditHome, .gcard .gBtn.gRestore, .gcard .gBtn.gEditLetter, .gcard .gBtn.gHide, .gcard .gBtn.gRemove, .gcard .gBtn.gDel,
   .gcard .gBtn.gUnhide, .gcard .gBtn.gUnqueue { grid-column: 1 / -1; min-height: 40px; }
   .gcard .gBtn.gEditLetter { background: #fdf6e3; color: #7a5200; }
   .gcard .gBtn.gHide { background: #fdf0e4; color: #7a4a0e; }
+  .gcard .gBtn.gEditHome { background: #f1ebfd; color: #4c1d95; }
   .gcard .gBtn.gRemove, .gcard .gBtn.gDel { background: #fdeaea; color: #8c2323; }
   .gcard .gBtn.gUnhide, .gcard .gBtn.gUnqueue { background: #e8f6ec; color: #1e5c2e; }
 
@@ -1538,7 +1544,7 @@
   .hxLesson { overflow: hidden; }
   .hxLesson img { width: calc(100% + 28px); max-width: none; margin: -14px -14px 12px; aspect-ratio: 4 / 3; background: #e3eefa; }
 
-  /* admin: a landing page model is on the board (homeEditStart) */
+  /* admin: a gallery model is on the board (modelEditStart) */
   #homeEditBar { display: none; flex: 0 0 auto; align-items: center; gap: 8px; padding: 6px 12px; background: #4c1d95; color: #fff; }
   body.homeEditing.adminOn:not(.homeOpen) #homeEditBar { display: flex; }
   #homeEditName { flex: 1; min-width: 0; font-size: 16px; line-height: 1.25; }
@@ -57771,13 +57777,13 @@ export {
   <button id="adminClearRemoval">נקה רשימה</button>
   <button id="adminCopyNames" class="adminCopyNames" hidden></button>
   <button class="adminCopyHome" hidden></button>
-  <span class="adminNote">הסרה ושינויי שמות לכל המבקרים — בעדכון האתר הבא</span>
+  <span class="adminNote">הסרה, שינויי שמות ועריכת דגמים לכל המבקרים: בעדכון האתר הבא</span>
   <button class="entrySetBtn">🔢 קוד תלמידים</button>
   <button id="adminExitBtn">יציאה ממצב מנהל</button>
 </div>
-<div id="homeEditBar" role="group" aria-label="עריכת דגם של דף הנחיתה">
+<div id="homeEditBar" role="group" aria-label="עריכת דגם מהגלריה">
   <b id="homeEditName"></b>
-  <button id="homeEditSave">💾 שמור לדף הנחיתה</button>
+  <button id="homeEditSave">💾 שמור לגלריה</button>
   <button id="homeEditCancel">ביטול</button>
 </div>
 <div id="home">
@@ -58002,7 +58008,7 @@ export {
     <div class="row"><button id="soloDone">✓ סיום</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
   </div>
   <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
-    <div id="partMsg" aria-live="polite"></div>
+    <div id="partGrip" title="גררו כדי להזיז את החלון"><div id="partMsg" aria-live="polite"></div></div>
     <div id="partSides" role="group" aria-label="הצג את הדגם מצד אחר"></div>
     <div id="partList" role="group" aria-label="בחירת רכיב"></div>
     <div id="partColors" role="group" aria-label="צבע המנורה"></div>
@@ -58177,7 +58183,7 @@ export {
   <button class="adminCopyHome" hidden></button>
     <button id="gCopyChecked"></button>
     <button id="gPasteChecked">📥 הדבק רשימת נבדקים</button>
-    <span class="adminNote">הסרה ושינויי שמות לכל המבקרים — בעדכון האתר הבא</span>
+    <span class="adminNote">הסרה, שינויי שמות ועריכת דגמים לכל המבקרים: בעדכון האתר הבא</span>
     <button class="entrySetBtn">🔢 קוד תלמידים</button>
     <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
   </div>
@@ -61530,6 +61536,7 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
 let paintRoot = null, paintTilt = null;
 let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'part' | null
 let solo = null;                   // the single cube being placed in 3D (addSolo)
+let partDrag = null;               // the parts window while it is dragged: { id, x, y, dx, dy }
 let partType = null;               // parts in 3D: the part a tap adds
 let partPicked = null;             // and the mesh of the one that is outlined
 let paintCubes = new Map();
@@ -63321,6 +63328,7 @@ function galleryView3d(en) {
   // the tap reads as a silent no-op (Baruch, 29.12: "לא ניתן לפתוח
   // דגם מגלריה מלוח צביעה"). exitPaintPanel is idempotent, so the
   // hook running again inside showModel is harmless.
+  if (en.ready) { openEditedEntry(en, true); return; }
   if (en.kind === 'model3d') { exitPaintPanel(); showModel(en.id); return; }
   if (en.kind === 'saved') {
     const wasPaint = paintPanel.classList.contains('open');
@@ -64589,8 +64597,15 @@ function fitSolo(onlyOut) {
   controls.update();
 }
 function tickSolo() {
-  if (!solo && (editMode !== 'part' || currentId !== 'paint_model')) return;
-  const f = rotFreeArea(solo ? soloBarEl : partBarEl), k = [f.w, f.h, f.bar, f.side].join('x');
+  if (!solo && (editMode !== 'part' || currentId !== 'paint_model' || partDrag)) return;
+  const f = rotFreeArea(solo ? soloBarEl : partBarEl);
+  // the parts window can be moved: the model goes to the other side of it
+  if (!solo) {
+    const b = partBarEl.getBoundingClientRect(), c = container.getBoundingClientRect();
+    if (b.top + b.bottom < c.top + c.bottom) f.bar = -f.bar;
+    if (b.left + b.right > c.left + c.right) f.side = -f.side;
+  }
+  const k = [f.w, f.h, f.bar, f.side].join('x');
   if (k === soloViewKey || !f.w || !f.h) return;
   soloViewKey = k;
   camera.setViewOffset(f.w, f.h, -f.side / 2, f.bar / 2, f.w, f.h);
@@ -64876,6 +64891,38 @@ function settleModel() {
   const all = new THREE.Box3().setFromObject(paintTilt).getBoundingSphere(new THREE.Sphere());
   s.radius = Math.max(s.radius, paintRoot.worldToLocal(all.center).distanceTo(s.center) + all.radius);
 }
+// ----- moving the parts window (ברוך, 30.12) -----
+// It is dragged by its top strip, with a finger or a mouse, anywhere
+// inside the 3D view, and stays there until the page is loaded again.
+const partGrip = document.getElementById('partGrip');
+let partShift = { x: 0, y: 0 };    // from its own corner
+function shiftPartBar(x, y) {
+  if (!partBarEl.offsetWidth) return;                  // closed
+  const room = (from, size, all) => [6 - from, Math.max(6 - from, all - 6 - from - size)];
+  const [x0, x1] = room(partBarEl.offsetLeft, partBarEl.offsetWidth, container.clientWidth);
+  const [y0, y1] = room(partBarEl.offsetTop, partBarEl.offsetHeight, container.clientHeight);
+  partShift = { x: Math.max(x0, Math.min(x1, x)), y: Math.max(y0, Math.min(y1, y)) };
+  partBarEl.style.transform = partShift.x || partShift.y ? 'translate(' + partShift.x + 'px, ' + partShift.y + 'px)' : '';
+}
+partGrip.addEventListener('pointerdown', e => {
+  if (partDrag || e.button) return;
+  e.preventDefault();
+  partDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: partShift.x, dy: partShift.y };
+  partGrip.setPointerCapture(e.pointerId);
+  partBarEl.classList.add('dragging');
+});
+partGrip.addEventListener('pointermove', e => {
+  if (partDrag && e.pointerId === partDrag.id) shiftPartBar(partDrag.dx + e.clientX - partDrag.x, partDrag.dy + e.clientY - partDrag.y);
+});
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) partGrip.addEventListener(t, e => {
+  if (!partDrag || e.pointerId !== partDrag.id) return;
+  partDrag = null;
+  partBarEl.classList.remove('dragging');
+});
+// the window grows and shrinks (lamp colours), and so does the view
+const partRoom = new ResizeObserver(() => shiftPartBar(partShift.x, partShift.y));
+partRoom.observe(partBarEl);
+partRoom.observe(container);
 document.getElementById('partModeBtn').addEventListener('click', startParts);
 document.getElementById('partDone').addEventListener('click', () => { if (editMode === 'part') setEditMode(null); });
 document.getElementById('partTurn').addEventListener('click', turnPart);
@@ -65201,7 +65248,9 @@ function saveModelWithName(name) {
 // rebuilds and shows that set directly.
 function loadModel(id) {
   const entry = library.find(e => e.id === id);
-  if (!entry) return;
+  if (entry) loadEntry(entry);
+}
+function loadEntry(entry) {
   homeEditEnd();
   const snap = snapshotState();
   const norm = entryLayers(JSON.parse(JSON.stringify(entry)));
@@ -65351,7 +65400,7 @@ const galleryEmptyEl = document.getElementById('galleryEmpty');
 const GALLERY_GROUPS = ['דגמים תלת־מימדיים', 'דגמי רובוכיף', 'דגמי פיקסלים', 'תבניות ועיצובים', 'הדגמים שלי', 'דגמי דף הנחיתה'];
 // the landing page's models are defined at the end of the script, which fills this in
 let homeGallery = () => [];
-const isMine = en => en.kind === 'saved' && !en.home;   // a model saved on this device
+const isMine = en => en.kind === 'saved' && !en.home && !en.ready;   // a model saved on this device
 // level filter for the pixel group only: 0 = הכול, 1 / 2 = that level
 let galleryLevelFilter = 0;
 document.querySelectorAll('#galleryLevels .gLvlBtn').forEach(b =>
@@ -65462,7 +65511,37 @@ try {
     if (Object.hasOwn(saved, k) && typeof saved[k] === 'string' && saved[k].trim()) m.name = saved[k].trim();
 } catch (e) { /* junk is ignored */ }
 function nameKey(en) {
+  if (en.ready) return en.ready;
   return en.group === GALLERY_GROUPS[1] ? 'lesson:' + en.design.id : entryKey(en);
+}
+// ----- ready-made models edited by the admin -----
+// (Baruch, 30.12: "אני כמנהל לא יכול לערוך את כל הדגמים שבגלריה")
+// Like the names, an edit stays on this device (clicsModelEditsV1:
+// {nameKey: {board, model3d, thumb}}) and the admin bar copies the
+// edited models for the next site update. The gallery then shows a
+// drawing of kind 'saved' in the model's place: ready = its key, base =
+// the model as it came. Letters and digits have their own editor, and
+// the landing page's models are kept with HOME_EXAMPLES.
+const LS_EDITS_KEY = 'clicsModelEditsV1';
+const readyEdits = new Map();
+try {
+  const saved = JSON.parse(localStorage.getItem(LS_EDITS_KEY) || '{}') || {};
+  for (const [k, v] of Object.entries(saved))
+    if (NAMED_MODELS.has(k) && entryLayers(v)) readyEdits.set(k, { board: v.board,
+      model3d: validModel3d(v.model3d) ? v.model3d : null, thumb: /^data:image\//.test(v.thumb) ? v.thumb : '' });
+} catch (e) { /* junk is ignored */ }
+function editedEntry(en) {
+  const k = nameKey(en), ed = readyEdits.get(k);
+  return !ed ? en : { name: en.name, group: en.group, kind: 'saved', ready: k, base: en, level: en.level,
+    entryId: null, entry: { name: en.name, board: ed.board, model3d: ed.model3d } };
+}
+// opened from the gallery or from a link, like the model it replaces
+function openEditedEntry(en, in3d) {
+  loadEntry(en.entry);
+  if (en.entry.model3d || !(in3d || en.base.kind === 'model3d')) return;
+  generateFromBoard();
+  paintModelName = en.name;
+  updatePaintInfo();
 }
 function renamedModels() {
   return [...NAMED_MODELS].filter(([, m]) => m.name !== m.origName);
@@ -65522,6 +65601,7 @@ function galleryEntries() {
   for (const m of TEXT_MODELS) {
     list.push({ name: m.name, group: GALLERY_GROUPS[3], kind: 'design', design: m });
   }
+  list.forEach((en, i) => { list[i] = editedEntry(en); });
   for (const e of library) {
     list.push({ name: e.name, group: GALLERY_GROUPS[4], kind: 'saved', entryId: e.id, entry: e });
   }
@@ -65530,6 +65610,7 @@ function galleryEntries() {
 }
 function galleryEntryThumb(en) {
   if (en.home) return homeThumb(en.home);
+  if (en.ready && readyEdits.get(en.ready)?.thumb) return readyEdits.get(en.ready).thumb;
   if (en.kind === 'model3d') return en.thumb;
   if (en.kind === 'pixel') return pixelThumb(en.pixel);
   if (en.kind === 'template') return boardThumbURL(templateBoardRows(en.template), []);
@@ -65568,7 +65649,8 @@ function galleryActivate(en) {
   hideHome();
   // session 31: exit the paint screen HERE (see galleryView3d) —
   // not via showModel's hook side effect alone
-  if (en.kind === 'model3d') { exitPaintPanel(); showModel(en.id); }
+  if (en.ready) openEditedEntry(en);
+  else if (en.kind === 'model3d') { exitPaintPanel(); showModel(en.id); }
   else if (en.kind === 'template') { openPaintPanel(); loadTemplate(en.template); }
   else if (en.kind === 'design') { openPaintPanel(); applyDesignRows(en.design.build(en.design.main, en.design.accent)); }
   else if (en.kind === 'pixel') { openPaintPanel(); applyDesignRows(pixelBoardRows(en.pixel)); }
@@ -65589,6 +65671,7 @@ let adminOn = false;
 let hiddenKeys = new Set();
 try { hiddenKeys = new Set(JSON.parse(localStorage.getItem(LS_HIDDEN_KEY) || '[]')); } catch (e) { }
 function entryKey(en) {
+  if (en.base) return entryKey(en.base);
   if (en.home) return 'home:' + en.home;
   if (en.kind === 'model3d') return 'model3d:' + en.id;
   if (en.kind === 'pixel') return 'pixel:' + en.pixel.id;
@@ -65931,7 +66014,7 @@ function renderGallery() {
     .filter(en => { const k = entryKey(en); return !(k && hiddenKeys.has(k)); })
     .filter(en => !checkedOnly || isChecked(en))
     .filter(en => !q || en.name.includes(q))
-    .filter(en => !galleryLevelFilter || en.kind !== 'pixel' || en.level === galleryLevelFilter);
+    .filter(en => !galleryLevelFilter || !en.level || en.level === galleryLevelFilter);
   gallerySectionsEl.innerHTML = '';
   let shown = 0;
   for (const g of [GALLERY_GROUPS[5], ...GALLERY_GROUPS.slice(0, 5)]) {
@@ -65950,18 +66033,19 @@ function renderGallery() {
       card.dataset.name = en.name;
       card.dataset.kind = en.kind;
       card.dataset.group = en.group;
-      if (en.kind === 'pixel') card.dataset.level = en.level;
+      card.dataset.key = checkKey(en);
+      if (en.level) card.dataset.level = en.level;
       const img = document.createElement('img');
       img.alt = '';
       img.src = galleryEntryThumb(en);
-      if (en.kind === 'pixel') {
+      if (en.level) {
         const badge = document.createElement('div');
         badge.className = 'gLevel l' + en.level;
         badge.textContent = 'רמה ' + en.level;
         card.appendChild(badge);
         // session 22: letters and digits get the letter-editor action
         // and a נערך badge while a device override exists
-        if (fontOverrides[glyphCharOf(en.pixel)]) {
+        if (en.kind === 'pixel' && fontOverrides[glyphCharOf(en.pixel)]) {
           const eb = document.createElement('div');
           eb.className = 'gEdited';
           eb.textContent = 'נערך';
@@ -66032,11 +66116,12 @@ function renderGallery() {
         });
         btns.appendChild(bRen);
       }
-      if (en.home && HOME_EXAMPLES[en.home].edit) card.appendChild(pEl('div', { cls: 'gEdited' }, 'נערך'));
-      if (adminOn && en.home) {
-        btns.append(pBtn('🛠️ ערוך את הדגם', e => { e.stopPropagation(); homeEditStart(en.home); }, 'gBtn gEditHome'));
-        if (HOME_EXAMPLES[en.home].edit)
-          btns.append(pBtn('↩ חזרה לדגם המקורי', e => { e.stopPropagation(); homeEditRestore(en.home); }, 'gBtn'));
+      const edited = en.ready || (en.home && HOME_EXAMPLES[en.home].edit);
+      if (edited) card.appendChild(pEl('div', { cls: 'gEdited' }, 'נערך'));
+      if (adminOn && !letter) {        // a letter has its own editor, above
+        btns.append(pBtn('🛠️ ערוך את הדגם', e => { e.stopPropagation(); modelEditStart(en); }, 'gBtn gEditHome'));
+        if (edited)
+          btns.append(pBtn('↩ חזרה לדגם המקורי', e => { e.stopPropagation(); modelEditRestore(en); }, 'gBtn gRestore'));
       }
       if (adminOn) {
         addCheckControls(en, card, btns);
@@ -66086,7 +66171,7 @@ function renderGallery() {
       card.dataset.name = en.name;
       card.dataset.kind = en.kind;
       card.dataset.group = 'מוסתרים';
-      if (en.kind === 'pixel') card.dataset.level = en.level;
+      if (en.level) card.dataset.level = en.level;
       const img = document.createElement('img');
       img.alt = '';
       img.src = galleryEntryThumb(en);
@@ -66877,11 +66962,7 @@ function resolveSharedEntry() {
     const m = new URLSearchParams(location.search).get('m');
     if (!m) return null;
     const [kind, id] = [m.slice(0, 1), m.slice(2)];
-    const all = galleryEntries();
-    if (kind === 'b') return all.find(e => e.kind === 'model3d' && e.id === id) || null;
-    if (kind === 'p') return all.find(e => e.kind === 'pixel' && e.pixel.id === id) || null;
-    if (kind === 't') return all.find(e => e.kind === 'template' && e.template === id) || null;
-    if (kind === 'd') return all.find(e => e.kind === 'design' && e.design && e.design.id === id) || null;
+    if ('bptd'.includes(kind)) return galleryEntries().find(e => entryShareRef(e.base || e) === kind + ':' + id) || null;
   } catch (e) { /* a malformed link is just a normal visit */ }
   return null;
 }
@@ -70236,7 +70317,8 @@ const progSavedModel = en => ({ name: en.name, thumb: galleryEntryThumb(en), set
 function progReadyModels() {
   return Object.entries(HOME_EXAMPLES).filter(([, ex]) => ex.run !== 'word').map(([id, ex]) => {
     return { name: ex.name, thumb: homeThumb(id), set: progSetOfEntry(homeEntry(id)) };
-  }).concat({ name: PROG_PRACTICE, thumb: HOME_ART.robot, set: progPracticeSet() });
+  }).concat(galleryEntries().filter(en => en.ready).map(progSavedModel).filter(m => m.set && m.set.comps.length),
+    { name: PROG_PRACTICE, thumb: HOME_ART.robot, set: progPracticeSet() });
 }
 function progRenderPick() {
   const q = gallerySearchEl.value.trim();
@@ -70271,7 +70353,7 @@ function progUseModel(m) {
 }
 // the editor is where parts are added
 function progAddParts() {
-  const en = currentId !== 'paint_model' && galleryEntries().find(e => e.kind === 'model3d' && e.id === currentId);
+  const en = currentId !== 'paint_model' && galleryEntries().find(e => (e.base || e).kind === 'model3d' && (e.base || e).id === currentId);
   if (!progModelNow()) {
     closeProg();
     if (en) addEntryToBoard(en); else openPaintPanel();
@@ -70516,9 +70598,9 @@ function homeShowModelOnly() {
 }
 let homeLiftTimer = 0;
 // the model's drawing on the board, as one undo step
-function homeToBoard(ex) {
+function homeToBoard(ex, st = homeExampleState(ex)) {
   homeLeaveTools();
-  const snap = snapshotState(), st = homeExampleState(ex);
+  const snap = snapshotState();
   layers = st.layers;
   board3dEdits = false;
   layerHidden = [];
@@ -70595,6 +70677,7 @@ try {
     NAMED_MODELS.set(k, ex);
   }
 }
+const homeTaste = id => galleryEntries().find(e => entryKey(e) === 'pixel:' + id);
 function homeThumb(id) { const e = HOME_EXAMPLES[id].edit; return e && e.thumb || HOME_ART[id]; }
 function homeEntry(id) {
   const ex = HOME_EXAMPLES[id], st = homeExampleState(ex);
@@ -70629,15 +70712,21 @@ function homeRefreshCards() {
     b.querySelector('b').textContent = ex.name;
   });
   document.getElementById('homeArt').src = homeThumb('car');
+  document.querySelectorAll('#homeModels button').forEach(b => {
+    const en = homeTaste(b.dataset.pixel);
+    b.querySelector('img').src = galleryEntryThumb(en);
+    b.querySelector('span').textContent = en.name;
+  });
 }
-var homeEditing;                 // the id being edited (var: read before this line runs)
+var homeEditing;                 // the model being edited: { en, hand } (var: read before this line runs)
 function homeEditBarSync() {
   document.body.classList.toggle('homeEditing', !!homeEditing);
-  if (homeEditing) document.getElementById('homeEditName').textContent = 'עורכים: ' + HOME_EXAMPLES[homeEditing].name;
-  const n = homeGallery().length ? homeEdited().length : 0;
+  if (homeEditing) document.getElementById('homeEditName').textContent = 'עורכים: ' + homeEditing.en.name;
+  document.getElementById('homeEditSave').textContent = homeEditing && homeEditing.en.home ? '💾 שמור לדף הנחיתה' : '💾 שמור לגלריה';
+  const n = homeGallery().length ? homeEdited().length + readyEdits.size : 0;
   document.querySelectorAll('.adminCopyHome').forEach(b => {
     b.hidden = n === 0;
-    b.textContent = '📋 העתק דגמים לדף הנחיתה (' + n + ')';
+    b.textContent = '📋 העתק דגמים ערוכים (' + n + ')';
   });
 }
 function homeEditEnd() {
@@ -70645,19 +70734,39 @@ function homeEditEnd() {
   homeEditing = null;
   homeEditBarSync();
 }
-function homeEditStart(id) {
+// any gallery model as a drawing for the board
+function drawingOf(en) {
+  if (en.home) return homeExampleState(HOME_EXAMPLES[en.home]);
+  if (en.kind === 'saved') return entryLayers(JSON.parse(JSON.stringify(en.entry)));
+  if (en.kind !== 'model3d') return { layers: [{ b: readyRows(en), comps: [] }], ropes: [] };
+  const st = stampOfEntry(en), b = emptyBoard(Math.max(BASE_COLS, st.w), Math.max(BASE_ROWS, st.h));
+  const left = Math.floor((b[0].length - st.w) / 2);
+  for (const q of st.layers[0].cells) b[q.r][q.c + left] = q.color;
+  return { layers: [{ b: b, comps: [] }], ropes: [] };
+}
+// does the 3D set hold work that the drawing does not have (cubes, faces
+// or parts changed in 3D, a turned model)?
+function hasHandWork(set, ls) {
+  if (!set) return false;
+  const text = x => [...x.cubes.map(q => [q.gx, q.gy, q.gz, q.color, (q.open || []).length].join()),
+    ...x.comps.map(q => [q.type, q.face || 'y+', q.rot || 0, ...[q.x, q.y, q.z].map(v => Math.round(v * 10))].join())].sort().join('|');
+  return cleanRot(set.rot).some(v => v !== 0) || text(set) !== text(setFromLayers(ls));
+}
+function modelEditStart(en) {
   homeAskFirst(true, () => {
-    const ex = HOME_EXAMPLES[id];
     homeEditEnd();
     closeGallery();
     hideHome();
-    homeToBoard(ex);
-    if (ex.edit && ex.edit.model3d) homeBuild3d(ex);
-    openPaintPanel();
-    homeEditing = id;
+    const st = drawingOf(en), own = en.kind === 'saved' ? en.entry.model3d : null;
+    const hand = hasHandWork(own, st.layers);
+    homeToBoard(null, st);
+    if (own) homeBuild3d({ name: en.name, edit: { model3d: own } });
+    if (hand) showToast('בדגם הזה יש שינויים שנעשו בתלת־ממד, ולכן הוא נפתח שם');
+    else openPaintPanel();
+    homeEditing = { en: en, hand: hand };
     homeEditBarSync();
     fitGrid();
-  });
+  }, 'לפתוח את "' + en.name + '" לעריכה?', 'לפתוח לעריכה');
 }
 // the model alone, with nothing behind it, as in HOME_ART
 function homePicture() {
@@ -70667,52 +70776,98 @@ function homePicture() {
   ctx.drawImage(renderModelForExport(800, 600), 0, 0, 400, 300);
   return cv.toDataURL('image/webp', 0.8);       // a browser without WebP gives PNG
 }
-window.__paintTest.homeEdit = { edit: homeEditStart, save: () => homeEditSave(), edited: id => homeEdited(id) };
-function homeEditSave() {
-  const id = homeEditing, ex = HOME_EXAMPLES[id];
-  if (!id) return;
+const homeEditById = fn => id => fn(homeEntry(id));
+window.__paintTest.homeEdit = { edit: homeEditById(modelEditStart), save: () => modelEditSave(), edited: id => homeEdited(id) };
+function modelEditSave(sure) {
+  if (!homeEditing) return;
+  const en = homeEditing.en;
   if (countBoard() === 0 && totalComps() === 0) { showToast('הלוח ריק, ואין מה לשמור'); return; }
   cancelPlacing();
   homeLeaveTools();
   syncActive();
-  const in3d = !model3dStale && paintRoot && currentId === 'paint_model';
-  const own = in3d && (undoStack3d.length > 0 || isRotated(paintRoot) || (ex.edit && ex.edit.model3d)) ? serializePaintModel() : null;
-  const was = ex.edit;
-  ex.edit = { board: JSON.parse(boardStateJSON()), model3d: own, thumb: '' };
-  homeBuild3d(ex);
-  setLampsLit(true);
-  ex.edit.thumb = homePicture();
-  if (!homeStore()) {
-    ex.edit = was;
-    showToast('אין מקום במכשיר, והדגם לא נשמר');
+  // the board changed after the work in 3D: saving builds from the board
+  if (model3dStale && (homeEditing.hand || board3dEdits) && sure !== true) {
+    pAsk('לשמור לפי הלוח?', 'הלוח השתנה אחרי השינויים שנעשו בתלת־ממד. הדגם ייבנה מהלוח, והשינויים מהתלת־ממד יימחקו.',
+      'לשמור לפי הלוח', () => modelEditSave(true));
     return;
   }
+  const in3d = !model3dStale && paintRoot && currentId === 'paint_model';
+  const was3d = en.kind === 'saved' && en.entry.model3d;
+  const edit = { board: JSON.parse(boardStateJSON()), thumb: '',
+    model3d: in3d && (undoStack3d.length > 0 || isRotated(paintRoot) || was3d) ? serializePaintModel() : null };
+  homeBuild3d({ name: en.name, edit: edit });
+  // a model of the user that opened in 3D goes on opening there
+  if (isMine(en) && was3d && !edit.model3d) edit.model3d = serializePaintModel();
+  if (en.home || (!isMine(en) && (edit.model3d || (en.base || en).kind === 'model3d'))) {
+    const lit = lampsLit;
+    setLampsLit(true);
+    edit.thumb = homePicture();
+    if (!en.home) setLampsLit(lit);
+  }
+  if (!modelEditStore(en, edit)) { showToast('אין מקום במכשיר, והדגם לא נשמר'); return; }
   homeOpened = homeLayersKey(layers);
   homeEditEnd();
   updateAdminBar();
-  showHome();
-  document.querySelector('#home [data-example="' + id + '"]').scrollIntoView({ block: 'center' });
-  showToast('"' + ex.name + '" נשמר במכשיר הזה');
+  if (en.home) {
+    showHome();
+    document.querySelector('#home [data-example="' + en.home + '"]').scrollIntoView({ block: 'center' });
+  } else {
+    homeRefreshCards();
+    openGallery();
+    const card = [...gallerySectionsEl.querySelectorAll('.gcard')].find(c => c.dataset.key === checkKey(en));
+    if (card) card.scrollIntoView({ block: 'center' });
+  }
+  showToast('"' + en.name + '" נשמר במכשיר הזה');
 }
-function homeEditRestore(id) {
-  const ex = HOME_EXAMPLES[id];
-  pAsk('להחזיר את "' + ex.name + '" לדגם המקורי?', 'העריכה שלכם תימחק מהמכשיר הזה.', 'להחזיר', () => {
-    delete ex.edit;
-    homeStore();
-    if (homeEditing === id) homeEditEnd();
+// edit = null puts the site's own model back; false: no room, nothing changed
+function modelEditStore(en, edit) {
+  if (en.home) {
+    const ex = HOME_EXAMPLES[en.home], was = ex.edit;
+    ex.edit = edit;
+    if (homeStore()) return true;
+    ex.edit = was;
+    return false;
+  }
+  if (isMine(en)) {
+    const i = library.findIndex(e => e.id === en.entryId), was = library[i];
+    if (i < 0) return false;
+    library[i] = { id: was.id, name: was.name, date: new Date().toISOString(), board: edit.board, model3d: edit.model3d };
+    saveLibrary();
+    const ok = !libraryUnsaved;
+    if (!ok) { library[i] = was; saveLibrary(); }
+    renderLibrary();
+    return ok;
+  }
+  const k = nameKey(en), was = readyEdits.get(k);
+  if (edit) readyEdits.set(k, edit); else readyEdits.delete(k);
+  try {
+    localStorage.setItem(LS_EDITS_KEY, JSON.stringify(Object.fromEntries(readyEdits)));
+    return true;
+  } catch (e) {
+    if (was) readyEdits.set(k, was); else readyEdits.delete(k);
+    return false;
+  }
+}
+function modelEditRestore(en) {
+  pAsk('להחזיר את "' + en.name + '" לדגם המקורי?', 'העריכה שלכם תימחק מהמכשיר הזה.', 'להחזיר', () => {
+    modelEditStore(en, null);
+    if (homeEditing && nameKey(homeEditing.en) === nameKey(en)) homeEditEnd();
     updateAdminBar();
     homeRefreshCards();
     renderGallery();
   });
 }
-document.getElementById('homeEditSave').addEventListener('click', homeEditSave);
+document.getElementById('homeEditSave').addEventListener('click', () => modelEditSave());
 document.getElementById('homeEditCancel').addEventListener('click', () => {
   homeEditEnd();
   openGallery();
 });
 document.querySelectorAll('.adminCopyHome').forEach(b => b.addEventListener('click', () =>
-  copyText(['דגמים לדף הנחיתה (' + homeEdited().length + '):', ...homeEdited().map(id =>
-    HOME_EXAMPLES[id].name.replace(/\s+/g, ' ') + ' (home:' + id + ') ' + buildShareLink(homeEntry(id)))].join('\n'), 'הדגמים הועתקו ✓')));
+{
+  const list = [...homeEdited().map(homeEntry), ...galleryEntries().filter(en => en.ready)];
+  copyText(['דגמים שנערכו (' + list.length + '):', ...list.map(en =>
+    en.name.replace(/\s+/g, ' ') + ' (' + nameKey(en) + ') ' + buildShareLink(en))].join('\n'), 'הדגמים הועתקו ✓');
+}));
 // a lesson of the course, on the practice robot; the board is not touched
 function openHomeLesson(n) {
   homeAskFirst(false, () => {
@@ -70756,12 +70911,12 @@ new MutationObserver(homeFollowLock).observe(document.body, { attributes: true, 
 Promise.resolve().then(homeFollowLock);   // once the whole page is built
 // a taste of the gallery: its own cards, without the ones that are hidden
 for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', 'planet', 'house', 'robot', 'strawberry', 'boat']) {
-  const en = galleryEntries().find(e => e.kind === 'pixel' && e.pixel.id === id);
+  const en = homeTaste(id);
   if (!en || hiddenKeys.has(entryKey(en))) continue;
-  document.getElementById('homeModels').append(pEl('button', { type: 'button', on: { click: () =>
+  document.getElementById('homeModels').append(pEl('button', { type: 'button', 'data-pixel': id, on: { click: () =>
     homeAskFirst(true, () => {
       homeLeaveTools();
-      galleryView3d(en);
+      galleryView3d(homeTaste(id));
       syncActive();
       homeOpened = homeLayersKey(layers);
       homeShowModelOnly();
