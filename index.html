@@ -183,6 +183,15 @@
     border-radius: 12px; cursor: pointer; border: 2px solid #0b5cad; background: #0b5cad; color: #fff; }
   .modalBtns button:last-child { background: #fff; color: #33475c; border-color: #8fa5ba; }
   #delOkBtn { background: #b03a3a; border-color: #b03a3a; }
+  /* the students' entry code: over the landing and the shared-model page */
+  #entryModal, #entrySetModal { z-index: 200; }
+  #adminModal { z-index: 210; }
+  .modalCard .entryDigits { font-size: 32px; font-weight: 800; letter-spacing: .35em; direction: ltr; width: 100%; box-sizing: border-box; padding-inline-start: calc(10px + .35em); }
+  .entryField { display: flex; flex-direction: column; gap: 6px; font-size: 16px; font-weight: 700; color: #33475c; }
+  .entryField input { width: 100%; box-sizing: border-box; }
+  #entryAdminBtn, #entryOffBtn { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; border: 0; background: none; color: #0b5cad; cursor: pointer; }
+  #entryOffBtn { color: #b03a3a; }
+  .modalCard button:disabled { opacity: .5; cursor: default; }
   .gBtn.gHide { background: #fdf0e4; border-color: #c97b2e; color: #7a4a0e; }
   .gBtn.gRemove { background: #fdeaea; border-color: #b03a3a; color: #8c2323; }
   .gBtn.gUnqueue { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
@@ -57493,6 +57502,7 @@ export {
   <button id="adminClearRemoval">נקה רשימה</button>
   <button id="adminCopyNames" class="adminCopyNames" hidden></button>
   <span class="adminNote">הסרה ושינויי שמות לכל המבקרים — בעדכון האתר הבא</span>
+  <button class="entrySetBtn">🔢 קוד תלמידים</button>
   <button id="adminExitBtn">יציאה ממצב מנהל</button>
 </div>
 <div id="home">
@@ -57864,6 +57874,7 @@ export {
     <button id="gCopyChecked"></button>
     <button id="gPasteChecked">📥 הדבק רשימת נבדקים</button>
     <span class="adminNote">הסרה ושינויי שמות לכל המבקרים — בעדכון האתר הבא</span>
+    <button class="entrySetBtn">🔢 קוד תלמידים</button>
     <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
   </div>
   <div id="galleryHead">
@@ -57884,6 +57895,35 @@ export {
   <div id="galleryEmpty">לא נמצאו דגמים</div>
 </div>
 <div id="fallback">המציג לא נטען. נסו לרענן את הדף.</div>
+<div id="entryModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+  <div class="modalCard">
+    <div id="entryTitle" class="modalTitle">👋 כניסה לעורך</div>
+    <div class="modalText">הקלידו את הקוד שקיבלתם מהמורה:</div>
+    <input id="entryInput" class="entryDigits" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="קוד כניסה, 4 ספרות">
+    <div id="entryErr" class="modalErr" aria-live="polite"></div>
+    <div class="modalBtns">
+      <button id="entryOkBtn">כניסה</button>
+      <button id="entryCancelBtn">ביטול</button>
+    </div>
+    <button id="entryAdminBtn" type="button">🔑 כניסת מנהל</button>
+  </div>
+</div>
+<div id="entrySetModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="entrySetTitle">
+  <div class="modalCard">
+    <div id="entrySetTitle" class="modalTitle">🔢 קוד כניסה לתלמידים</div>
+    <div id="entrySetState" class="modalText" aria-live="polite"></div>
+    <label class="entryField">קוד חדש, 4 ספרות
+      <input id="entryNewCode" class="entryDigits" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label>
+    <label class="entryField"><span id="entryPassLabel">סיסמת ניהול</span>
+      <input id="entryPass" type="password" dir="ltr" autocomplete="current-password"></label>
+    <div id="entrySetErr" class="modalErr" aria-live="polite"></div>
+    <div class="modalBtns">
+      <button id="entrySaveBtn">שמירת הקוד</button>
+      <button id="entrySetClose">סגירה</button>
+    </div>
+    <button id="entryOffBtn" type="button">ביטול הקוד, כניסה חופשית</button>
+  </div>
+</div>
 <div id="adminModal" class="modalShade">
   <div class="modalCard">
     <div class="modalTitle">🔑 מצב מנהל</div>
@@ -64386,6 +64426,7 @@ document.getElementById('adminOkBtn').addEventListener('click', () => {
   if (adminCodeInput.value.trim() === ADMIN_CODE) {
     adminModalEl.classList.remove('open');
     setAdmin(true);
+    entryAdminIn();
   } else {
     adminErrEl.textContent = 'קוד שגוי — נסו שוב';
     adminCodeInput.value = '';
@@ -68526,6 +68567,165 @@ for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', '
     }) } },
     pEl('img', { src: galleryEntryThumb(en), alt: '' }), pEl('span', {}, en.name)));
 }
+// ----- entry code for students (Baruch, 30.12) -----
+// Baruch sets a 4-digit code in admin mode; from then on the landing
+// page asks for it before anything of the editor opens. The code lives
+// in Supabase (supabase/clics_entry.sql), hashed, so a change reaches
+// every device at once. A device that entered remembers the number of
+// the change ("ver") and is asked again only after the next one.
+// This is a light lock: the site itself is a public static file.
+// Changing the code takes a management password that the server checks,
+// because the admin code above can be read in this file.
+// A shared-model link still shows its picture and building sheet.
+const ENTRY_URL = 'https://jgyoclrqkcblnjosxihu.supabase.co/rest/v1/rpc/clics_entry_';
+const ENTRY_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpneW9jbHJxa2NibG5qb3N4aWh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczNTIxOTIsImV4cCI6MjA4MjkyODE5Mn0.TsyA61mtoL_361AT4L6-8tX9dhEmwrPKtfyHqRnQ0hc';   // the public (anon) key
+const LS_ENTRY_STATE = 'clicsEntryStateV1', LS_ENTRY_OK = 'clicsEntryOkV1';
+const entryStore = {
+  get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
+};
+let entryState = null;        // what the server said in this visit
+let entryPassed = false;      // entered in this visit
+let entryTarget = null;       // the button that waits for the code
+let entryReplay = false;
+async function entryRpc(fn, body, ms) {
+  const res = await fetch(ENTRY_URL + fn, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(ms || 10000),
+    headers: { apikey: ENTRY_KEY, Authorization: 'Bearer ' + ENTRY_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+  if (!res.ok) throw new Error('entry ' + res.status);
+  return res.json();
+}
+let entryLoading = null;
+function entryLoad() {
+  return entryLoading || (entryLoading = entryRpc('state', {}, 5000).then(s => {
+    entryState = s;
+    entryStore.set(LS_ENTRY_STATE, s);
+  }).catch(() => { }).finally(() => { entryLoading = null; }));
+}
+// 'open', 'locked', or 'ask' while the server's answer is needed.
+// Without an answer the last known state counts, so that a device that
+// entered works offline; a first visit with no answer is let in, so a
+// fault in the service never closes the site to a class.
+function entryStatus() {
+  if (adminOn || entryPassed) return 'open';
+  const s = entryState || entryStore.get(LS_ENTRY_STATE);
+  if (!s) return 'ask';
+  return !s.on || entryStore.get(LS_ENTRY_OK) === s.ver ? 'open' : entryState ? 'locked' : 'ask';
+}
+const entryModalEl = document.getElementById('entryModal'), entryInput = document.getElementById('entryInput'),
+  entryErrEl = document.getElementById('entryErr'), entryOkBtn = document.getElementById('entryOkBtn');
+function entryGo() {
+  entryModalEl.classList.remove('open');
+  const b = entryTarget;
+  entryTarget = null;
+  if (!b) return;
+  entryReplay = true;
+  try { b.click(); } finally { entryReplay = false; }
+}
+document.addEventListener('click', async e => {
+  if (entryReplay || !homeOpen || !(e.target instanceof Element)) return;
+  const b = e.target.closest('#home button, #mpViewBtn');
+  if (!b || entryStatus() === 'open') return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  entryTarget = b;
+  if (entryStatus() === 'ask') {
+    await entryLoad();
+    if (entryTarget !== b) return;
+    const known = entryStatus();
+    if (known === 'open' || (known === 'ask' && !entryStore.get(LS_ENTRY_STATE))) { entryGo(); return; }
+  }
+  entryInput.value = '';
+  entryErrEl.textContent = '';
+  entryModalEl.classList.add('open');
+  entryInput.focus();
+}, true);
+let entryBusy = false;
+async function entrySubmit() {
+  if (entryBusy) return;
+  const code = entryInput.value;
+  if (!/^\d{4}$/.test(code)) { entryErrEl.textContent = 'הקוד הוא 4 ספרות'; entryInput.focus(); return; }
+  entryBusy = entryOkBtn.disabled = true;
+  entryErrEl.textContent = '';
+  let r = null;
+  try { r = await entryRpc('check', { p_code: code }); } catch (e) { /* told below */ }
+  entryBusy = entryOkBtn.disabled = false;
+  if (!entryModalEl.classList.contains('open')) return;   // cancelled meanwhile
+  if (r && r.state === 'ok') {
+    entryPassed = true;
+    entryStore.set(LS_ENTRY_OK, r.ver);
+    entryGo();
+    return;
+  }
+  entryErrEl.textContent = !r ? 'אין חיבור לאינטרנט. נסו שוב.' :
+    r.state === 'busy' ? 'היו יותר מדי ניסיונות. נסו שוב בעוד דקה.' : 'קוד שגוי, נסו שוב';
+  if (r) entryInput.value = '';
+  entryInput.focus();
+}
+for (const el of [entryInput, document.getElementById('entryNewCode')]) el.addEventListener('input', () => {
+  const v = el.value.replace(/\D/g, '').slice(0, 4);
+  if (v !== el.value) el.value = v;
+  if (el === entryInput && v.length === 4) entrySubmit();
+});
+entryInput.addEventListener('keydown', e => { if (e.key === 'Enter') entrySubmit(); });
+entryOkBtn.addEventListener('click', entrySubmit);
+document.getElementById('entryCancelBtn').addEventListener('click', () => {
+  entryModalEl.classList.remove('open');
+  entryTarget = null;
+});
+document.getElementById('entryAdminBtn').addEventListener('click', () => document.getElementById('adminBtn').click());
+// called when the admin code was right: the waiting button goes on
+function entryAdminIn() { if (entryModalEl.classList.contains('open')) entryGo(); }
+
+// setting the code, from the admin strip
+const entrySetEl = document.getElementById('entrySetModal'), entryNewCode = document.getElementById('entryNewCode'),
+  entryPass = document.getElementById('entryPass'), entrySetErr = document.getElementById('entrySetErr'),
+  entryActs = ['entrySaveBtn', 'entryOffBtn'].map(id => document.getElementById(id));
+function entryShowState() {
+  const s = entryState;
+  document.getElementById('entrySetState').textContent = !s ? 'אין חיבור לשירות הקוד כרגע.' :
+    s.on ? 'יש קוד פעיל. קוד חדש יחליף אותו בכל המכשירים.' : 'אין קוד. הכניסה לעורך פתוחה לכולם.';
+  const first = !!s && !s.hasAdmin;
+  document.getElementById('entryPassLabel').textContent = first ? 'בחרו סיסמת ניהול, לפחות 8 תווים. היא תידרש בכל שינוי של הקוד.' : 'סיסמת ניהול';
+  entryPass.autocomplete = first ? 'new-password' : 'current-password';
+  entryActs.forEach(b => { b.disabled = !s; });
+  entryActs[1].hidden = !s || !s.on;
+}
+document.querySelectorAll('.entrySetBtn').forEach(b => b.addEventListener('click', async () => {
+  entryNewCode.value = entryPass.value = '';
+  entrySetErr.textContent = '';
+  entryState = null;
+  entryShowState();
+  document.getElementById('entrySetState').textContent = 'בודק…';
+  entrySetEl.classList.add('open');
+  await entryLoad();
+  entryShowState();
+}));
+document.getElementById('entrySetClose').addEventListener('click', () => entrySetEl.classList.remove('open'));
+async function entrySave(code) {
+  if (code !== null && !/^\d{4}$/.test(code)) { entrySetErr.textContent = 'הקוד צריך להיות 4 ספרות'; entryNewCode.focus(); return; }
+  if (!entryPass.value) { entrySetErr.textContent = 'חסרה סיסמת ניהול'; entryPass.focus(); return; }
+  entryActs.forEach(b => { b.disabled = true; });
+  entrySetErr.textContent = '';
+  let r = null;
+  try { r = await entryRpc('set', { p_admin: entryPass.value, p_code: code }); } catch (e) { /* told below */ }
+  entryActs.forEach(b => { b.disabled = false; });
+  if (r && r.state === 'ok') {
+    entryState = { on: r.on, ver: r.ver, hasAdmin: true };
+    entryStore.set(LS_ENTRY_STATE, entryState);
+    entryStore.set(LS_ENTRY_OK, r.ver);       // this device knows the code
+    entrySetEl.classList.remove('open');
+    entryPass.value = '';
+    showToast(r.on ? 'הקוד נשמר ופעיל בכל המכשירים' : 'הקוד בוטל. הכניסה פתוחה לכולם');
+    return;
+  }
+  entrySetErr.textContent = !r ? 'אין חיבור. הקוד לא נשמר.' : {
+    wrong: 'סיסמת הניהול שגויה', bad_admin: 'הסיסמה צריכה להיות לפחות 8 תווים',
+    locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד רבע שעה.' }[r.state] || 'הקוד לא נשמר';
+}
+entryActs[0].addEventListener('click', () => entrySave(entryNewCode.value));
+entryActs[1].addEventListener('click', () => entrySave(null));
+entryLoad();
+
 window.__paintTest.home = { open: openHomeExample, lesson: openHomeLesson, ids: Object.keys(HOME_EXAMPLES), state: id => homeExampleState(HOME_EXAMPLES[id]) };
 
 // ----- automatic update: what a reload would lose (see #site-update) -----
