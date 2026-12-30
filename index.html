@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="51">
+<meta name="site-version" content="52">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -61015,7 +61015,7 @@ const FONT6_DIGITS = {
 function lettersFrom(shapes) {
   const out = [];
   for (const [ch, shape] of Object.entries(shapes || {})) {
-    if (typeof shape !== 'string' || !/^[01]{1,8}(\/[01]{1,8}){5}$/.test(shape)) continue;
+    if (typeof shape !== 'string' || !/^[01]{1,8}(\/[01]{1,8}){5,6}$/.test(shape)) continue;
     const rows = shape.replace(/0/g, '.').replace(/1/g, '#').split('/');
     if (rows.every(r => r.length === rows[0].length)) out.push([ch, rows]);
   }
@@ -61088,12 +61088,16 @@ function composeWordRows(text) {
     gap = 1;
   }
   const width = seq.reduce((s, g) => s + (g ? g[0].length : 1), 0);
-  const rows = ['', '', '', '', '', ''];
+  // letters stand on the same line; one drawn 7 high makes the word 7 high
+  const height = Math.max(6, ...seq.map(g => g ? g.length : 0));
+  const rows = Array(height).fill('');
   let cells = 0;
-  for (const g of seq) {
-    if (!g) { for (let i = 0; i < 6; i++) rows[i] += '.'; continue; }
-    for (let i = 0; i < 6; i++) { rows[i] += g[i]; cells += g[i].split('#').length - 1; }
-  }
+  for (const g of seq)
+    for (let i = 0; i < height; i++) {
+      const row = g ? g[i - (height - g.length)] || '.'.repeat(g[0].length) : '.';
+      rows[i] += row;
+      cells += row.split('#').length - 1;
+    }
   return { width: width, rows: rows, cells: cells, hebrew: hebrew,
     letters: [...new Set(chars)].filter(ch => ch !== ' ') };
 }
@@ -61105,9 +61109,10 @@ function wordBoardRows(word, color) {
   const cols = word.width <= BASE_COLS ? BASE_COLS : word.width + 2;
   const rows = emptyBoard(cols, BASE_ROWS);
   const c0 = Math.floor((cols - word.width) / 2);
-  for (let i = 0; i < 6; i++)
+  const top = word.rows.length - 1;
+  for (let i = 0; i <= top; i++)
     for (let c = 0; c < word.width; c++)
-      if (word.rows[i][c] === '#') rows[5 - i][c0 + c] = color;
+      if (word.rows[i][c] === '#') rows[top - i][c0 + c] = color;
   return rows;
 }
 function applyWord(word, text) {
@@ -66673,8 +66678,10 @@ document.getElementById('instrBtn').addEventListener('click', () => {
 // as the admin hidden list (session 21).
 // 30.12: A-Z and 0-9 are edited the same way, on their gallery cards.
 // a shape without the empty columns at its sides, so that the wide
-// editing grid leaves no extra gaps between the letters of a word
+// editing grid leaves no extra gaps between the letters of a word,
+// and without an empty seventh row on top: 6 rows unless 7 are used
 function trimGlyph(g) {
+  if (g.length > 6 && !g[0].includes('#')) g = g.slice(1);
   const used = [...g[0]].map((_, c) => g.some(r => r[c] === '#'));
   const a = used.indexOf(true), b = used.lastIndexOf(true);
   return a < 0 ? g : g.map(r => r.slice(a, b + 1));
@@ -66687,7 +66694,7 @@ try {
   if (parsed && typeof parsed === 'object') {
     for (const ch of Object.keys(parsed)) {
       const g = parsed[ch];
-      if (BASE_GLYPHS.has(ch) && Array.isArray(g) && g.length === 6 &&
+      if (BASE_GLYPHS.has(ch) && Array.isArray(g) && (g.length === 6 || g.length === 7) &&
           g.every(r => typeof r === 'string' && /^[#.]+$/.test(r)))
         fontOverrides[ch] = g;
       // a shape that became the site's own is no longer an edit
@@ -66736,7 +66743,7 @@ function glyphCharOf(pm) {
 }
 function glyphKind(ch) { return /[0-9]/.test(ch) ? 'ספרה' : 'אות'; }
 // pack a glyph into the 18 board rows of its gallery pixel entry
-// (glyph at board rows 0-5, horizontally centred — the same layout
+// (glyph from board row 0 up, horizontally centred — the same layout
 // gen_pixel_models.py produced from the built-in font)
 function packGlyphRows(ch) {
   const g = effectiveGlyph(ch);
@@ -66748,8 +66755,8 @@ function packGlyphRows(ch) {
     let row = '';
     for (let c = 0; c < BASE_COLS; c++) {
       let on = false;
-      if (r < 6) {
-        const gr = g[5 - r];
+      if (r < g.length) {
+        const gr = g[g.length - 1 - r];
         const gc = c - c0;
         if (gc >= 0 && gc < gr.length && gr[gc] === '#') on = true;
       }
@@ -66780,7 +66787,7 @@ function applyFontOverridesToPixelModels() {
     PIXEL_MODELS.splice(zero + 1, 0, pm);
   }
 }
-const LETTER_COLS = 6;
+const LETTER_GRID = 7;
 let leLetter = null, leRows = null;
 const letterEditorEl = document.getElementById('letterEditor');
 function renderLetterGrid() {
@@ -66805,9 +66812,11 @@ function openLetterEditor(ch) {
   if (!BASE_GLYPHS.has(ch)) return;
   leLetter = ch;
   const g = effectiveGlyph(ch);
-  // every letter is edited on 6 by 6 cells, itself in the middle
-  const w = Math.max(...g.map(r => r.length)), free = Math.max(0, LETTER_COLS - w), left = Math.ceil(free / 2);
-  leRows = g.map(r => ('.'.repeat(left) + r.padEnd(w, '.') + '.'.repeat(free - left)).split(''));
+  // every letter is edited on 7 by 7 cells: in the middle, standing on
+  // the bottom row
+  const w = Math.max(...g.map(r => r.length)), free = Math.max(0, LETTER_GRID - w), left = Math.ceil(free / 2);
+  const above = Array(Math.max(0, LETTER_GRID - g.length)).fill('');
+  leRows = [...above, ...g].map(r => ('.'.repeat(left) + r.padEnd(w, '.') + '.'.repeat(free - left)).split(''));
   const kind = glyphKind(ch);
   document.getElementById('leName').textContent =
     'ה' + kind + ' ' + (FONT6.heNames[ch] ? FONT6.heNames[ch] + ' (' + ch + ')' : ch);
@@ -67651,16 +67660,17 @@ function refreshWordView() {
   const text = wordText();
   const word = text ? composeWordRows(text) : null;
   const cells = [];
+  const h = word ? word.rows.length : 6;
   if (word) {
-    for (let i = 0; i < 6; i++)
+    for (let i = 0; i < h; i++)
       for (let c = 0; c < word.width; c++)
-        if (word.rows[i][c] === '#') cells.push({ x: c, y: 5 - i, color: wordColor() });
+        if (word.rows[i][c] === '#') cells.push({ x: c, y: h - 1 - i, color: wordColor() });
   }
   // a short word is drawn on a board-wide sheet, so it is not blown up
   const w = Math.max(word ? word.width : 0, BASE_COLS);
   const shift = word ? Math.floor((w - word.width) / 2) : 0;
   for (const q of cells) q.x += shift;
-  drawFlatCells(wordCanvas, cells, w, 6, Math.max(12, Math.min(48, Math.floor(1800 / (w + 2)))));
+  drawFlatCells(wordCanvas, cells, w, h, Math.max(12, Math.min(48, Math.floor(1800 / (w + 2)))));
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
   document.getElementById('word3dBtn').disabled = !word;
   document.getElementById('wordToBoard').disabled = !word;
