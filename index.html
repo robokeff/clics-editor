@@ -69006,14 +69006,15 @@ function progEye(m) {
     side: new THREE.Vector3(1, 0, 0).transformDirection(m.matrixWorld) };
 }
 const progPart = (run, type) => paintCompMeshes.find(m => m.userData.comp === type && run.rig.has.has(type) && m.parent);
-const progHeading = () => { const y = progYaw(); return new THREE.Vector3(Math.cos(y), 0, -Math.sin(y)); };
+const progHeading = turn => { const y = progYaw() + (turn || 0); return new THREE.Vector3(Math.cos(y), 0, -Math.sin(y)); };
 // A part drawn on the board sits on the model's wide face, so its eyes
 // look sideways while the model drives. For a run, it can be put on the
 // end that leads (the practice robot has it there from the start).
 let progAimRoot = null;
 const PROG_PRACTICE = 'רובוט לתרגול';
 const progMayAim = () => progAimRoot === paintRoot || (progModelNow() && progModelNow().name === PROG_PRACTICE);
-const progLooksAside = m => { const d = progEye(m).dir; return d.dot(progHeading()) < 0.8; };
+// turn: how far the driving direction is from the model's own front, before a run knows it
+const progLooksAside = (m, turn) => progEye(m).dir.dot(progHeading(turn)) < 0.8;
 function progAim(m) {
   if (m.parent !== paintTilt) return null;
   const old = { mesh: m, pos: m.position.clone(), q: m.quaternion.clone() };
@@ -69601,7 +69602,7 @@ async function progStart(program, anyway, scene0) {
     return;
   }
   const uses = progUses(program.blocks), rig0 = progRig(), eye0 = paintCompMeshes.find(m => m.userData.comp === 'dist' && m.parent);
-  if (!anyway && uses.sensors.has('distance') && uses.moves && rig0.drive.length && eye0 && !progMayAim() && progLooksAside(eye0)) {
+  if (!anyway && uses.sensors.has('distance') && uses.moves && rig0.drive.length && eye0 && !progMayAim() && progLooksAside(eye0, rig0.turn)) {
     if (!document.body.classList.contains('progOpen')) openProg();
     pSheet((sh, close) => sh.append(pEl('h3', {}, '👀 העיניים של חיישן המרחק מסתכלות הצידה'),
       pEl('p', {}, 'החיישן מודד רק ישר מול העיניים שלו. בדגם הזה הוא לא פונה לכיוון הנסיעה, ולכן הוא לא יראה קיר או מכשול שלפני הרובוט.'),
