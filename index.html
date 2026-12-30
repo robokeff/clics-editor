@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="54">
+<meta name="site-version" content="56">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -1304,6 +1304,33 @@
   #soloBar #soloRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
   #soloBar #soloDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
   @media (min-width: 600px) { #soloBar { inset: auto auto 14px 14px; width: 340px; } }
+  /* parts added, turned and removed in 3D ("parts in 3D" in the script) */
+  #sidePanel #editbar #partModeBtn { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
+    border-radius: 12px; border: 1.5px solid #0b5cad; background: #e8f1fb; color: #0b3d75; }
+  #partBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
+    background: rgba(255, 255, 255, .95); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
+  body.partMode #partBar { display: flex; }
+  body.partMode #hint { display: none; }
+  body.partMode #toast { bottom: auto; top: 76px; }
+  #partMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
+  #partBar button { min-width: 0; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 12px;
+    border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); touch-action: manipulation; }
+  #partBar button:disabled { opacity: .4; cursor: default; }
+  #partSides, #partBtns { display: flex; gap: 5px; align-items: center; }
+  #partSides button { flex: 1 1 0; min-height: 40px; padding: 2px; font-size: 13px; }
+  #partBtns button { flex: 1 1 0; min-height: 44px; }
+  #partList { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; padding-bottom: 2px; }
+  #partList button { flex: 0 0 76px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    font-size: 12px; line-height: 1.15; }
+  #partList img { width: 32px; height: 30px; object-fit: contain; }
+  #partList button.sel { background: var(--ui-blue); border-color: var(--ui-blue); color: #fff; }
+  #partColors { display: none; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
+  #partColors.show { display: grid; }
+  #partColors .swatch { width: 100%; min-width: 0; min-height: 34px; padding: 0; font-size: 0; border: 1.5px solid rgba(16, 42, 67, .18); border-radius: 9px; }
+  #partBar #partRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
+  #partBar #partDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+  @media (min-width: 600px) { #partBar { inset: auto auto 14px 14px; width: 356px; }
+    #partList { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 34vh; overflow: hidden auto; touch-action: pan-y; } }
   #sidePanel #editModes #faceModeBtn { flex: 1 0 100%; }
   .instrOpen { margin: .4em 0 0; padding: 0; list-style: none; color: #33475c; }
   .instrOpen b { display: inline-block; min-width: 1.3em; margin-inline-end: .3em; padding: 0 .25em; border-radius: 1em;
@@ -1641,6 +1668,9 @@
   .pModel small { display: block; font-size: 13.5px; font-weight: 400; color: #4a5578; }
   #prog .pModel button { font-size: 15px; min-height: 44px; border-color: #7c3aed; color: #4c1d95; }
   .pModel p { flex: 1 0 100%; font-size: 14.5px; line-height: 1.4; background: #fff1dc; border-radius: 10px; padding: 7px 10px; }
+  .pMiss, .pSheet p.pMiss { font-size: 14.5px; line-height: 1.4; font-weight: 700; color: #7a4300; background: #fff1dc; border-radius: 10px; padding: 7px 10px; }
+  .pBody > .pMiss { margin-bottom: 10px; }
+  .pCard small.miss { color: #a04a00; font-weight: 700; margin-top: 2px; }
   .pModel.none button { flex: 1 1 auto; }
   .gcard .gBtn.gProg { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px; background: #f1eafe; color: #4c1d95; }
   #gallery.adding .gProg { display: none; }
@@ -1653,7 +1683,7 @@
     font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; border: 2px solid #fff; border-radius: 999px;
     background: #7c3aed; color: #fff; box-shadow: 0 4px 14px rgba(16, 42, 67, .28); }
   @media (max-width: 1023px) { #view3d:not(.panelOpen) #progFab { display: block; } }
-  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .homeOpen) #progFab { display: none !important; }
+  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .partMode, .homeOpen) #progFab { display: none !important; }
   .pHead { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #d3dee8; }
   .pHead h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pTabs { flex: 0 0 auto; display: flex; gap: 6px; padding: 10px 12px 0; }
@@ -1735,6 +1765,17 @@
   #progHud canvas { width: 104px; height: 78px; border-radius: 8px; display: none; }
   #progHud span { display: none; background: rgba(11, 21, 48, .82); color: #fff; border-radius: 10px; padding: 5px 10px; font-size: 15px; font-weight: 700; }
   #progHud .show { display: block; }
+  #progHudSense { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; direction: rtl; }
+  .pRead { background: rgba(11, 21, 48, .85); color: #fff; border-radius: 10px; padding: 5px 10px; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: pre; }
+  .pRead .pDot { border-color: #fff; }
+  #progHud .pRead .pBar { display: block; width: 70px; height: 9px; padding: 0; border-radius: 5px; background: #46506b; overflow: hidden; }
+  .pBar i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); background-size: 70px 100%; }
+  .pRead .pTiltBar { width: 30px; height: 4px; border-radius: 2px; background: #ffd23f; }
+  #progHud .pTest { display: block; font-size: 13px; padding: 3px 9px; background: rgba(74, 85, 112, .92); }
+  #progHud .pTest.on { background: #15803d; }
+  .pTip { margin: 8px 0 0; font-size: 14px; color: #46586d; }
+  #prog .pScene button[aria-pressed="true"] { background: #14213d; border-color: #14213d; color: #fff; }
+  #prog .pPapers button { min-width: 0; padding: 2px; }
   body.progRun #hint, body.progRun #wordBack { display: none !important; }
 
   /* Baruch (30.12): "העמוד של תכנות אלפא לא נפתח טוב רספונסיבי, החלונות
@@ -57785,7 +57826,7 @@ export {
       <button type="button" class="hxLesson" data-lesson="3"></button>
       <button type="button" class="hxLesson" data-lesson="21"></button>
     </div>
-    <button type="button" id="homeCourseBtn" class="hxMore">🎓 לכל 30 תוכניות הקורס</button>
+    <button type="button" id="homeCourseBtn" class="hxMore">🎓 לכל 40 תוכניות הקורס</button>
   </section>
 
   <section class="homeSection">
@@ -57811,7 +57852,7 @@ export {
         <li>חלק מסובב, קפיץ ספירלה וחבל להרמה</li>
         <li>הזזה וסיבוב של כל רכיב על הלוח</li></ul></div>
       <div><h3>⚙️ מפעילים</h3><ul>
-        <li>תכנות בבלוקים וקורס של 30 תוכניות</li>
+        <li>תכנות בבלוקים וקורס של 40 תוכניות</li>
         <li>שלט לנסיעה ולהרמה</li>
         <li>רצפים עם זמנים למסך ולמנורות</li>
         <li>סיבוב הדגם בתלת־ממד לפי מעלות</li>
@@ -57871,6 +57912,7 @@ export {
     </header>
     <div id="editbar">
       <button id="addOne3d">➕ הוסף קליקס בודד</button>
+      <button id="partModeBtn">🔌 הוסף או הסר רכיבים</button>
       <div id="editModes">
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
@@ -57958,6 +58000,13 @@ export {
       <button data-solo="far">רחוק</button>
     </div>
     <div class="row"><button id="soloDone">✓ סיום</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
+  </div>
+  <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
+    <div id="partMsg" aria-live="polite"></div>
+    <div id="partSides" role="group" aria-label="הצג את הדגם מצד אחר"></div>
+    <div id="partList" role="group" aria-label="בחירת רכיב"></div>
+    <div id="partColors" role="group" aria-label="צבע המנורה"></div>
+    <div id="partBtns"><button id="partDone">✓ סיום</button><button id="partTurn">🔄 סובב</button><button id="partRemove">🗑 הסר</button><button id="partUndo">↩ חזור</button></div>
   </div>
   <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
     <div id="faceMsg" aria-live="polite"></div>
@@ -60740,6 +60789,7 @@ function refreshPalettes() {
 function setColor(id) {
   selectedColor = id;
   colorSolo();
+  colorPart();
   paintTool = 'paint';
   ropePick = null;
   refreshPalettes();
@@ -61433,7 +61483,7 @@ function hideMore() {
   requestAnimationFrame(fitGrid);
 }
 function openPaintPanel() {
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'part') setEditMode(null);
   hideHome();
   barEl.classList.remove('barHidden');   // class state only — while the
                                           // paint screen is open the bar
@@ -61478,8 +61528,10 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
   off: [t.c[0], t.c[1], t.c[2] - CUBE_CZ], u: t.u, v: t.v, n: t.n
 }));
 let paintRoot = null, paintTilt = null;
-let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | null
+let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'part' | null
 let solo = null;                   // the single cube being placed in 3D (addSolo)
+let partType = null;               // parts in 3D: the part a tap adds
+let partPicked = null;             // and the mesh of the one that is outlined
 let paintCubes = new Map();
 function key3(gx, gy, gz) { return gx + ',' + gy + ',' + gz; }
 
@@ -61578,6 +61630,7 @@ function removeCompMesh(mesh) {
   // pivot goes with it. Everything else is a direct child.
   const node = (mesh.userData && mesh.userData.pivot) || mesh;
   if (node.parent) node.parent.remove(node);
+  if (mesh.userData && mesh.userData.holder) mesh.userData.holder.removeFromParent();
   mesh.geometry.dispose();
   // a lamp's halo sprite owns its material (its texture is shared —
   // do not dispose that); the lamp's own material is per-mesh too
@@ -61776,26 +61829,37 @@ function startCruise() {
 // Standing = its tire comes within about a row of the lowest point.
 function motorWheels() {
   const live = w => w.pivot.parent;          // not erased in the 3D edit mode
-  const foot = w => w.pivot.position.z - WHEEL_R[w.mesh.userData.comp];
+  const side = w => partFace(w.mesh.userData)[0];       // the axis its axle lies along
+  const foot = w => fromHolder(w.mesh, w.pivot.position).z - (side(w) === 'z' ? 0 : WHEEL_R[w.mesh.userData.comp]);
   let low = Infinity;
   for (const m of paintCubes.values()) low = Math.min(low, m.userData.gy * PITCH);
-  for (const m of paintCompMeshes) low = Math.min(low, m.userData.pos.z);
+  for (const m of paintCompMeshes) low = Math.min(low, m.userData.face ? partCube(m)[1] * PITCH : m.userData.pos.z);
   for (const w of wheelPivots.concat(freeWheels)) if (live(w)) low = Math.min(low, foot(w));
   const stands = w => foot(w) <= low + PITCH * 1.3;
-  const drives = w => (w.motorSet.orient || 'v') === 'h' || stands(w);
   const powered = wheelPivots.filter(live);
+  // Wheels on the front or back carry the model sideways along the
+  // board; wheels on its right and left sides carry it forwards, the way
+  // its front faces. With both kinds, the side with more motors wins and
+  // the others only turn. An upright axle drives nothing.
+  const able = powered.filter(w => side(w) !== 'z' && ((w.motorSet.orient || 'v') === 'h' || stands(w)));
+  const ahead = able.filter(w => side(w) === 'x').length * 2 > able.length;
+  const along = w => side(w) === (ahead ? 'x' : 'y');
+  const drive = able.filter(along);
   return {
-    drive: powered.filter(drives),
-    spin: powered.filter(w => !drives(w)),
-    free: freeWheels.filter(w => live(w) && stands(w))
+    drive: drive,
+    spin: powered.filter(w => !drive.includes(w)),
+    free: freeWheels.filter(w => live(w) && along(w) && stands(w)),
+    turn: ahead ? Math.PI / 2 : 0        // from the board's own direction to the way it drives
   };
 }
 // turn a wheel by the distance its own contact point travelled
 function rollWheel(w, dx, dYaw) {
-  const z = paintTilt.position.z - w.pivot.position.y;
+  const face = partFace(w.mesh.userData), p = fromHolder(w.mesh, w.pivot.position);
+  // how far the wheel stands from the model's middle, across its way
+  const z = face[0] === 'x' ? paintTilt.position.x + paintTilt.scale.x * p.x : paintTilt.position.z - p.y;
   // the tilt group is flipped left-right (faceLikeBoard), which turns
-  // a wheel's spin around as well
-  w.pivot.rotation.y += Math.sign(paintTilt.scale.x) * (dx + dYaw * z) / WHEEL_R[w.mesh.userData.comp];
+  // a wheel's spin around as well, and so does the opposite side
+  w.pivot.rotation.y += Math.sign(paintTilt.scale.x) * (face[1] === '-' ? -1 : 1) * (dx + dYaw * z) / WHEEL_R[w.mesh.userData.comp];
 }
 function tickDrive(dt) {
   const wheels = motorWheels();
@@ -61816,7 +61880,7 @@ function tickDrive(dt) {
   const pos = paintRoot.position;
   const dYaw = turn * dt * 1.5;
   paintRoot.rotation.y += dYaw;
-  const yaw = paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180;   // where the turned model faces
+  const yaw = paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180 + wheels.turn;   // where the turned model faces
   const hx = Math.cos(yaw), hz = -Math.sin(yaw);
   const along = pos.x * hx + pos.z * hz;
   if (cruiseDir && along * cruiseDir > driveLane) cruiseDir = -cruiseDir;
@@ -61855,7 +61919,7 @@ function refreshMotorHint() {
   motorHintEl.classList.toggle('show', undriven);
 }
 function setMotorsOn(on) {
-  if (on && editMode === 'solo') setEditMode(null);   // a running model is not being built
+  if (on && (editMode === 'solo' || editMode === 'part')) setEditMode(null);   // a running model is not being built
   if (on && window.__prog) window.__prog.leave();   // the motors button takes over from a program
   if (!on) { cruiseDir = 0; driveV = 0; driveLane = 0; laneView = 0; }
   else if (!motorsOn) {
@@ -62037,7 +62101,7 @@ function recordVideo(seconds) {
   if (videoRec) return videoRec.promise;
   if (window.__prog) window.__prog.leave(true);
   setRotMode(false);     // no rings in the video
-  if (editMode === 'face' || editMode === 'solo') setEditMode(null);     // no marks in the video
+  if (['face', 'solo', 'part'].includes(editMode)) setEditMode(null);     // no marks in the video
   const name = currentModelName();
   const saved = {
     camPos: camera.position.clone(), target: controls.target.clone(),
@@ -63077,7 +63141,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function composeExportPNG(name) {
-  if (editMode === 'face' || editMode === 'solo') setEditMode(null);     // no marks in the picture
+  if (['face', 'solo', 'part'].includes(editMode)) setEditMode(null);     // no marks in the picture
   const W = 2400, H = 1800;
   // Session 16: a DESIGNED download sheet. A blue header band
   // (inset from the edges, rounded) carries the RoboKeff logo on a
@@ -63187,6 +63251,7 @@ function currentPaintSet() {
     comps: paintCompMeshes.map(m => {
       const p = m.userData.pos || m.position;
       const o = { type: m.userData.comp, x: p.x, y: p.y, z: p.z };
+      if (m.userData.face) o.face = m.userData.face;
       if (m.userData.comp === 'lamp') o.color = m.userData.lampColor || 'yellow';
       if (m.userData.comp === 'motor') o.orient = m.userData.orient || 'v';
       if (m.userData.rot) o.rot = m.userData.rot;
@@ -63299,6 +63364,70 @@ function updatePaintInfo() {
       paintCompMeshes.length + ' רכיבים' + openFacesText();
   }
 }
+// ----- parts on every side of a cube (ברוך, 30.12: "אפשרות להוסיף
+// רכיבים בכל פאה של הקוביה") -----
+// A part of the 3D set may carry `face`: the side of the cube it sits
+// on, named like the cube's own faces (CUBE_FACES). Without it the part
+// is on the front, as every part from the board is. For any other side
+// x, y, z are written as if that side were the front: the whole grid is
+// turned until it is, and all that is known about the front (how a motor
+// meets a wheel, a wheel pair and its axle, the rotating part) holds
+// there unchanged. The part's mesh then hangs in a holder that turns it
+// back to its real place.
+// For each side: where the front's own x, y, z directions point.
+const PART_FACES = {
+  'x+': [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+  'x-': [[0, 1, 0], [-1, 0, 0], [0, 0, 1]],
+  'y+': [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+  'y-': [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],
+  'z+': [[1, 0, 0], [0, 0, 1], [0, -1, 0]],
+  'z-': [[1, 0, 0], [0, 0, -1], [0, 1, 0]]
+};
+// anything unknown (a broken share link) reads as the front
+function partFace(cp) { return Object.hasOwn(PART_FACES, cp.face) ? cp.face : 'y+'; }
+// the real cube cell [gx, gy, gz] of a cell of that side's own grid
+function faceCell(face, col, row, layer) {
+  const B = PART_FACES[face], at = i => B[0][i] * col + B[1][i] * layer + B[2][i] * row;
+  return [at(0), at(2), at(1)];
+}
+// and the other way round, in the cubes' own words
+function onFaceGrid(face, u) {
+  const p = [u.gx, u.gz, u.gy], along = b => b[0] * p[0] + b[1] * p[1] + b[2] * p[2];
+  const [col, layer, row] = PART_FACES[face].map(along);
+  return { gx: col, gy: row, gz: layer };
+}
+// a set's parts, side by side: { face, comps, all }
+function faceSets(set) {
+  const all = {};
+  for (const cp of set.comps) {
+    const f = partFace(cp);
+    (all[f] = all[f] || { face: f, comps: [], all: all }).comps.push(cp);
+  }
+  return all;
+}
+function setCube(set, col, row, layer) {
+  return paintCubes.get(key3(...faceCell(set.face || 'y+', col, row, layer)));
+}
+const FACE_QUATS = {};
+for (const f in PART_FACES)
+  FACE_QUATS[f] = new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(...PART_FACES[f].map(v => new THREE.Vector3(...v))));
+function faceHolder(face) {          // turns about the centre of cell 0,0,0
+  const h = new THREE.Group(), c = new THREE.Vector3(0, 0, CUBE_CZ);
+  h.quaternion.copy(FACE_QUATS[face]);
+  h.position.copy(c).sub(c.clone().applyQuaternion(h.quaternion));
+  return h;
+}
+// the real cube cell a mounted part belongs to (its anchor)
+function partCube(mesh) {
+  const u = mesh.userData;
+  return faceCell(partFace(u), u.cell.col, u.cell.row, u.cell.layer);
+}
+// a point of the part's own frame, in the tilt's frame
+function fromHolder(mesh, p) {
+  const h = mesh.userData.holder;
+  return h ? p.clone().applyQuaternion(h.quaternion).add(h.position) : p.clone();
+}
 // Build the editable paint model from a plain set:
 // { cubes: [{gx,gy,gz,color}], comps: [{type,x,y,z}] } (tilt-local coords).
 // ----- component pairing + spinners (sessions 14A + 15) -----
@@ -63347,16 +63476,17 @@ function wheelAxleLocal(type) {
 // Returns the axle's centre and the distance between its two wheels.
 function wheelPairMount(set, cp) {
   const c = compCellOf(cp);
-  const row = !paintCubes.has(key3(c.col, c.row, c.layer)) &&
-    paintCubes.has(key3(c.col, c.row + 1, c.layer)) ? c.row + 1 : c.row;
-  const has = layer => paintCubes.has(key3(c.col, row, layer));
+  const row = !setCube(set, c.col, c.row, c.layer) &&
+    setCube(set, c.col, c.row + 1, c.layer) ? c.row + 1 : c.row;
+  const has = layer => !!setCube(set, c.col, row, layer);
   let back = c.layer, front = c.layer;
   if (has(c.layer)) {
     while (has(back - 1)) back--;
     while (has(front + 1)) front++;
   }
-  const level = !has(c.layer) || set.comps.some(o => o.type === 'wheel' &&
-    compCellOf(o).row === c.row && pairedMotorFor(set, o));
+  const flat = f => f[0] === 'z';      // on top and underneath there are no rows to share
+  const level = !has(c.layer) || flat(set.face) || Object.values(set.all).some(side => !flat(side.face) &&
+    side.comps.some(o => o.type === 'wheel' && compCellOf(o).row === c.row && pairedMotorFor(side, o)));
   return {
     centre: new THREE.Vector3(cp.x, (back + front) / 2 * PITCH, level ? cp.z + PITCH * 0.5 : row * PITCH),
     gap: (front - back + 1.44) * PITCH
@@ -63372,7 +63502,7 @@ function wheelPairMount(set, cp) {
 function bigPairMount(set, cp, motor) {
   const c = compCellOf(cp);
   const near = layer => [-1, 0, 1].some(dc => [-1, 0, 1].some(dr =>
-    paintCubes.has(key3(c.col + dc, c.row + dr, layer))));
+    setCube(set, c.col + dc, c.row + dr, layer)));
   let back = c.layer, front = c.layer;
   while (near(back - 1)) back--;
   while (near(front + 1)) front++;
@@ -63408,7 +63538,7 @@ function pairWheelGeometry(mesh, gap) {
 }
 // the rotating parts in the row right above a VERTICAL motor
 function turntablesAbove(set, motor) {
-  if ((motor.orient || 'v') !== 'v') return [];
+  if ((motor.orient || 'v') !== 'v' || (set.face || 'y+') !== 'y+') return [];
   const mc = compCellOf(motor);
   return set.comps.filter(cp => {
     if (cp.type !== 'turntable' || pairedMotorFor(set, cp)) return false;
@@ -63437,7 +63567,7 @@ function motorMount(set, motor) {
   const cellAt = end => motor.orient === 'h'
     ? { col: mc.col, row: mc.row + (end === 1 ? 0 : 1) }
     : { col: mc.col + (end === 1 ? 1 : 0), row: mc.row };
-  const cubeIn = end => { const c = cellAt(end); return paintCubes.has(key3(c.col, c.row, mc.layer)); };
+  const cubeIn = end => { const c = cellAt(end); return !!setCube(set, c.col, c.row, mc.layer); };
   if (!cell && cubeIn(-1) && !cubeIn(1)) outEnd = 1;
   const open = !cubeIn(outEnd);
   return { outEnd: outEnd, part: part, above: above, out: cellAt(outEnd), open: open,
@@ -63495,17 +63625,19 @@ function updateRopeLine(rec) {
 // and by the 3D edit history, so an undo keeps the parts connected.
 // ----- cubes carried by a rotating part (Baruch, 29.12) -----
 // The first cube sits on the part: in front of it ('y', facing the
-// front) or on top of it ('z', lying above a motor). Everything
+// front) or on top of it ('z', lying above a motor). On another side of
+// the model the cells here are that side's own grid. Everything
 // connected to that cube on the same side of the part turns with it.
 function carriedCell(s) {
   const c = s.mesh.userData.cell;
   if (s.axis !== 'z') return { gx: c.col, gy: c.row, gz: c.layer + 1 };
-  const own = paintCubes.has(key3(c.col, c.row, c.layer));
+  const own = paintCubes.has(key3(c.col, c.row, c.layer));     // only on the front
   return { gx: c.col, gy: own ? c.row : c.row + 1, gz: c.layer };
 }
 function carriedCubes(s) {
+  const face = partFace(s.mesh.userData), real = (x, y, z) => faceCell(face, x, y, z);
   const at = (x, y, z) => {
-    const m = paintCubes.get(key3(x, y, z));
+    const m = paintCubes.get(key3(...real(x, y, z)));
     return m && (!m.userData.spinner || m.userData.spinner === s.group) ? m : null;
   };
   const from = carriedCell(s);
@@ -63513,7 +63645,7 @@ function carriedCubes(s) {
   if (!start) return [];
   const seen = new Set([start]), queue = [start];
   while (queue.length) {
-    const u = queue.pop().userData;
+    const u = onFaceGrid(face, queue.pop().userData);
     for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
       if (s.axis === 'z' ? u.gy + d[1] < from.gy : u.gz + d[2] < from.gz) continue;
       const m = at(u.gx + d[0], u.gy + d[1], u.gz + d[2]);
@@ -63534,6 +63666,12 @@ function carriedCubes(s) {
   }
   return [...seen];
 }
+// what moves when the cube under a part moves: the part, or its holder.
+// Null for parts that stay (motors, wheels) or are already on the move.
+function loosePart(m) {
+  const u = m.userData, node = u.holder || m;
+  return node.parent === paintTilt && u.cell && !u.pivot && u.comp !== 'motor' && u.comp !== 'turntable' ? node : null;
+}
 // moves the carried cubes, and the parts mounted on them, into the
 // spinner's group; safe to call again after a cube was added
 function attachCarried(s) {
@@ -63541,22 +63679,28 @@ function attachCarried(s) {
   const o = s.group.position;
   // facing the front, the cube sits just before the part's face
   const dy = s.axis === 'y' ? o.y + PITCH * 0.6 - (s.mesh.userData.cell.layer + 1) * PITCH : 0;
+  const face = partFace(s.mesh.userData), holder = s.mesh.userData.holder;
+  const turnBack = holder && holder.quaternion.clone().invert();
   const cells = new Set();
   for (const m of carriedCubes(s)) {
-    const u = m.userData;
+    const u = m.userData, v = onFaceGrid(face, u);
     cells.add(key3(u.gx, u.gy, u.gz));
     if (u.spinner || m.parent !== paintTilt) continue;
-    m.position.set(u.gx * PITCH - o.x, u.gz * PITCH + dy - o.y, CUBE_CZ + u.gy * PITCH - o.z);
+    m.position.set(v.gx * PITCH - o.x, v.gz * PITCH + dy - o.y, CUBE_CZ + v.gy * PITCH - o.z);
+    if (holder) m.quaternion.copy(turnBack);
     u.spinner = s.group;
     s.group.add(m);
   }
   for (const m of paintCompMeshes) {
-    const u = m.userData;
-    if (m.parent !== paintTilt || !u.cell || u.comp === 'motor' || u.comp === 'turntable') continue;
-    if (!cells.has(key3(u.cell.col, u.cell.row, u.cell.layer))) continue;
-    m.position.sub(o);
-    m.position.y += dy;
-    s.group.add(m);
+    const node = loosePart(m);
+    if (!node || !cells.has(key3(...partCube(m)))) continue;
+    if (holder) {                    // into the frame of the side the part turns on
+      node.position.sub(holder.position).applyQuaternion(turnBack);
+      node.quaternion.premultiply(turnBack);
+    }
+    node.position.sub(o);
+    node.position.y += dy;
+    s.group.add(node);
   }
 }
 // after a 3D edit: connect the parts and cubes again, without turning
@@ -63568,11 +63712,16 @@ function reseat3d() {
     seatRiders();
     return;
   }
-  const angles = turntableSpinners.filter(s => s.group).map(s => [JSON.stringify(s.mesh.userData.cell), s.axis, s.group.rotation[s.axis]]);
-  applySnapshot3d(snapshot3d(), true);
+  rebuild3d(snapshot3d());
+}
+// builds the model again from a snapshot, with what turns left as it is
+function rebuild3d(snap) {
+  const where = s => JSON.stringify([s.mesh.userData.cell, partFace(s.mesh.userData)]);
+  const angles = turntableSpinners.filter(s => s.group).map(s => [where(s), s.axis, s.group.rotation[s.axis]]);
+  applySnapshot3d(snap, true);
   faceLikeBoard();
   for (const s of turntableSpinners) {
-    const was = s.group && angles.find(a => a[0] === JSON.stringify(s.mesh.userData.cell) && a[1] === s.axis);
+    const was = s.group && angles.find(a => a[0] === where(s) && a[1] === s.axis);
     if (was) s.group.rotation[s.axis] = was[2];
   }
   for (const sp of springs) sp.last = sp.s.group.rotation[sp.s.axis];
@@ -63581,12 +63730,18 @@ function mountComps(set) {
   wheelPivots = [];
   freeWheels = [];
   turntableSpinners = [];
-  for (const cp of set.comps) {
+  const sides = faceSets(set), whole = set;
+  for (const cp of whole.comps) {
+    const face = partFace(cp), set = sides[face];
+    const holder = face === 'y+' ? null : faceHolder(face);
+    if (holder) paintTilt.add(holder);
+    const place = holder || paintTilt;
     const mount = cp.type === 'motor' ? motorMount(set, cp) : null;
     const mesh = buildCompMesh(cp.type, cp.type === 'lamp' ? cp.color : undefined, cp.orient,
       cp.type === 'controller' ? cp.led : undefined,
       mount ? { outEnd: mount.outEnd, noAxle: !!mount.part } : { rot: cp.rot });
     mesh.userData = { comp: cp.type, pos: { x: cp.x, y: cp.y, z: cp.z }, cell: compCellOf(cp) };
+    if (holder) Object.assign(mesh.userData, { face: face, holder: holder });
     if (cp.type === 'controller' && cp.led) mesh.userData.led = cp.led;
     if (cp.type === 'controller' && normalizeLedSeq(cp.ledSeq)) mesh.userData.ledSeq = normalizeLedSeq(cp.ledSeq);
     if (cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq)) mesh.userData.lampSeq = normalizeLampSeq(cp.lampSeq);
@@ -63604,7 +63759,7 @@ function mountComps(set) {
       bigPairGeometry(mesh, pair.front - pair.back);
       mesh.userData.pivot = pivot;
       pivot.add(mesh);
-      paintTilt.add(pivot);
+      place.add(pivot);
       if (motor) {
         mesh.userData.pairedMotor = motor;
         wheelPivots.push({ pivot: pivot, mesh: mesh, motorSet: motor });
@@ -63623,7 +63778,7 @@ function mountComps(set) {
       mesh.userData.pairedMotor = motor;
       if (isTT) addPlusAxle(mesh, PITCH * 0.5, PITCH * 0.86);
       pivot.add(mesh);
-      paintTilt.add(pivot);
+      place.add(pivot);
       if (isTT) turntableSpinners.push({ group: pivot, mesh: mesh, driven: true, axis: 'y' });
       else wheelPivots.push({ pivot: pivot, mesh: mesh, motorSet: motor });
     } else if (cp.type === 'wheel') {
@@ -63634,7 +63789,7 @@ function mountComps(set) {
       pairWheelGeometry(mesh, pair.gap);
       mesh.userData.pivot = pivot;
       pivot.add(mesh);
-      paintTilt.add(pivot);
+      place.add(pivot);
       freeWheels.push({ pivot: pivot, mesh: mesh });
     } else {
       mesh.position.set(cp.x, cp.y, cp.z);
@@ -63658,7 +63813,7 @@ function mountComps(set) {
         mesh.position.z = (mount.out.row + 0.5) * PITCH - mesh.outLocal.z;
       }
       if (mount && mount.recessed) mesh.position.y -= MOTOR_RECESS;
-      paintTilt.add(mesh);
+      place.add(mesh);
     }
     paintCompMeshes.push(mesh);
   }
@@ -63668,8 +63823,8 @@ function mountComps(set) {
   // hole. Anywhere else it stays still on the model's front.
   for (const mesh of paintCompMeshes) {
     if (mesh.userData.comp !== 'turntable' || mesh.userData.pivot) continue;
-    const cell = mesh.userData.cell, pos = mesh.userData.pos;
-    const cubeAt = r => paintCubes.get(key3(cell.col, r, cell.layer));
+    const cell = mesh.userData.cell, pos = mesh.userData.pos, set = sides[partFace(mesh.userData)];
+    const cubeAt = r => setCube(set, cell.col, r, cell.layer);
     const motor = set.comps.find(m => m.type === 'motor' && turntablesAbove(set, m).some(t => {
       const c = compCellOf(t);
       return c.col === cell.col && c.row === cell.row && c.layer === cell.layer;
@@ -63677,7 +63832,7 @@ function mountComps(set) {
     if (!motor) {
       turntableSpinners.push({ group: null, mesh: mesh, driven: false });
       // a cube in front of it: the part is the joint between the two
-      if (paintCubes.has(key3(cell.col, cell.row, cell.layer + 1)))
+      if (setCube(set, cell.col, cell.row, cell.layer + 1))
         mesh.position.y = pos.y + PITCH * 0.5 - TT_CENTRE.y;
       continue;
     }
@@ -63728,7 +63883,7 @@ function springCells(s) {
   return out;
 }
 function mountSpring(s) {
-  const cells = springCells(s);
+  const cells = s.mesh.userData.face ? [] : springCells(s);      // springs work on the front only
   if (!cells.length) return false;
   s.springCells = cells;
   const len = cells.length * PITCH - (s.axis === 'z' ? PITCH * 0.2 : 0);
@@ -63790,9 +63945,8 @@ function seatRiders() {
       for (const m of cubes) group.add(m);
       const keys = new Set(cubes.map(m => key3(m.userData.gx, m.userData.gy, m.userData.gz)));
       for (const m of paintCompMeshes) {            // a lamp on the piece goes along
-        const u = m.userData;
-        if (m.parent === paintTilt && u.cell && u.comp !== 'motor' && u.comp !== 'turntable' &&
-            keys.has(key3(u.cell.col, u.cell.row, u.cell.layer))) group.add(m);
+        const node = loosePart(m);
+        if (node && keys.has(key3(...partCube(m)))) group.add(node);
       }
       // along = its place on the spring, counted from the spring's start
       const on = cubes.filter(m => seats.some(q => q[0] === m.userData.gx && q[1] === m.userData.gy && q[2] === m.userData.gz))
@@ -63925,23 +64079,47 @@ function buildPaintModelFromSet(set) {
   freeWheels = [];
   turntableSpinners = [];
   springs = [];
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'part') setEditMode(null);
   resetHistory3d();          // a freshly built model starts a new history
   clearFaceMarks();
   paintTilt = new THREE.Group();
   paintTilt.rotation.x = -Math.PI / 2;
   for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open);
   mountComps(set);
+  paintRopes = [];             // the old ones went with the old model
+  mountRopes(set.ropes);
+  refreshMotorHint();
+  faceLikeBoard();
+  paintRoot = new THREE.Group();
+  paintRoot.add(paintTilt);
+  paintRoot.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(paintTilt);
+  if (!box.isEmpty()) {
+    paintTilt.position.x -= (box.min.x + box.max.x) / 2;
+    paintTilt.position.z -= (box.min.z + box.max.z) / 2;
+    paintTilt.position.y -= box.min.y;
+  }
+  paintRoot.updateMatrixWorld(true);
+  const box2 = new THREE.Box3().setFromObject(paintTilt);
+  paintRoot.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
+  addSpinGroup(paintRoot, paintTilt);
+  if (set.rot) applyModelRot(paintRoot, cleanRot(set.rot));
+  roots['paint_model'] = paintRoot;
+  showPaintModel();
+  if (motorsOn) { startCruise(); if (driveLane) frameModel(); }
+}
+function mountRopes(list) {
   // Session 27: ropes. A rope's load cubes move into a group the
   // lift engine translates along tilt-local +z (the board's row
   // direction = world up once the tilt is applied); a thin cylinder
   // is the visible rope, from the winch motor to the cube it was
   // tied to, re-aimed every time the load moves.
+  for (const rec of paintRopes) for (const o of [rec.line, rec.group, ...rec.knots]) o.removeFromParent();
   paintRopes = [];
   ropeLift = 0;
-  for (const rp of (set.ropes || [])) {
+  for (const rp of (list || [])) {
     const motorMesh = paintCompMeshes.find(m => {
-      if (m.userData.comp !== 'motor') return false;
+      if (m.userData.comp !== 'motor' || m.userData.face) return false;
       const cell = m.userData.cell;
       const d = compDims({ type: 'motor', orient: m.userData.orient });
       return cell.layer === rp.motor.layer &&
@@ -63989,25 +64167,6 @@ function buildPaintModelFromSet(set) {
   }
   if (springs.length) seatRiders();      // without the cubes that hang on a rope
   document.body.classList.toggle('hasRopes', paintRopes.length > 0);
-  refreshMotorHint();
-  faceLikeBoard();
-  paintRoot = new THREE.Group();
-  paintRoot.add(paintTilt);
-  paintRoot.updateMatrixWorld(true);
-  const box = new THREE.Box3().setFromObject(paintTilt);
-  if (!box.isEmpty()) {
-    paintTilt.position.x -= (box.min.x + box.max.x) / 2;
-    paintTilt.position.z -= (box.min.z + box.max.z) / 2;
-    paintTilt.position.y -= box.min.y;
-  }
-  paintRoot.updateMatrixWorld(true);
-  const box2 = new THREE.Box3().setFromObject(paintTilt);
-  paintRoot.userData.sphere = box2.getBoundingSphere(new THREE.Sphere());
-  addSpinGroup(paintRoot, paintTilt);
-  if (set.rot) applyModelRot(paintRoot, cleanRot(set.rot));
-  roots['paint_model'] = paintRoot;
-  showPaintModel();
-  if (motorsOn) { startCruise(); if (driveLane) frameModel(); }
 }
 // The 3D view must read like the board (Baruch, 29.12: words). The
 // camera looks at the model's front (+y), where +x runs to the
@@ -64038,6 +64197,7 @@ function serializePaintModel() {
   const comps = paintCompMeshes.map(m => {
     const p = m.userData.pos || m.position;
     const o = { type: m.userData.comp, x: p.x, y: p.y, z: p.z };
+    if (m.userData.face) o.face = m.userData.face;
     if (m.userData.comp === 'lamp') o.color = m.userData.lampColor || 'yellow';
     if (m.userData.comp === 'motor') o.orient = m.userData.orient || 'v';
     if (m.userData.rot) o.rot = m.userData.rot;
@@ -64130,6 +64290,7 @@ document.getElementById('generateBtn').addEventListener('click', generateFromBoa
 function setEditMode(m) {
   editMode = (editMode === m) ? null : m;
   if (editMode !== 'solo') endSolo();
+  if (editMode !== 'part') endParts();
   if (editMode) setRotMode(false);           // the two bars share the same place, and so do the taps
   document.getElementById('addModeBtn').classList.toggle('active', editMode === 'add');
   document.getElementById('delModeBtn').classList.toggle('active', editMode === 'delete');
@@ -64308,7 +64469,8 @@ function soloRoom() {
   const cells = [...paintCubes.values()].filter(m => m !== own).map(m => [m.userData.gx, m.userData.gy, m.userData.gz]);
   for (const m of paintCompMeshes) {
     const c = m.userData.cell, d = compDims(Object.assign({ type: m.userData.comp }, m.userData));
-    cells.push([c.col, c.row, c.layer], [c.col + d.w - 1, c.row + d.h - 1, c.layer]);
+    const f = partFace(m.userData);
+    cells.push(faceCell(f, c.col, c.row, c.layer), faceCell(f, c.col + d.w - 1, c.row + d.h - 1, c.layer));
   }
   if (!cells.length) cells.push([0, 0, 0]);
   const lo = [0, 1, 2].map(i => Math.min(...cells.map(c => c[i])));
@@ -64414,8 +64576,8 @@ function handleSoloTap(hits) {
 // the whole model with its new cube, in the part of the canvas that the
 // bar leaves free; onlyOut = never come closer while it is being moved
 function fitSolo(onlyOut) {
-  if (!solo) return;
-  const s = paintRoot.userData.sphere, f = rotFreeArea(soloBarEl);
+  if (!solo && editMode !== 'part') return;
+  const s = paintRoot.userData.sphere, f = rotFreeArea(solo ? soloBarEl : partBarEl);
   if (!f.w || !f.h) return;
   const half = Math.min(f.w - f.side, f.h - f.bar) / f.h * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const dist = s.radius / Math.sin(Math.atan(half)) * 1.02;
@@ -64427,8 +64589,8 @@ function fitSolo(onlyOut) {
   controls.update();
 }
 function tickSolo() {
-  if (!solo) return;
-  const f = rotFreeArea(soloBarEl), k = [f.w, f.h, f.bar, f.side].join('x');
+  if (!solo && (editMode !== 'part' || currentId !== 'paint_model')) return;
+  const f = rotFreeArea(solo ? soloBarEl : partBarEl), k = [f.w, f.h, f.bar, f.side].join('x');
   if (k === soloViewKey || !f.w || !f.h) return;
   soloViewKey = k;
   camera.setViewOffset(f.w, f.h, -f.side / 2, f.bar / 2, f.w, f.h);
@@ -64445,6 +64607,287 @@ window.addEventListener('keydown', e => {
   e.preventDefault();
   if (dir) moveSolo(dir); else setEditMode(null);
 });
+
+// ----- parts in 3D (ברוך, 30.12: "להוסיף ולהסיר רכיבים בהצגה תלת
+// מימדית... בכל פאה של הקוביה") -----
+// A part is chosen in the bar, and every tap on a side of a cube puts
+// one there. A tap on a part that is already on the model picks it, to
+// be turned or removed. A wheel or a rotating part tapped onto a motor
+// is mounted on its axle. Like every 3D edit this changes the 3D model
+// and not the board.
+const partBarEl = document.getElementById('partBar');
+const FEMALE_PARTS = new Set(['lamp']);
+const partLine = new THREE.LineSegments(new THREE.BufferGeometry(), soloLine.material);
+partLine.renderOrder = 11;
+partLine.raycast = () => {};
+for (const [type, def] of Object.entries(COMP_DEFS)) {
+  const b = document.createElement('button');
+  b.dataset.part = type;
+  const img = document.createElement('img'), t = document.createElement('span');
+  img.alt = '';
+  if (COMP_ICONS[type]) img.src = COMP_ICONS[type];
+  t.textContent = def.name;
+  b.append(img, t);
+  b.addEventListener('click', () => {
+    partType = partType === type ? null : type;
+    pickPart(null);
+  });
+  document.getElementById('partList').append(b);
+}
+const PART_VIEWS = [['y+', 'קדימה'], ['x+', 'ימין'], ['y-', 'אחור'], ['x-', 'שמאל'], ['z+', 'למעלה'], ['z-', 'למטה']];
+for (const [face, name] of PART_VIEWS) {
+  const b = document.createElement('button');
+  b.dataset.side = face;
+  b.textContent = name;
+  b.setAttribute('aria-label', 'הצג את הפאה ה' + FACE_NAMES[face]);
+  b.addEventListener('click', () => viewSide(face));
+  document.getElementById('partSides').append(b);
+}
+buildPalette(document.getElementById('partColors'), false);
+document.querySelectorAll('#partColors .swatch').forEach(b => b.setAttribute('aria-label', b.textContent));
+
+function startParts() {
+  if (currentId !== 'paint_model' || !paintRoot) return;
+  if (editMode === 'part') { setEditMode(null); return; }
+  if (motorsOn) setMotorsOn(false);
+  setEditMode('part');
+  document.body.classList.add('partMode');
+  document.getElementById('partModeBtn').classList.add('active');
+  if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) {
+    view3dEl.classList.remove('panelOpen');
+    panelToggleBtn.textContent = '☰';
+  }
+  refreshPalettes();
+  refreshPartBar();
+  soloViewKey = '';
+  requestAnimationFrame(() => { resize(); tickSolo(); fitSolo(); });
+}
+function endParts() {
+  if (!document.body.classList.contains('partMode')) return;
+  pickPart(null);
+  document.body.classList.remove('partMode');
+  document.getElementById('partModeBtn').classList.remove('active');
+  camera.clearViewOffset();
+}
+// looks straight at one side of the model, a little from the corner
+function viewSide(face) {
+  const dir = f => {
+    const v = [0, 0, 0];
+    v['xyz'.indexOf(f[0])] = f[1] === '+' ? 1 : -1;
+    return new THREE.Vector3(...v).transformDirection(paintTilt.matrixWorld);
+  };
+  const to = dir(face).multiplyScalar(1.5);
+  to.addScaledVector(dir(face[0] === 'z' ? 'y+' : 'z+'), 0.55);
+  to.addScaledVector(dir(face[0] === 'x' ? 'y+' : 'x+'), 0.3);
+  camera.position.copy(controls.target).add(to);
+  controls.update();
+  fitSolo();
+}
+function pickPart(mesh, msg) {
+  partLine.removeFromParent();
+  partPicked = mesh;
+  if (mesh) {
+    mesh.geometry.computeBoundingBox();
+    const b = mesh.geometry.boundingBox, size = b.getSize(new THREE.Vector3()).addScalar(PITCH * 0.1);
+    const box = new THREE.BoxGeometry(size.x, size.y, size.z);
+    b.getCenter(partLine.position);
+    partLine.geometry.dispose();
+    partLine.geometry = new THREE.EdgesGeometry(box);
+    box.dispose();
+    mesh.add(partLine);
+  }
+  refreshPartBar(msg);
+}
+function canTurnPart(u) {
+  return turnsByOrient(partAsComp(u)) || TURNABLE.has(u.comp);
+}
+function partAsComp(u) { return { type: u.comp, orient: u.orient, rot: u.rot }; }
+function refreshPartBar(msg) {
+  const u = partPicked && partPicked.userData;
+  document.querySelectorAll('#partList button').forEach(b => {
+    b.classList.toggle('sel', b.dataset.part === partType);
+    b.setAttribute('aria-pressed', b.dataset.part === partType);
+  });
+  document.getElementById('partColors').classList.toggle('show', u ? u.comp === 'lamp' : partType === 'lamp');
+  document.getElementById('partTurn').disabled = !u || !canTurnPart(u);
+  document.getElementById('partRemove').disabled = !u;
+  document.getElementById('partMsg').textContent = msg || (u
+    ? COMP_DEFS[u.comp].name + ' בפאה ה' + FACE_NAMES[partFace(u)]
+    : partType ? COMP_DEFS[partType].name + ': לחצו על פאה של קובייה'
+    : 'בחרו רכיב כדי להוסיף, או לחצו על רכיב בדגם');
+}
+// the parts of a set as the board's own rectangles, on one side
+function partRect(cp) {
+  const c = compCellOf(cp);
+  return Object.assign({}, cp, { r: c.row, c: c.col, layer: c.layer });
+}
+// the cells in front of the cubes that a part stands in
+function partSpace(cp) {
+  const p = partRect(cp), d = compDims(cp), out = [];
+  for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) out.push(faceCell(partFace(cp), p.c + i, p.r + j, p.layer + 1));
+  return out;
+}
+// may cp stand there? others = the parts it must not run into
+function partFits(cp, others) {
+  const mine = partSpace(cp);
+  if (mine.some(q => paintCubes.has(key3(...q)))) return false;
+  const keys = new Set(mine.map(q => key3(...q))), me = partRect(cp);
+  return !others.some(o => partSpace(o).some(q => keys.has(key3(...q))) &&
+    !(partFace(o) === partFace(cp) && partRect(o).layer === me.layer && pairCompatible(me, partRect(o))));
+}
+function partAt(type, face, col, row, layer, more) {
+  const cp = Object.assign({ type: type }, face === 'y+' ? {} : { face: face }, more);
+  const d = compDims(cp);
+  return Object.assign(cp, { x: (col + (d.w - 1) / 2) * PITCH, y: layer * PITCH, z: row * PITCH });
+}
+// Where a part of two cells or more goes when one cell was tapped: the
+// place with the most cubes behind it, then the one the finger is
+// nearer to. at = the tapped cell on that side's grid, p = the point.
+function bestPlace(type, face, at, p, more, others) {
+  const d = compDims(Object.assign({ type: type }, more)), found = [];
+  // a big wheel joins at the centre of the tapped cube itself
+  const w = type === 'bigwheel' ? 1 : d.w, h = type === 'bigwheel' ? 1 : d.h;
+  for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) {
+    const col = at.gx - i, row = at.gy - j;
+    const cp = partAt(type, face, col, row, at.gz, more);
+    if (!partFits(cp, others)) continue;
+    let held = 0;
+    for (let a = 0; a < d.w; a++) for (let b = 0; b < d.h; b++) if (paintCubes.has(key3(...faceCell(face, col + a, row + b, at.gz)))) held++;
+    found.push({ cp: cp, held: held, far: Math.hypot(col + (d.w - 1) / 2 - p.x / PITCH, row + d.h / 2 - p.z / PITCH) });
+  }
+  found.sort((a, b) => b.held - a.held || a.far - b.far);
+  return found.length ? found[0].cp : null;
+}
+// the tapped point in the grid of one side
+function facePoint(face, world) {
+  const c = new THREE.Vector3(0, 0, CUBE_CZ);
+  return paintTilt.worldToLocal(world.clone()).sub(c).applyQuaternion(FACE_QUATS[face].clone().invert()).add(c);
+}
+// one change to the parts = one undo step; change(set) edits the set
+// and returns the part to pick afterwards
+function editParts(change, msg) {
+  const pre = snapshot3d(), set = JSON.parse(pre);
+  const pick = change(set);
+  rebuild3d(JSON.stringify(set));
+  paintRoot.userData.partsEdited = true;
+  settleModel();
+  pushUndo3d(pre);
+  updatePaintInfo();
+  if (editMode !== 'part') return;
+  const i = pick ? set.comps.indexOf(pick) : -1;
+  pickPart(i < 0 ? null : paintCompMeshes[i], msg);
+}
+function removePart(mesh) {
+  const i = paintCompMeshes.indexOf(mesh);
+  if (i < 0) return;
+  const name = COMP_DEFS[mesh.userData.comp].name;
+  editParts(set => { set.comps.splice(i, 1); }, name + (FEMALE_PARTS.has(mesh.userData.comp) ? ' הוסרה' : ' הוסר'));
+}
+function newPartExtras(type) {
+  return type === 'motor' ? { orient: 'v' } : type === 'dist' ? { orient: 'v' }
+    : type === 'lamp' ? { color: DATA.colors[selectedColor] ? selectedColor : 'yellow' } : {};
+}
+function addPart(cp) {
+  editParts(set => { set.comps.push(cp); return cp; }, COMP_DEFS[cp.type].name + (FEMALE_PARTS.has(cp.type) ? ' נוספה' : ' נוסף') + ' בפאה ה' + FACE_NAMES[partFace(cp)]);
+}
+function handlePartTap(hits) {
+  const hit = hits[0], u = hit.object.userData;
+  if (u.hole) { showToast('הפאה הזאת הוסרה. החזירו אותה כדי לחבר אליה רכיב'); return; }
+  const mesh = u.spring === true ? hit.object.parent : u.comp ? hit.object : null;
+  const others = serializePaintModel().comps;
+  if (mesh) {
+    const face = partFace(u), i = paintCompMeshes.indexOf(mesh);
+    if (u.comp === 'motor' && AXLE_PARTS.includes(partType)) {
+      // onto the motor's axle, at the end that was tapped
+      const m = partRect(others[i]), d = compDims(others[i]), p = facePoint(face, hit.point);
+      const taken = others.some(o => AXLE_PARTS.includes(o.type) && partFace(o) === face &&
+        partRect(o).layer === m.layer && pairCompatible(partRect(o), m));
+      if (taken) { showToast('כבר יש חלק על הציר של המנוע הזה'); return; }
+      const col = m.c + Math.max(0, Math.min(d.w - 1, Math.round(p.x / PITCH - m.c)));
+      const row = m.r + Math.max(0, Math.min(d.h - 1, Math.floor(p.z / PITCH - m.r)));
+      const cp = partAt(partType, face, col, row, m.layer);
+      if (!partFits(cp, others)) { showToast('אין כאן מקום פנוי'); return; }
+      addPart(cp);
+      return;
+    }
+    pickPart(mesh);
+    return;
+  }
+  if (!partType) { showToast('קודם בחרו רכיב מהרשימה'); return; }
+  const face = hitFace(hit), v = [0, 0, 0];
+  v['xyz'.indexOf(face[0])] = face[1] === '+' ? 1 : -1;
+  const out = new THREE.Vector3(...v).transformDirection(hit.object.matrixWorld);
+  // the inner side of an open cube, seen through its opening
+  if (out.dot(raycaster.ray.direction) > 0) { showToast('אפשר לחבר רכיב רק לצד החיצוני של הקובייה'); return; }
+  if (hit.object.userData.spinner && motorsOn) return;
+  const cp = bestPlace(partType, face, onFaceGrid(face, u), cubePoint(hit, face), newPartExtras(partType), others);
+  if (!cp) { showToast('אין כאן מקום פנוי לרכיב הזה'); return; }
+  addPart(cp);
+}
+// the tapped point on the cube, wherever the cube has been turned to
+function cubePoint(hit, face) {
+  const m = hit.object, g = onFaceGrid(face, m.userData);
+  const p = m.worldToLocal(hit.point.clone()).applyQuaternion(FACE_QUATS[face].clone().invert());
+  return p.add(new THREE.Vector3(g.gx * PITCH, g.gz * PITCH, CUBE_CZ + g.gy * PITCH));
+}
+function turnPart() {
+  if (!partPicked) return;
+  const i = paintCompMeshes.indexOf(partPicked), comps = serializePaintModel().comps, cp = comps[i];
+  if (!cp || !canTurnPart(partPicked.userData)) return;
+  if (!turnsByOrient(cp)) {
+    editParts(set => { setCompRot(set.comps[i], compRot(cp) + 1); return set.comps[i]; });
+    return;
+  }
+  const at = partRect(cp), others = comps.filter(o => o !== cp), face = partFace(cp);
+  // its wheel stays where it is, so the motor turns around that cell
+  const part = cp.type === 'motor' && others.find(o => AXLE_PARTS.includes(o.type) && partFace(o) === face &&
+    partRect(o).layer === at.layer && pairCompatible(partRect(o), at));
+  const pin = part ? partRect(part) : at;
+  const more = Object.assign({}, cp, { orient: cp.orient === 'h' ? 'v' : 'h' });
+  const to = bestPlace(cp.type, face, { gx: pin.c, gy: pin.r, gz: at.layer }, new THREE.Vector3((pin.c + 0.1) * PITCH, 0, (pin.r + 0.6) * PITCH), more, others);
+  if (!to) { showToast('אין מקום לסובב את הרכיב כאן'); return; }
+  editParts(set => { set.comps[i] = to; return to; });
+}
+function colorPart() {
+  if (!partPicked || partPicked.userData.comp !== 'lamp' || partPicked.userData.lampColor === selectedColor) return;
+  const i = paintCompMeshes.indexOf(partPicked);
+  editParts(set => { set.comps[i].color = selectedColor; return set.comps[i]; });
+}
+// Wheels reach below the cubes, and a part may hang underneath: after a
+// change the model is set down on the ground again, still on the screen.
+function settleModel() {
+  paintRoot.updateMatrixWorld(true);
+  const s = paintRoot.userData.sphere;
+  if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));
+  else {
+    const box = new THREE.Box3().setFromObject(paintTilt);
+    if (box.isEmpty()) return;
+    const dy = paintRoot.position.y - box.min.y;
+    if (Math.abs(dy) > 1e-3) {
+      paintTilt.position.y += dy;
+      s.center.y += dy;
+      paintRoot.userData.spinCenter.y += dy;
+      camera.position.y += dy;
+      controls.target.y += dy;
+      paintRoot.updateMatrixWorld(true);
+    }
+  }
+  // the view has to hold the new parts too
+  const all = new THREE.Box3().setFromObject(paintTilt).getBoundingSphere(new THREE.Sphere());
+  s.radius = Math.max(s.radius, paintRoot.worldToLocal(all.center).distanceTo(s.center) + all.radius);
+}
+document.getElementById('partModeBtn').addEventListener('click', startParts);
+document.getElementById('partDone').addEventListener('click', () => { if (editMode === 'part') setEditMode(null); });
+document.getElementById('partTurn').addEventListener('click', turnPart);
+document.getElementById('partRemove').addEventListener('click', () => { if (partPicked) removePart(partPicked); });
+document.getElementById('partUndo').addEventListener('click', undo3d);
+window.addEventListener('keydown', e => {
+  if (editMode !== 'part' || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (e.key === 'Escape') { if (partPicked) pickPart(null); else setEditMode(null); }
+  else if ((e.key === 'Delete' || e.key === 'Backspace') && partPicked) removePart(partPicked);
+  else return;
+  e.preventDefault();
+});
 function handleEditTap(e) {
   const rect = renderer.domElement.getBoundingClientRect();
   const nd = new THREE.Vector2(
@@ -64458,19 +64901,16 @@ function handleEditTap(e) {
   if (!hits.length) return;
   if (editMode === 'face') { handleFaceTap(hits); return; }
   if (editMode === 'solo') { handleSoloTap(hits); return; }
+  if (editMode === 'part') { handlePartTap(hits); return; }
   const hit = hits[0];
   if (hit.object.userData.spring || (editMode === 'add' && springLenOf(hit.object.userData))) { editSpring(hit); return; }
   const hole = hit.object.userData.hole;       // adding on the open side of a cube
   const u = hole ? hit.object.parent.userData : hit.object.userData;
+  if (editMode === 'delete' && u.comp) { removePart(hit.object); return; }
   if (editMode === 'delete') {
     const pre = snapshot3d();
-    if (u.comp) {
-      removeCompMesh(hit.object);
-      reseat3d();                  // re-seat what was connected to it
-    } else {
-      removeCubeMesh(hit.object);
-      if (turntableSpinners.length) reseat3d();
-    }
+    removeCubeMesh(hit.object);
+    if (turntableSpinners.length) reseat3d();
     pushUndo3d(pre);
     if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
     updatePaintInfo();
@@ -64481,10 +64921,10 @@ function handleEditTap(e) {
     const s = turntableSpinners.find(x => x.mesh === hit.object);
     if (!s) return;
     const at = carriedCell(s);
-    if (paintCubes.has(key3(at.gx, at.gy, at.gz))) return;
+    if (paintCubes.has(key3(...faceCell(partFace(u), at.gx, at.gy, at.gz)))) return;
     if (s.axis === 'z') at.gy = u.cell.row;      // right on the part
     const pre = snapshot3d();
-    addCubeMesh(at.gx, at.gy, at.gz, selectedColor);
+    addCubeMesh(...faceCell(partFace(u), at.gx, at.gy, at.gz), selectedColor);
     reseat3d();
     pushUndo3d(pre);
     updatePaintInfo();
@@ -64513,6 +64953,7 @@ let redoStack3d = [];
 function snapshot3d() { return JSON.stringify(serializePaintModel()); }
 function refreshUndoBtns3d() {
   document.getElementById('undoBtn3d').disabled = !undoStack3d.length;
+  document.getElementById('partUndo').disabled = !undoStack3d.length;
   document.getElementById('redoBtn3d').disabled = !redoStack3d.length;
 }
 function pushUndo3d(preSnap) {
@@ -64539,25 +64980,30 @@ function applySnapshot3d(snap, force) {
   for (const m of paintCompMeshes.slice()) removeCompMesh(m);
   for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open);
   mountComps(set);
+  if (paintRopes.length || (set.ropes || []).length) mountRopes(set.ropes);
   refreshMotorHint();
   applyModelRot(paintRoot, rot);
   updatePaintInfo();
 }
 function undo3d() {
   if (!undoStack3d.length) return;
+  pickPart(null);
   if (editMode === 'solo') setEditMode(null);
   redoStack3d.push(snapshot3d());
   applySnapshot3d(undoStack3d.pop());
   faceLikeBoard();
+  if (paintRoot.userData.partsEdited) settleModel();
   refreshUndoBtns3d();
 }
 function redo3d() {
   if (!redoStack3d.length) return;
+  pickPart(null);
   if (editMode === 'solo') setEditMode(null);
   undoStack3d.push(snapshot3d());
   while (undoStack3d.length > UNDO_CAP) undoStack3d.shift();
   applySnapshot3d(redoStack3d.pop());
   faceLikeBoard();
+  if (paintRoot.userData.partsEdited) settleModel();
   refreshUndoBtns3d();
 }
 function resetHistory3d() {
@@ -66467,6 +66913,12 @@ function stepsFromLayers(ls) {
           ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) })) };
   });
 }
+function instrComp(cp, cell) {
+  return { type: cp.type, r: cell.row, c: cell.col, part: partOf(cp, cell.row, cell.col),
+    color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
+    ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
+      ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) };
+}
 function stepsFromSet(set) {
   const byLayer = new Map();
   const get = gz => {
@@ -66482,13 +66934,20 @@ function stepsFromSet(set) {
     s.h = Math.max(s.h, cu.gy + 1);
   }
   for (const cp of set.comps) {
-    const cell = compCellOf(cp);
+    const cell = compCellOf(cp), face = partFace(cp);
+    if (face !== 'y+') {             // on another side: listed by its cube, not drawn on the front
+      const d = compDims(cp), at = [];
+      for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) at.push(faceCell(face, cell.col + i, cell.row + j, cell.layer));
+      const cube = at.find(q => set.cubes.some(cu => cu.gx === q[0] && cu.gy === q[1] && cu.gz === q[2])) || at[0];
+      const s = get(cube[2]);
+      (s.sides = s.sides || []).push(Object.assign(instrComp(cp, cell), { face: face, cube: cube }));
+      s.w = Math.max(s.w, cube[0] + 1);
+      s.h = Math.max(s.h, cube[1] + 1);
+      continue;
+    }
     const s = get(cell.layer);
     const d = compDims(cp);
-    s.comps.push({ type: cp.type, r: cell.row, c: cell.col, part: partOf(cp, cell.row, cell.col),
-      color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
-      ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
-        ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) });
+    s.comps.push(instrComp(cp, cell));
     s.w = Math.max(s.w, cell.col + d.w);
     s.h = Math.max(s.h, cell.row + d.h);
   }
@@ -66505,7 +66964,7 @@ function finalizeInstr(name, steps, real) {
       openFaces += off;
       colorTiles[st.cells[k]] = (colorTiles[st.cells[k]] || 0) + 6 - off;
     }
-    for (const cp of st.comps) {
+    for (const cp of st.comps.concat(st.sides || [])) {
       const key = cp.type + '|' + (cp.color || '') + '|' +
         (turnsByOrient(cp) ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0) + '|' + (cp.seqText || '');
       if (!compMap.has(key)) compMap.set(key, { type: cp.type, color: cp.color, orient: cp.orient, rot: cp.rot, ledName: cp.ledName, seqText: cp.seqText, part: cp.part, count: 0 });
@@ -66612,6 +67071,7 @@ function instrFrame(data, springs) {
   for (const st of data.steps) {
     for (const k in st.cells) add(...k.split(',').map(Number), 1, 1);
     for (const x of st.comps) { const d = compDims(x.part); add(x.part.r, x.part.c, d.h, d.w); }
+    for (const x of st.sides || []) add(x.cube[1], x.cube[0], 1, 1);
   }
   for (const p of springs) add(p.r, p.c, 1, 1);
   if (f.r0 > f.r1) return { r0: 0, r1: 0, c0: 0, c1: 0, w: 1, h: 1 };   // an empty model
@@ -66669,7 +67129,8 @@ function drawStepCanvas(data, step, f, springs, q) {
     ctx.lineTo(X(x.anchor.c) + q / 2, Y(x.anchor.r) + q / 2);
     for (const [col, w] of [['#ffffff', 0.2], ['#8d6e63', 0.1]]) { ctx.strokeStyle = col; ctx.lineWidth = w * q; ctx.stroke(); }
   }
-  // cubes with removed faces are numbered; openCubesList says which
+  // cubes with removed faces, or with parts on their other sides, are
+  // numbered; openCubesList says which
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.font = 'bold ' + q * 0.36 + 'px Arial, sans-serif';
@@ -66695,12 +67156,18 @@ function partPicture(cp) {
   return cv;
 }
 function openCubesOf(step) {
-  return Object.keys(step.open || {}).map(k => {
+  const at = new Map(Object.entries(step.open || {}).map(([k, faces]) => [k, { faces: faces, parts: [] }]));
+  for (const x of step.sides || []) {
+    const k = x.cube[1] + ',' + x.cube[0];
+    if (!at.has(k)) at.set(k, { faces: [], parts: [] });
+    at.get(k).parts.push(x);
+  }
+  return [...at].map(([k, o]) => {
     const [r, c] = k.split(',').map(Number);
-    return { r: r, c: c, faces: step.open[k] };
+    return Object.assign(o, { r: r, c: c });
   }).sort((a, b) => b.r - a.r || a.c - b.c);      // top row first, as in the picture
 }
-// cubes that miss the same faces share a line
+// cubes that miss the same faces, or carry the same parts, share a line
 function openCubesList(data) {
   const ul = document.createElement('ul');
   ul.className = 'instrOpen';
@@ -66708,7 +67175,8 @@ function openCubesList(data) {
     const same = new Map();
     openCubesOf(step).forEach((o, i) => {
       const names = Object.keys(FACE_NAMES).filter(f => o.faces.includes(f)).map(f => FACE_NAMES[f]);
-      const t = names.length === 1 ? 'בלי הפאה ה' + names[0] : 'בלי הפאות: ' + names.join(', ');
+      const t = [!names.length ? '' : names.length === 1 ? 'בלי הפאה ה' + names[0] : 'בלי הפאות: ' + names.join(', ')]
+        .concat(o.parts.map(x => COMP_DEFS[x.type].name + ' בפאה ה' + FACE_NAMES[x.face])).filter(Boolean).join(' · ');
       same.set(t, (same.get(t) || []).concat(i + 1));
     });
     for (const [t, nums] of same) {
@@ -66761,7 +67229,7 @@ function instrParts(data) {
     data.totalTiles + ' אריחי קליקס</div>';
   parts.innerHTML = html;
   parts.querySelectorAll('.instrPic').forEach((el, i) => el.replaceWith(partPicture(data.compCounts[i].part)));
-  if (data.steps.some(st => st.open)) parts.appendChild(openCubesList(data));
+  if (data.steps.some(st => st.open || st.sides)) parts.appendChild(openCubesList(data));
   return parts;
 }
 // Lays the whole page out in W x H. The parts list takes the largest
@@ -66831,7 +67299,7 @@ function layInstrScreen(data) {
 const INSTR_PRINT = { w: 716, h: 1000 };
 function openInstructions(data) {
   if (!data) return;
-  data = Object.assign({}, data, { steps: data.steps.filter(st => st.comps.length || Object.keys(st.cells).length) });
+  data = Object.assign({}, data, { steps: data.steps.filter(st => st.comps.length || st.sides || Object.keys(st.cells).length) });
   window.__lastInstrData = data;
   document.getElementById('instrName').textContent = 'דף הוראות · ' + data.name;
   if (LOGO && LOGO.logo) document.getElementById('instrLogo').src = LOGO.logo;
@@ -67253,7 +67721,7 @@ function closeLampEditor() {
 }
 // the live 3D part of a component that was edited on the board
 function liveMeshOf(cp, layer) {
-  return paintCompMeshes.find(m => m.userData.comp === cp.type && m.userData.cell &&
+  return paintCompMeshes.find(m => m.userData.comp === cp.type && m.userData.cell && !m.userData.face &&
     m.userData.cell.col === cp.c && m.userData.cell.row === cp.r && m.userData.cell.layer === layer);
 }
 document.getElementById('lampCancelBtn').addEventListener('click', closeLampEditor);
@@ -67695,6 +68163,27 @@ window.__paintTest = {
     };
   },
   cubeKeys: () => Array.from(paintCubes.keys()),
+  build3d: set => buildPaintModelFromSet(set),
+  set3d: () => serializePaintModel(),
+  // where on the screen a side of a cube is, and what a tap there meets
+  faceOnScreen: (gx, gy, gz, face, dx = 0, dy = 0) => {
+    const m = paintCubes.get(key3(gx, gy, gz)), v = [dx, dx, dy];
+    v['xyz'.indexOf(face[0])] = (face[1] === '+' ? 0.5 : -0.5);
+    if (face[0] === 'z') v[1] = dy;
+    scene.updateMatrixWorld(true);
+    camera.updateMatrixWorld();
+    const p = toScreen(m.localToWorld(new THREE.Vector3(...v).multiplyScalar(PITCH)));
+    return { x: p.x, y: p.y };
+  },
+  partOnScreen: i => {
+    const m = paintCompMeshes[i];
+    m.geometry.computeBoundingBox();
+    scene.updateMatrixWorld(true);
+    const p = toScreen(m.localToWorld(m.geometry.boundingBox.getCenter(new THREE.Vector3())));
+    return { x: p.x, y: p.y };
+  },
+  drive: () => ({ x: paintRoot.position.x, z: paintRoot.position.z, kinds: motorWheels().drive.length,
+    turns: wheelPivots.concat(freeWheels).map(w => w.pivot.rotation.y) }),
   // 3D edit history (same functions the 3D bar buttons call)
   undo3d: undo3d,
   redo3d: redo3d,
@@ -68201,10 +68690,12 @@ const PROG_LED = { 0: ['כבוי', null], 1: ['אדום', 'red'], 2: ['ירוק'
   7: ['לבן', 'white'], 6: ['תכלת', 'lightblue'], 5: ['סגול', 'purple'] };
 const PROG_LED_ORDER = [0, 1, 2, 3, 4, 7, 6, 5];
 const PROG_SENSORS = { distance: 'מרחק', tiltX: 'הטיה X', tiltY: 'הטיה Y', color: 'חיישן צבע',
-  touchLeft: 'מגע שמאל', touchRight: 'מגע ימין', touchExt: 'חיישן מגע' };
+  touchLeft: 'מגע שמאל', touchRight: 'מגע ימין', touchExt: 'חיישן מגע', sound: 'חיישן קול' };
 const PROG_SENSOR_PART = { distance: 'dist', tiltX: 'tilt', tiltY: 'tilt', color: 'colorsensor',
-  touchLeft: 'controller', touchRight: 'controller', touchExt: 'buttonmod' };
+  touchLeft: 'controller', touchRight: 'controller', touchExt: 'buttonmod', sound: 'mic' };
 const PROG_CMP = { less: 'קטן מ־', greater: 'גדול מ־', equal: 'שווה ל־' };
+const PROG_FLOOR = [1, 2, 3, 4, 7, 5];        // colours of the floor and the papers
+const progDot = c => pEl('span', { cls: 'pDot', css: { background: rgbCss(PROG_LED[c][1]) } });
 const progIsTouch = s => s.startsWith('touch');
 const progIsBox = b => b.t === 'repeat' || b.t === 'forever' || b.t === 'ifSensor' || b.t === 'ifVoice';
 const progNum = (v, lo, hi, def) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def;
@@ -68308,6 +68799,9 @@ function progClean(j, depth) {
 const progCopy = b => progClean(JSON.parse(JSON.stringify(b)), 0);
 function progCondition(b) {
   if (progIsTouch(b.sn)) return PROG_SENSORS[b.sn] + (b.v > 0 ? ' לחוץ' : ' לא לחוץ');
+  // the colour sensor's codes are the lamp's codes; 0 = no colour
+  if (b.sn === 'color' && b.c === 'equal' && (b.v === 0 || PROG_LED[b.v])) return PROG_SENSORS.color + (b.v ? ' רואה ' + PROG_LED[b.v][0] : ' לא רואה צבע');
+  if (b.sn === 'color' && b.c === 'greater' && b.v === 0) return PROG_SENSORS.color + ' רואה צבע כלשהו';
   return PROG_SENSORS[b.sn] + ' ' + PROG_CMP[b.c] + '\u2066' + b.v + '\u2069';
 }
 const progSec = s => s === 1 ? 'שנייה אחת' : s + ' שניות';
@@ -68361,7 +68855,7 @@ const PB = {
   until: (sn, c, v) => ({ t: 'waitUntil', sn: sn, c: c, v: v }), cm: v => ({ t: 'driveCm', m: 'forward', v: v }),
   turn: (m, v) => ({ t: 'turnDeg', m: m, v: v }), hear: (tx, ...b) => ({ t: 'ifVoice', tx: tx, b: b })
 };
-const PROG_LEVELS = ['צעדים ראשונים', 'לולאות', 'אור, צליל ומסך', 'תנועה מדויקת', 'חיישנים ותנאים', 'רובוט שמקשיב', 'פרויקט סיום'];
+const PROG_LEVELS = ['צעדים ראשונים', 'לולאות', 'אור, צליל ומסך', 'תנועה מדויקת', 'חיישנים ותנאים', 'רובוט שמקשיב', 'פרויקט סיום', 'חיישן צבע', 'חיישן קול'];
 const PROG_COURSE = [
   [0, 'שלום רובוט', 'פקודה ראשונה: נופפים ומצפצפים.', () => [PB.a('wave'), PB.beep()]],
   [0, 'קדימה ואחורה', 'רצף: נוסעים קדימה, עוצרים, וחוזרים אחורה.', () => [PB.a('forward'), PB.w(0.5), PB.a('backward')]],
@@ -68402,7 +68896,28 @@ const PROG_COURSE = [
   [6, 'רובוט שומר', 'הכול יחד: מקשיב, מרגיש, מאיר ומצייר.', () => [PB.d(3, 1), PB.tx('שומר'), PB.ever(
     PB.iff('distance', 'less', 25, [PB.led(1), PB.beep(), PB.a('backward')], [PB.led(2)]),
     PB.hear('סיור', PB.rep(4, PB.cm(20), PB.a('right90'))),
-    PB.hear('שלום', PB.a('wave'), PB.d(0, 1)), PB.w(0.1))]]
+    PB.hear('שלום', PB.a('wave'), PB.d(0, 1)), PB.w(0.1))]],
+  // Baruch (30.12): "תשפר עם עוד שיעורים על חיישן צבע וחיישן קול".
+  // At the end, so that the first 30 keep the app's numbers.
+  [7, 'עוצר על אדום', 'נוסעים על משטחי הצבע ועוצרים כשהחיישן רואה אדום.', () => [PB.on('forward'), PB.until('color', 'equal', 1), PB.stop(), PB.led(1), PB.beep()]],
+  [7, 'הנורה מחקה את הרצפה', 'הנורה נדלקת בצבע שהחיישן רואה.', () => [PB.led(0), PB.on('forward'), PB.ever(
+    ...[1, 2, 3, 4].map(c => PB.iff('color', 'equal', c, [PB.led(c)])), PB.iff('color', 'equal', 0, [PB.led(0)]), PB.w(0.1))]],
+  [7, 'רמזור על הרצפה', 'ירוק — נוסעים, אדום — עוצרים. מניחים צבע לפני הרובוט ורואים.', () => [PB.ever(
+    PB.iff('color', 'equal', 2, [PB.led(2), PB.on('forward')]), PB.iff('color', 'equal', 1, [PB.led(1), PB.stop()]), PB.w(0.1))]],
+  [7, 'סופר פסים', 'מצפצפים על כל פס צבע, ועוצרים אחרי ארבעה.', () => [PB.on('forward'),
+    PB.rep(4, PB.until('color', 'greater', 0), PB.beep(), PB.until('color', 'equal', 0)), PB.stop()]],
+  [7, 'צבע נותן פקודה', 'אדום — סיבוב, כחול — ריקוד, צהוב — נופפים.', () => [PB.ever(PB.iff('color', 'equal', 1, [PB.a('spin')]),
+    PB.iff('color', 'equal', 3, [PB.a('dance')]), PB.iff('color', 'equal', 4, [PB.a('wave')]), PB.w(0.1))]],
+  [8, 'מחיאת כף מתחילה', 'הרובוט מחכה לקול חזק ורק אז נוסע.', () => [PB.led(1), PB.until('sound', 'greater', 60), PB.led(2), PB.a('forward')]],
+  [8, 'מד רעש', 'שקט — ירוק, דיבור — צהוב, רעש — אדום.', () => [PB.ever(PB.iff('sound', 'greater', 70, [PB.led(1)],
+    [PB.iff('sound', 'greater', 30, [PB.led(4)], [PB.led(2)])]), PB.w(0.1))]],
+  [8, 'שקט בכיתה', 'רועש מדי? הרובוט מצפצף וכותב "שקט".', () => [PB.ever(
+    PB.iff('sound', 'greater', 70, [PB.led(1), PB.beep(), PB.tx('שקט', 0.4)], [PB.led(2)]), PB.w(0.1))]],
+  [8, 'כף לנסיעה, כף לעצירה', 'מחיאה ראשונה מתחילה נסיעה, והבאה עוצרת.', () => [PB.ever(
+    PB.until('sound', 'greater', 60), PB.on('forward'), PB.until('sound', 'less', 30),
+    PB.until('sound', 'greater', 60), PB.stop(), PB.until('sound', 'less', 30))]],
+  [8, 'רוקד כשיש מוזיקה', 'כל עוד יש קול — אורות וריקוד. בשקט — עומדים.', () => [PB.ever(
+    PB.iff('sound', 'greater', 40, [PB.led(5), PB.a('dance')], [PB.led(0), PB.stop()]), PB.w(0.1))]]
 ].map((l, i) => ({ n: i + 1, level: l[0], title: l[1], goal: l[2],
   program: () => ({ name: (i + 1) + '. ' + l[1], blocks: l[3]().map(b => progClean(b, 0)) }) }));
 
@@ -68470,8 +68985,18 @@ function pLedThumb(pixels) {
 // ----- screens: the list, the course, the editor -----
 const progMain = document.getElementById('progMain');
 let progBlockEls = new Map();
+// what the model on screen lacks for these blocks, in words ('' = nothing)
+let progViewRig = null;
+function progLacks(blocks) {
+  return progViewRig && progViewRig.has.size ? progMissing(blocks, progViewRig).join(', ') : '';
+}
+function progLackLine(blocks) {
+  const t = progLacks(blocks);
+  return t && pEl('small', { cls: 'miss' }, '⚠️ חסר בדגם: ' + t);
+}
 function progShow() {
   progBlockEls = new Map();
+  progViewRig = progRig();
   progMain.replaceChildren(...(progState.view === 'edit' ? progEditorView() : progHomeView()));
 }
 function progHead(title, back) {
@@ -68491,7 +69016,7 @@ function progHomeView() {
       'עוד אין תוכניות. לוחצים "תוכנית חדשה" — או מתחילים מהקורס.'));
     else body.append(pEl('p', { cls: 'pNote' }, 'התוכניות נשמרות במכשיר הזה, ואפשר להריץ כל תוכנית על כל דגם.'));
     progState.programs.forEach(p => body.append(pEl('div', { cls: 'pCard' },
-      pBtn([pEl('span', { cls: 'pNum' }, '🧩'), pEl('span', {}, pEl('b', {}, p.name), pEl('small', {}, progCount(p.blocks) + ' בלוקים'))]
+      pBtn([pEl('span', { cls: 'pNum' }, '🧩'), pEl('span', {}, pEl('b', {}, p.name), pEl('small', {}, progCount(p.blocks) + ' בלוקים'), progLackLine(p.blocks))]
         , () => progOpen(p)),
       pBtn('🗑', () => pAsk('למחוק את "' + p.name + '"?', 'אי אפשר לבטל.', 'מחיקה', () => {
         progState.programs = progState.programs.filter(x => x !== p);
@@ -68499,15 +69024,15 @@ function progHomeView() {
         progShow();
       }), 'pIcon', { 'aria-label': 'מחיקת ' + p.name }))));
   } else {
-    body.append(pEl('p', { cls: 'pNote' }, '30 תוכניות לדוגמה — מהצעד הראשון ועד רובוט שמקשיב ומרגיש. פותחים, מריצים, ומעתיקים כדי לשנות.'));
+    body.append(pEl('p', { cls: 'pNote' }, PROG_COURSE.length + ' תוכניות לדוגמה — מהצעד הראשון ועד רובוט שמקשיב ומרגיש. פותחים, מריצים, ומעתיקים כדי לשנות.'));
     PROG_LEVELS.forEach((name, lv) => {
       body.append(pEl('div', { cls: 'pLevel' }, name));
       for (const l of PROG_COURSE.filter(x => x.level === lv)) body.append(pEl('div', { cls: 'pCard' },
-        pBtn([pEl('span', { cls: 'pNum' }, String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal))], () => progLesson(l))));
+        pBtn([pEl('span', { cls: 'pNum' }, String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal), progLackLine(l.program().blocks))], () => progLesson(l))));
     });
   }
   return [progHead('🧩 תכנות אלפא'), progModelBar(),
-    pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · 30 דוגמאות')),
+    pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · ' + PROG_COURSE.length + ' דוגמאות')),
     body,
     pEl('div', { cls: 'pFoot' }, pBtn('＋ תוכנית חדשה', () => {
       const p = { name: 'תוכנית ' + (progState.programs.length + 1), blocks: [] };
@@ -68519,9 +69044,10 @@ function progHomeView() {
 function progOpen(p) { progState.program = p; progState.view = 'edit'; progShow(); }
 function progLesson(l) {
   const p = l.program();
-  pSheet((s, close) => s.append(
+  pSheet((s, close) => s.append(...[
     pEl('p', {}, 'שיעור ' + l.n + ' · ' + PROG_LEVELS[l.level]), pEl('h3', {}, l.title), pEl('p', {}, l.goal),
     pEl('div', { cls: 'pLines' }, progLines(p.blocks, 0).map(([d, t]) => pEl('div', { css: { 'padding-inline-start': d * 18 + 'px' } }, t))),
+    progLacks(p.blocks) && pEl('p', { cls: 'pMiss' }, '⚠️ חסר בדגם: ' + progLacks(p.blocks) + '. בלי זה הדוגמה לא תעבוד.'),
     pEl('div', { cls: 'pSheetBtns' },
       pBtn('▶ הרצה על הדגם', () => { close(); progStart(p); }, 'pMain'),
       pBtn('להעתיק ולשנות', () => {
@@ -68531,7 +69057,7 @@ function progLesson(l) {
         else { mine = p; progState.programs.push(p); progSave(); }
         progState.tab = 'mine';
         progOpen(mine);
-      }))));
+      }))].filter(Boolean)));
 }
 function progRename() {
   const p = progState.program;
@@ -68558,6 +69084,7 @@ function progEditorView() {
     pEl('p', { cls: 'pNote' }, p.blocks.length
       ? '✋ גוררים בלוק מהידית הצבעונית, או בלחיצה ארוכה עליו, כדי לשנות סדר או להכניס ללולאה או לתנאי.'
       : 'התוכנית ריקה. לחצו "הוספת בלוק" כדי להתחיל.'),
+    progLacks(p.blocks) && pEl('p', { cls: 'pMiss' }, '⚠️ חסר בדגם: ' + progLacks(p.blocks) + '. הבלוקים המסומנים לא יעבדו.'),
     progListView(p.blocks, 0));
   return [progHead(p.name, () => { progState.view = 'home'; progShow(); }), progModelBar(), body,
     pEl('div', { cls: 'pFoot' }, pBtn('▶ הרצה על הדגם', () => progStart(p), 'pMain', { disabled: !p.blocks.length }))];
@@ -68573,7 +69100,7 @@ function progBlockView(list, i, depth) {
   const b = list[i], color = PROG_COLORS[b.t], text = progDescribe(b);
   const grip = pEl('div', { cls: 'pGrip', 'aria-hidden': 'true' }, '⠿');
   const tile = pEl('div', { cls: 'pBlock', css: { '--c': color } }, grip,
-    pBtn(text, () => progEdit(b), 'pName'),
+    pBtn((progLacks([Object.assign({}, b, { b: [], e: [] })]) ? '⚠️ ' : '') + text, () => progEdit(b), 'pName'),
     pBtn('⋮', () => pSheet((s, close) => {
       const act = (t, fn) => pBtn(t, () => { close(); fn(); progChanged(); });
       const move = d => () => { if (list[i + d]) { list.splice(i, 1); list.splice(i + d, 0, b); } };
@@ -68675,7 +69202,7 @@ function progPalette(into) {
     ['אור וצליל', [...[2, 1, 3, 4, 7, 0].map(PB.led), PB.beep(), { t: 'seqLamp' }]],
     ['לולאות והמתנה', [PB.rep(3), PB.ever(), PB.w(1)]],
     ['חיישנים', [PB.iff('distance', 'less', 15, []), PB.until('distance', 'less', 15), PB.iff('touchLeft', 'less', 1, []), PB.until('touchRight', 'less', 1),
-      PB.iff('touchExt', 'less', 1, []), PB.until('touchExt', 'less', 1), PB.iff('tiltX', 'greater', 30, []), PB.iff('color', 'equal', 1, [])]],
+      PB.iff('touchExt', 'less', 1, []), PB.until('touchExt', 'less', 1), PB.iff('tiltX', 'greater', 30, []), PB.iff('color', 'equal', 1, []), PB.until('color', 'equal', 1), PB.iff('sound', 'greater', 60, []), PB.until('sound', 'greater', 60)]],
     ['🎤 פקודות קוליות', [{ t: 'waitVoice', tx: 'קדימה' }, PB.hear('ימינה'), PB.hear('עצור')]],
     ['ציורים, טקסט ומנגינות', [PB.tx('שלום', 0.4), PB.tx('Hello', 0.4), { t: 'seqScreen' }, ...ds.map(d => ({ t: 'drawing', d: d, ds: 2 })),
       ...PROG_MELODIES.map((m, i) => PB.ml(i))]]
@@ -68736,13 +69263,18 @@ function progEdit(b) {
     else if (b.t === 'ifSensor' || b.t === 'waitUntil') {
       s.append(pEl('h4', {}, 'חיישן'), pEl('div', { cls: 'pChips' }, Object.entries(PROG_SENSORS).map(([k, name]) => pBtn(name, () => {
         b.sn = k;
-        b.v = progIsTouch(k) ? 1 : k === 'distance' ? 15 : k === 'color' ? 1 : 30;
+        b.v = progIsTouch(k) ? 1 : k === 'distance' ? 15 : k === 'color' ? 1 : k === 'sound' ? 60 : 30;
+        b.c = k === 'distance' ? 'less' : k === 'color' ? 'equal' : 'greater';
         redraw();
       }, '', { 'aria-pressed': String(b.sn === k) }))), pEl('h4', {}, 'מתי?'));
       if (progIsTouch(b.sn)) s.append(chips([[1, 'לחוץ'], [0, 'לא לחוץ']], 'v'));
-      else s.append(chips(Object.entries(PROG_CMP).map(([k, t]) => [k, t.replace('־', '')]), 'c'),
-        b.sn === 'distance' ? slide('v', 0, 200, 1, ' ס״מ') : b.sn === 'color' ? slide('v', 0, 10, 1, '') : slide('v', -90, 90, 1, '°'),
-        b.sn === 'color' && p('קוד הצבע שהחיישן מחזיר'));
+      else if (b.sn === 'color') {
+        const pick = (c, v, kids) => pBtn(kids, () => { b.c = c; b.v = v; redraw(); }, '', { 'aria-pressed': String(b.c === c && b.v === v) });
+        s.append(pEl('div', { cls: 'pChips' }, ...PROG_FLOOR.map(c => pick('equal', c, [progDot(c), 'רואה ' + PROG_LED[c][0]])),
+          pick('greater', 0, 'רואה צבע כלשהו'), pick('equal', 0, 'לא רואה צבע')));
+      } else s.append(chips(Object.entries(PROG_CMP).map(([k, t]) => [k, t.replace('־', '')]), 'c'),
+        b.sn === 'distance' ? slide('v', 0, 200, 1, ' ס״מ') : b.sn === 'sound' ? slide('v', 0, 100, 1, '') : slide('v', -90, 90, 1, '°'),
+        ...(b.sn === 'sound' ? [p('0 = שקט, 100 = רעש חזק מאוד.')] : []));
       s.append(p('החיישן שצריך על הדגם: ' + COMP_DEFS[PROG_SENSOR_PART[b.sn]].name));
     } else if (b.t === 'text') s.append(word('tx', 40, 'מה לכתוב על מסך הבקר'), p('אותיות בעברית או באנגלית, מספרים וסימני פיסוק.'),
       pEl('div', { cls: 'pChips' }, [[false, 'אות אחר אות', 0.4], [true, 'מילה נעה', 0.1]].map(([v, t, d]) =>
@@ -68777,13 +69309,13 @@ const PROG_MAX_STEPS = 5000, PROG_MAX_MS = 120000;
 const progSleepers = new Set();
 let progRun = null;      // the run on screen (also after it has ended)
 let progTickAt = 0;
-const progHand = { distance: 200, tiltX: 0, tiltY: 0, color: 0, touchLeft: 0, touchRight: 0, touchExt: 0 };
+const progHand = { distance: 200, tiltX: 0, tiltY: 0, touchLeft: 0, touchRight: 0, touchExt: 0, sound: 0, clap: 0 };
 class ProgStop extends Error {}
 
 // What the model on screen can do: its motors (left to right on the
 // board, so M1 is the leftmost) with everything each one turns.
 function progRig() {
-  const rig = { motors: [], drive: [], rolling: [], stuck: false, lamps: [], screens: [], has: new Set() };
+  const rig = { motors: [], drive: [], rolling: [], stuck: false, turn: 0, lamps: [], screens: [], has: new Set() };
   if (currentId !== 'paint_model' || !paintRoot) return rig;
   const alive = m => { for (let o = m; o; o = o.parent) if (o === paintRoot) return true; return false; };
   const parts = paintCompMeshes.filter(alive);
@@ -68791,20 +69323,23 @@ function progRig() {
   rig.lamps = parts.filter(m => m.userData.comp === 'lamp');
   rig.screens = parts.filter(m => m.userData.comp === 'controller' && m.ledScreen);
   const wheels = motorWheels();
+  rig.turn = wheels.turn;
   rig.stuck = wheels.drive.length > 0 && !onItsWheels();
   if (!rig.stuck) { rig.drive = wheels.drive; rig.rolling = wheels.drive.concat(wheels.free); }
-  const same = (cp, m) => cp && cp.x === m.userData.pos.x && cp.y === m.userData.pos.y && cp.z === m.userData.pos.z;
-  const set = serializePaintModel();
+  const same = (cp, m) => cp && partFace(cp) === partFace(m.userData) && cp.x === m.userData.pos.x && cp.y === m.userData.pos.y && cp.z === m.userData.pos.z;
+  const set = serializePaintModel(), front = { comps: set.comps.filter(cp => partFace(cp) === 'y+') };
   rig.motors = parts.filter(m => m.userData.comp === 'motor')
-    .sort((a, b) => a.userData.pos.y - b.userData.pos.y || a.userData.pos.x - b.userData.pos.x || a.userData.pos.z - b.userData.pos.z)
+    .map(m => ({ m: m, at: m.userData.face ? partCube(m).map(v => v * PITCH) : [m.userData.pos.x, m.userData.pos.z, m.userData.pos.y] }))
+    .sort((a, b) => a.at[2] - b.at[2] || a.at[0] - b.at[0] || a.at[1] - b.at[1])
+    .map(o => o.m)
     .map(m => {
       const cp = set.comps.find(c => c.type === 'motor' && same(c, m));
-      const over = cp ? turntablesAbove(set, cp).map(compCellOf) : [];
+      const over = cp && partFace(cp) === 'y+' ? turntablesAbove(front, cp).map(compCellOf) : [];
       return {
         drive: rig.drive.filter(w => same(w.motorSet, m)),
         wheels: wheels.drive.concat(wheels.spin).filter(w => same(w.motorSet, m) && !rig.drive.includes(w)),
         tables: turntableSpinners.filter(s => s.driven && s.group && (same(s.mesh.userData.pairedMotor, m) ||
-          over.some(c => c.col === s.mesh.userData.cell.col && c.row === s.mesh.userData.cell.row && c.layer === s.mesh.userData.cell.layer))),
+          !s.mesh.userData.face && over.some(c => c.col === s.mesh.userData.cell.col && c.row === s.mesh.userData.cell.row && c.layer === s.mesh.userData.cell.layer))),
         ropes: paintRopes.filter(r => r.motorMesh === m)
       };
     });
@@ -68813,7 +69348,7 @@ function progRig() {
 // the parts a program needs and this model does not have
 function progMissing(blocks, rig) {
   const miss = new Set();
-  const lack = type => { if (!rig.has.has(type)) miss.add(COMP_DEFS[type].name); };
+  const lack = type => { if (COMP_DEFS[type] && !rig.has.has(type)) miss.add(COMP_DEFS[type].name); };
   progWalk(blocks, b => {
     const moves = ['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a));
     if (moves && !rig.motors.some(m => m.drive.length || m.wheels.length || m.tables.length || m.ropes.length)) miss.add('מנוע עם גלגל');
@@ -68828,20 +69363,39 @@ function progMissing(blocks, rig) {
 }
 
 // ----- the arena: walls to stop at, and the pen's line -----
-const progArena = { group: null, half: 0, body: 0, trail: null, pen: '#e11d48', last: null };
+const progArena = { group: null, half: 0, body: 0, box: null, scene: 'none', props: [], viz: {}, trail: null, pen: '#e11d48', last: null };
 const PROG_PENS = ['#e11d48', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed', '#111827'];
 const PROG_TRAIL_MAX = 6000;
-function progBuildArena() {
+// What stands in the arena. Baruch (30.12): "תשפר עם מכשולים וקיר".
+// props: { k: 'wall' | 'box' | 'mat' | 'paper', x, z, w, d, c, mesh }
+const PROG_SCENES = { none: '⬜ ריק', wall: '🧱 קיר', boxes: '📦 מכשולים', mats: '🎨 משטחי צבע' };
+function progUses(blocks) {
+  const u = { sensors: new Set(), turns: false, moves: false };
+  progWalk(blocks, b => {
+    if (b.t === 'ifSensor' || b.t === 'waitUntil') u.sensors.add(b.sn);
+    const way = b.m || (b.t === 'action' ? b.a : '');
+    if (/left|right|spin|dance/i.test(way)) u.turns = true;
+    if (['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a))) u.moves = true;
+  });
+  return u;
+}
+function progBuildArena(run) {
   progClearArena();
-  const box = new THREE.Box3().setFromObject(paintTilt), size = box.getSize(new THREE.Vector3());
+  const drives = run.rig.drive.length > 0, box = new THREE.Box3().setFromObject(paintTilt), size = box.getSize(new THREE.Vector3());
+  progArena.box = box;
   progArena.body = Math.max(size.x, size.z) / 2;
-  progArena.half = progArena.body + 65;
-  const g = new THREE.Group(), h = progArena.half, mat = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.9 });
+  progArena.half = drives ? progArena.body + (run.scene === 'none' ? 65 : 130) : 0;
+  const g = progArena.group = new THREE.Group(), h = progArena.half, mat = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.9 });
+  scene.add(g);
+  progArena.last = null;
+  progBuildViz(run);
+  if (!drives) return;
   for (const [x, z, w, d] of [[0, h, 2 * h + 2, 2], [0, -h, 2 * h + 2, 2], [h, 0, 2, 2 * h + 2], [-h, 0, 2, 2 * h + 2]]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), mat);
     wall.position.set(x, 2, z);
     g.add(wall);
   }
+  progSetScene(run.scene);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PROG_TRAIL_MAX * 18), 3));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PROG_TRAIL_MAX * 18), 3));
@@ -68850,15 +69404,298 @@ function progBuildArena() {
   progArena.trail.frustumCulled = false;
   progArena.trail.userData.n = 0;
   g.add(progArena.trail);
-  progArena.group = g;
-  progArena.last = null;
-  scene.add(g);
+}
+let progBrickTex = null;
+function progBricks() {
+  if (progBrickTex) return progBrickTex;
+  const cv = pEl('canvas', { width: 128, height: 64 }), x = cv.getContext('2d');
+  x.fillStyle = '#e8d9cc'; x.fillRect(0, 0, 128, 64);
+  for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) {
+    x.fillStyle = ['#b8452f', '#c4523a', '#aa3e2a'][(r * 2 + c + 3) % 3];
+    x.fillRect(c * 32 + (r % 2) * 16 + 1, r * 16 + 1, 30, 14);
+  }
+  progBrickTex = new THREE.CanvasTexture(cv);
+  progBrickTex.colorSpace = THREE.SRGBColorSpace;
+  progBrickTex.wrapS = progBrickTex.wrapT = THREE.RepeatWrapping;
+  progBrickTex.repeat.set(3, 1.5);
+  return progBrickTex;
+}
+function progAddProp(k, x, z, w, d, c) {
+  const flat = k === 'mat' || k === 'paper';
+  const high = flat ? 0.02 : Math.max(20, Math.min(46, progArena.box.max.y * 0.8));
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, high, d), k === 'wall' ? new THREE.MeshStandardMaterial({ map: progBricks(), roughness: 0.9 })
+    : new THREE.MeshStandardMaterial({ color: k === 'box' ? 0xf08a00 : new THREE.Color(...DATA.colors[PROG_LED[c][1]]), roughness: 0.85 }));
+  if (k === 'box') {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, high * 0.18, d + 0.4), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }));
+    mesh.add(band);
+  }
+  mesh.position.set(x, flat ? (k === 'paper' ? 0.1 : 0.04) : high / 2, z);
+  mesh.castShadow = !flat;
+  mesh.receiveShadow = true;
+  progArena.group.add(mesh);
+  progArena.props.push({ k: k, x: x, z: z, w: w, d: d, c: c, mesh: mesh });
+}
+function progDropProp(p) {
+  progArena.group.remove(p.mesh);
+  p.mesh.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
+  progArena.props.splice(progArena.props.indexOf(p), 1);
+}
+// How far the model reaches from its own spot towards the angle `to`
+// (as progYaw counts it), and the middle of its side to that way.
+function progReach(to) {
+  const b = progArena.box, a = to - paintRoot.rotation.y, c = Math.cos(a), s = -Math.sin(a);
+  return { far: Math.max(b.min.x * c, b.max.x * c) + Math.max(b.min.z * s, b.max.z * s),
+    mid: (b.min.z + b.max.z) / 2 * c - (b.min.x + b.max.x) / 2 * s,
+    half: ((b.max.x - b.min.x) * Math.abs(s) + (b.max.z - b.min.z) * Math.abs(c)) / 2 };
+}
+// a scene stands in front of the model, whichever way it drives
+function progSetScene(k) {
+  for (const p of [...progArena.props]) progDropProp(p);
+  progArena.scene = k;
+  const yaw = progYaw(), c = Math.cos(yaw), s = -Math.sin(yaw), n = progReach(yaw), back = progReach(yaw + Math.PI).far, across = Math.abs(s) > Math.abs(c);
+  const put = (kind, ahead, side, long, wide, color) => progAddProp(kind, paintRoot.position.x + ahead * c - side * s, paintRoot.position.z + ahead * s + side * c,
+    across ? wide : long, across ? long : wide, color);
+  if (k === 'wall') put('wall', n.far + 62, n.mid, 4, Math.max(70, n.half * 2 + 40));
+  if (k === 'boxes') {
+    const r = progArena.body + 8;
+    for (const [x, z] of [[n.far + 58, n.mid], [20, r + 55], [-back - 50, -12], [35, -r - 62], [-r - 20, r + 40], [r + 50, -r - 45]]) put('box', x, z, 18, 18);
+  }
+  if (k === 'mats') [2, 4, 3, 1].forEach((col, i) => put('mat', n.far + 24 + i * 24, n.mid, 14, Math.max(60, n.half * 2 + 30), col));
+}
+// ----- the model's ground outline against the boxes and walls -----
+function progHits(p, x, z) {
+  const yaw = paintRoot.rotation.y, b = progArena.box, L = (b.max.x - b.min.x) / 2, W = (b.max.z - b.min.z) / 2, ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2;
+  const c = Math.cos(yaw), s = Math.sin(yaw), cx = x + ox * c + oz * s, cz = z - ox * s + oz * c;
+  const dx = p.x - cx, dz = p.z - cz, w = p.w / 2, d = p.d / 2, C = Math.abs(c), S = Math.abs(s);
+  return Math.abs(dx) < w + L * C + W * S && Math.abs(dz) < d + L * S + W * C &&
+    Math.abs(dx * c - dz * s) < L + w * C + d * S && Math.abs(dx * s + dz * c) < W + w * S + d * C;
+}
+const progSolid = p => p.k === 'wall' || p.k === 'box';
+function progBlocked(x0, z0, x, z) {
+  return progArena.props.some(p => progSolid(p) && progHits(p, x, z) &&
+    // a model that already touches it (after a turn) may still back away
+    (!progHits(p, x0, z0) || Math.hypot(p.x - x, p.z - z) < Math.hypot(p.x - x0, p.z - z0)));
+}
+// a tap on the floor puts an obstacle there; a tap on an obstacle takes it away
+let progTapAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { progTapAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  const a = progTapAt;
+  progTapAt = null;
+  if (!a || !progRun || progRun.ended || !progRun.showsDistance || !progArena.trail) return;
+  if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 7 || performance.now() - a.t > 600) return;
+  const box = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2((e.clientX - box.left) / box.width * 2 - 1, 1 - (e.clientY - box.top) / box.height * 2), camera);
+  const solid = progArena.props.filter(progSolid), hit = raycaster.intersectObjects(solid.map(p => p.mesh), true)[0];
+  if (hit) { progDropProp(solid.find(p => p.mesh === hit.object || p.mesh === hit.object.parent)); return; }
+  if (raycaster.intersectObject(paintRoot, true).length) return;
+  const at = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()), lim = progArena.half - 10;
+  if (!at || Math.abs(at.x) > lim || Math.abs(at.z) > lim) return;
+  if (progHits({ x: at.x, z: at.z, w: 18, d: 18 }, paintRoot.position.x, paintRoot.position.z)) { showToast('שם עומד הרובוט'); return; }
+  progAddProp('box', at.x, at.z, 18, 18);
+});
+
+// ----- where the sensors are and where they look -----
+// Baruch (30.12): "החיישן מרחק מזהה רק את המרחק מול העינים ולא מהצד".
+// A part's front is its mesh's own +Y, on whatever face it is mounted.
+function progEye(m) {
+  const g = m.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox, at = b.getCenter(new THREE.Vector3());
+  at.y = b.max.y;
+  m.updateWorldMatrix(true, false);
+  return { at: at.applyMatrix4(m.matrixWorld), dir: new THREE.Vector3(0, 1, 0).transformDirection(m.matrixWorld),
+    side: new THREE.Vector3(1, 0, 0).transformDirection(m.matrixWorld) };
+}
+const progPart = (run, type) => paintCompMeshes.find(m => m.userData.comp === type && run.rig.has.has(type) && m.parent);
+const progHeading = turn => { const y = progYaw() + (turn || 0); return new THREE.Vector3(Math.cos(y), 0, -Math.sin(y)); };
+// A part drawn on the board sits on the model's wide face, so its eyes
+// look sideways while the model drives. For a run, it can be put on the
+// end that leads (the practice robot has it there from the start).
+let progAimRoot = null;
+const PROG_PRACTICE = 'רובוט לתרגול';
+const progMayAim = () => progAimRoot === paintRoot || (progModelNow() && progModelNow().name === PROG_PRACTICE);
+// turn: how far the driving direction is from the model's own front, before a run knows it
+const progLooksAside = (m, turn) => progEye(m).dir.dot(progHeading(turn)) < 0.8;
+function progAim(m) {
+  if (m.parent !== paintTilt) return null;
+  const old = { mesh: m, pos: m.position.clone(), q: m.quaternion.clone() };
+  const b = (m.geometry.computeBoundingBox(), m.geometry.boundingBox), zMid = m.position.z + (b.max.z + b.min.z) / 2;
+  paintTilt.updateWorldMatrix(true, false);                            // which end leads, in the model's own axes
+  const to = progHeading().transformDirection(paintTilt.matrixWorld.clone().invert()).x, s = Math.sign(to);
+  if (Math.abs(to) < 0.5) return null;
+  let end = null;
+  for (const c of paintCubes.values()) if (c.parent === paintTilt && Math.abs(c.position.z - zMid) < PITCH * 0.75 && (!end || c.position.x * s > end.x * s)) end = c.position;
+  if (!end) return null;
+  m.rotation.set(0, 0, -s * Math.PI / 2);                              // the front turns to the leading end, up stays up
+  m.position.set(end.x, end.y + s * (b.max.x + b.min.x) / 2, old.pos.z);
+  m.updateMatrixWorld(true);
+  return old;
+}
+// the lowest corner of a leaning model stays on the ground
+function progTilt() {
+  if (!progArena.box || !paintRoot) return;
+  const r = Math.PI / 180, x = progHand.tiltX * r, y = progHand.tiltY * r, b = progArena.box, v = new THREE.Vector3();
+  if (paintRoot.rotation.z === x && paintRoot.rotation.x === -y) return;
+  paintRoot.rotation.order = 'YXZ';
+  paintRoot.rotation.z = x;            // plus = to the right / towards the viewer, as the model stands on the screen
+  paintRoot.rotation.x = -y;
+  const e = new THREE.Euler(-y, 0, x, 'YXZ');
+  let low = Infinity;
+  for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) low = Math.min(low, v.set(cx, cy, cz).applyEuler(e).y);
+  paintRoot.position.y = x || y ? b.min.y - low : 0;
+  paintRoot.updateMatrixWorld(true);
+}
+// the spot on the floor that the colour sensor reads: under the front end
+function progSpot() {
+  const yaw = progYaw(), c = Math.cos(yaw), s = -Math.sin(yaw), n = progReach(yaw), p = paintRoot.position;
+  return { x: p.x + (n.far - 1) * c - n.mid * s, z: p.z + (n.far - 1) * s + n.mid * c };
+}
+function progColor() {
+  if (!progArena.box) return 0;
+  const at = progSpot();
+  for (let i = progArena.props.length - 1; i >= 0; i--) {
+    const p = progArena.props[i];
+    if (!progSolid(p) && Math.abs(at.x - p.x) <= p.w / 2 && Math.abs(at.z - p.z) <= p.d / 2) return p.c;
+  }
+  return 0;
+}
+function progPaper(c) {
+  for (const p of progArena.props.filter(q => q.k === 'paper')) progDropProp(p);
+  const at = progSpot();
+  if (c) progAddProp('paper', at.x, at.z, 20, 20, c);
+}
+const progLoud = () => performance.now() < progHand.clap ? 95 : progHand.sound;
+const progRead = sn => sn === 'distance' ? progDistance() : sn === 'color' ? progColor() : sn === 'sound' ? progLoud() : progHand[sn];
+
+// ----- showing what each sensor feels -----
+// Baruch (30.12): "תציג המחשות של תגובות החיישנים". In the scene: the
+// beam in front of the eyes, sound waves into the microphone, the spot
+// the colour sensor reads and a glow on a pressed button. Over the
+// scene: the reading, and whether each condition is met right now.
+function progBuildViz(run) {
+  const v = progArena.viz = {}, u = progUses(run.program.blocks).sensors, g = progArena.group;
+  const glow = (color, opacity) => new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, depthWrite: false, side: THREE.DoubleSide });
+  const rings = (n, color) => Array.from({ length: n }, () => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 8, 36), glow(color, 0.8));
+    g.add(m);
+    return m;
+  });
+  if (u.has('distance') && progPart(run, 'dist')) {
+    const beam = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
+    beam.translate(0, 0.5, 0);
+    v.beam = new THREE.Mesh(beam, glow(0x22c55e, 0.28));
+    v.waves = rings(4, 0x22c55e);
+    v.hand = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 3), new THREE.MeshStandardMaterial({ color: 0xffc89a, roughness: 0.8 }));
+    g.add(v.beam, v.hand);
+  }
+  if (u.has('color') && progPart(run, 'colorsensor')) {
+    const line = new THREE.CylinderGeometry(0.5, 2.6, 1, 16, 1, true);
+    line.translate(0, 0.5, 0);
+    v.look = new THREE.Mesh(line, glow(0xffffff, 0.45));
+    v.spot = new THREE.Mesh(new THREE.TorusGeometry(4, 0.7, 10, 36), new THREE.MeshBasicMaterial({ color: 0x14213d }));
+    v.spot.rotation.x = Math.PI / 2;
+    g.add(v.look, v.spot);
+  }
+  if (u.has('sound') && progPart(run, 'mic')) v.sound = rings(4, 0xdb2777);
+  for (const [k, part] of [['touchExt', 'buttonmod'], ['touchLeft', 'controller'], ['touchRight', 'controller']])
+    if (u.has(k) && progPart(run, part)) (v.touch = v.touch || []).push([k, part, rings(1, 0x1f8a5b)[0]]);
+}
+const PROG_UP = new THREE.Vector3(0, 1, 0), PROG_FRONT = new THREE.Vector3(0, 0, 1);
+function progShowSensors(run, now) {
+  const v = progArena.viz, sec = now / 1000;
+  if (!progArena.group) return;
+  if (v.beam) {
+    const e = progEye(progPart(run, 'dist')), d = progDistance(), len = Math.max(0.5, d);
+    const color = d < 20 ? 0xef4444 : d < 45 ? 0xf59e0b : 0x22c55e;
+    v.beam.material.color.set(color);
+    v.beam.position.copy(e.at);
+    v.beam.quaternion.setFromUnitVectors(PROG_UP, e.dir);
+    v.beam.scale.set(3.2, len, 3.2);
+    v.waves.forEach((w, i) => {
+      const f = (sec * 0.9 + i / 4) % 1;
+      w.material.color.set(color);
+      w.position.copy(e.at).addScaledVector(e.dir, f * len);
+      w.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+      w.scale.setScalar(3.4);
+      w.material.opacity = 0.9 - f * 0.5;
+    });
+    v.hand.visible = progHand.distance < 200;
+    v.hand.position.copy(e.at).addScaledVector(e.dir, progHand.distance + 1.6);
+    v.hand.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+  }
+  if (v.spot) {
+    const at = progSpot(), c = progColor(), eye = progEye(progPart(run, 'colorsensor')).at, to = eye.clone().sub(v.look.position.set(at.x, 0.3, at.z));
+    v.spot.position.set(at.x, 0.5, at.z);
+    v.spot.material.color.set(c ? 0xffffff : 0x14213d);
+    v.look.scale.set(1, to.length(), 1);
+    v.look.quaternion.setFromUnitVectors(PROG_UP, to.normalize());
+    v.look.material.color.set(c ? new THREE.Color(...DATA.colors[PROG_LED[c][1]]) : new THREE.Color(0xffffff));
+  }
+  if (v.sound) {
+    const e = progEye(progPart(run, 'mic')), loud = progLoud() / 100;
+    v.sound.forEach((w, i) => {
+      const f = 1 - (sec * 1.2 + i / 4) % 1;                         // the waves run into the microphone
+      w.visible = loud > 0;
+      w.position.copy(e.at).addScaledVector(e.dir, 2 + f * 34 * loud);
+      w.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+      w.scale.setScalar(3 + f * 14 * loud);
+      w.material.opacity = (1 - f) * 0.9 + 0.1;
+    });
+  }
+  for (const [k, part, ring] of v.touch || []) {
+    const e = progEye(progPart(run, part));
+    ring.visible = progHand[k] > 0;
+    ring.position.copy(e.at).addScaledVector(e.dir, 1);
+    if (part === 'controller') ring.position.addScaledVector(e.side, k === 'touchLeft' ? -PITCH * 0.6 : PITCH * 0.6);
+    ring.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+    ring.scale.setScalar(4 + Math.sin(sec * 9) * 0.6);
+  }
+  for (const c of run.checks || []) {
+    const val = progRead(c.b.sn), on = progTest(run, c.b);
+    const text = progIsTouch(c.b.sn) ? (val > 0 ? 'לחוץ' : 'לא לחוץ') : c.b.sn === 'color' ? (val ? PROG_LED[val][0] : 'אין צבע')
+      : Math.round(val) + (c.b.sn === 'distance' ? ' ס״מ' : c.b.sn === 'sound' ? '' : '°');
+    if (c.out) {
+      c.out.textContent = '\u2068' + text + '\u2069';
+      if (c.dot) c.dot.style.background = val ? rgbCss(PROG_LED[val][1]) : 'transparent';
+      if (c.bar) c.bar.style.width = Math.max(2, val) + '%';
+      if (c.level) c.level.style.transform = 'rotate(' + val + 'deg)';
+    }
+    c.el.classList.toggle('on', on);
+    c.mark.textContent = on ? '✓' : '✗';
+  }
+}
+const PROG_SENSE_ICON = { distance: '📏', tiltX: '📐', tiltY: '📐', color: '🎨', sound: '🔊', touchLeft: '👆', touchRight: '👆', touchExt: '👆' };
+function progBuildChecks(run) {
+  const seen = new Set(), first = new Set();
+  run.checks = [];
+  progHudSense.replaceChildren();
+  progWalk(run.program.blocks, b => {
+    if (b.t !== 'ifSensor' && b.t !== 'waitUntil') return;
+    const key = progCondition(b);
+    if (seen.has(key) || !run.rig.has.has(PROG_SENSOR_PART[b.sn])) return;
+    seen.add(key);
+    const c = { b: b, el: pEl('span', { cls: 'pTest' }), mark: pEl('b', {}) };
+    if (!first.has(b.sn)) {
+      first.add(b.sn);
+      c.out = pEl('b', {});
+      if (b.sn === 'color') c.dot = pEl('i', { cls: 'pDot' });
+      if (b.sn === 'sound') c.bar = pEl('i', {});
+      if (b.sn.startsWith('tilt')) c.level = pEl('i', { cls: 'pTiltBar' });
+      progHudSense.append(pEl('div', { cls: 'pRead' }, PROG_SENSE_ICON[b.sn] + ' ' + PROG_SENSORS[b.sn] + ': ', c.out, c.dot, c.level, c.bar && pEl('span', { cls: 'pBar' }, c.bar)));
+    }
+    c.el.append(c.mark, ' ' + key);
+    progHudSense.append(c.el);
+    run.checks.push(c);
+  });
 }
 function progClearArena() {
   if (!progArena.group) return;
   scene.remove(progArena.group);
   progArena.group.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
-  progArena.group = progArena.trail = progArena.last = null;
+  progArena.group = progArena.trail = progArena.last = progArena.box = null;
+  progArena.props = [];
+  progArena.viz = {};
 }
 function progPenMove() {
   if (!progArena.trail) return;
@@ -68878,16 +69715,32 @@ function progPenMove() {
   progArena.trail.userData.n = n + 1;
   progArena.last = { x: p.x, z: p.z };
 }
-const progYaw = () => paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180;
-// Distance from the model's front to the wall ahead, or to the hand
-// that the slider holds in front of the sensor. The sensor is taken to
-// look where the model drives, wherever it is mounted.
+const progYaw = () => paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180 +
+  (progRun && progRun.rig ? progRun.rig.turn : 0);
+// The free way straight ahead of the eyes, and nothing beside it: up to
+// a wall, an obstacle, the floor (a sensor that looks down) or the hand
+// that the slider holds in front of the sensor.
 function progDistance() {
+  const run = progRun, m = run && run.rig && progPart(run, 'dist');
+  if (!m || !progArena.group) return Math.min(200, progHand.distance);
+  const e = progEye(m), flat = Math.hypot(e.dir.x, e.dir.z);
   let d = 200;
-  if (progArena.group) {
-    const yaw = progYaw(), dir = [Math.cos(yaw), -Math.sin(yaw)], at = [paintRoot.position.x, paintRoot.position.z];
-    const lim = progArena.half - progArena.body;
-    for (const i of [0, 1]) if (Math.abs(dir[i]) > 1e-6) d = Math.min(d, ((dir[i] > 0 ? lim : -lim) - at[i]) / dir[i]);
+  if (e.dir.y < -0.05) d = Math.min(d, Math.max(0, e.at.y) / -e.dir.y);
+  if (flat > 0.2 && progArena.trail) {
+    const h = progArena.half - 1, len = Math.hypot(e.side.x, e.side.z) || 1;
+    const walls = [[-h - 50, 0, 100, 1e4], [h + 50, 0, 100, 1e4], [0, -h - 50, 1e4, 100], [0, h + 50, 1e4, 100]]
+      .concat(progArena.props.filter(progSolid).map(p => [p.x, p.z, p.w, p.d]));
+    for (const off of [-3, 0, 3]) for (const [bx, bz, w, dp] of walls) {     // a beam as wide as the eyes
+      const o = [e.at.x + e.side.x / len * off, e.at.z + e.side.z / len * off], dir = [e.dir.x, e.dir.z];
+      let t0 = 0, t1 = d;
+      [[bx, w], [bz, dp]].forEach(([c, s], i) => {
+        const lo = c - s / 2 - o[i], hi = c + s / 2 - o[i];
+        if (Math.abs(dir[i]) < 1e-6) { if (lo > 0 || hi < 0) t1 = -1; return; }
+        t0 = Math.max(t0, Math.min(lo / dir[i], hi / dir[i]));
+        t1 = Math.min(t1, Math.max(lo / dir[i], hi / dir[i]));
+      });
+      if (t0 <= t1) d = Math.min(d, t0);
+    }
   }
   return Math.max(0, Math.min(d, progHand.distance));
 }
@@ -68914,8 +69767,8 @@ function progDriveBy(rig, dx, dYaw) {
   const x0 = pos.x, z0 = pos.z;
   paintRoot.rotation.y += dYaw;
   const yaw = progYaw(), hx = Math.cos(yaw), hz = -Math.sin(yaw);
-  pos.x = Math.max(-lim, Math.min(lim, x0 + hx * dx));
-  pos.z = Math.max(-lim, Math.min(lim, z0 + hz * dx));
+  const x1 = Math.max(-lim, Math.min(lim, x0 + hx * dx)), z1 = Math.max(-lim, Math.min(lim, z0 + hz * dx));
+  if (!dx || !progBlocked(x0, z0, x1, z1)) { pos.x = x1; pos.z = z1; }
   const mx = pos.x - x0, mz = pos.z - z0;
   for (const w of rig.rolling) rollWheel(w, mx * hx + mz * hz, dYaw);
   camera.position.x += mx; camera.position.z += mz;      // the view goes along
@@ -68956,7 +69809,7 @@ function tickProg(now) {
     m.t -= step;
     if (m.t <= 1e-9) progHalt(run);
   }
-  if (run.showsDistance) progHudDistance.textContent = 'מרחק: ' + Math.round(progDistance()) + ' ס״מ';
+  if (run.rig && !run.ended) { progTilt(); progShowSensors(run, now); }
 }
 
 // ----- lamps, screen, sound -----
@@ -68967,8 +69820,8 @@ function progLamps(run, code) {
   for (const m of run.rig.lamps) { m.userData.progHold = true; if (id) setLampMeshColor(m, id); }
 }
 const progHud = pEl('div', { id: 'progHud' });
-const progHudLed = pEl('canvas', { width: 188, height: 140 }), progHudDistance = pEl('span', {}), progHudToast = pEl('span', {});
-progHud.append(progHudLed, progHudDistance, progHudToast);
+const progHudLed = pEl('canvas', { width: 188, height: 140 }), progHudSense = pEl('div', { id: 'progHudSense' }), progHudToast = pEl('span', {});
+progHud.append(progHudLed, progHudSense, progHudToast);
 sceneEl.append(progHud);
 function progScreen(run, pixels, mesh) {
   for (const m of mesh ? [mesh] : run.rig.screens) { m.userData.progHold = true; redrawLedScreen(m, makeLedDrawing('t', pixels)); }
@@ -69030,7 +69883,7 @@ function progGuard(run) {
 }
 function progTest(run, b) {
   if (!run.rig.has.has(PROG_SENSOR_PART[b.sn])) return false;     // no such sensor: never true
-  const v = b.sn === 'distance' ? progDistance() : progHand[b.sn];
+  const v = progRead(b.sn);
   if (progIsTouch(b.sn)) return (v > 0) === (b.v > 0);
   return b.c === 'less' ? v < b.v : b.c === 'greater' ? v > b.v : Math.abs(v - b.v) < 0.5;
 }
@@ -69135,12 +69988,14 @@ function progRunControls(run) {
     if ((b.t === 'waitVoice' || b.t === 'ifVoice') && b.tx) words.add(b.tx);
   });
   run.showsDistance = used.has('distance');
-  progHudDistance.classList.toggle('show', run.showsDistance);
+  progBuildChecks(run);
   const slider = (k, label, min, max, unit) => {
     const text = () => k === 'distance' && progHand[k] >= 200 ? 'אין' : progHand[k] + unit;
     const out = pEl('output', {}, text());
     const input = pEl('input', { type: 'range', min: String(min), max: String(max), step: '1', 'aria-label': label });
     input.value = progHand[k];
+    if (k === 'tiltX') input.dir = 'ltr';           // right on the slider = right on the screen
+    run.sync.push(() => { input.value = progHand[k]; out.textContent = text(); });
     input.addEventListener('input', () => { progHand[k] = Number(input.value); out.textContent = text(); });
     return pEl('div', { cls: 'pSlide' }, label, input, out);
   };
@@ -69152,11 +70007,21 @@ function progRunControls(run) {
     return b;
   };
   const touches = [...used].filter(progIsTouch);
+  const tilts = used.has('tiltX') ? [['ימינה', 35, 0], ['ישר', 0, 0], ['שמאלה', -35, 0]] : [['קדימה', 0, 35], ['ישר', 0, 0], ['אחורה', 0, -35]];
   progSenseEl.replaceChildren(...[
-    used.has('distance') && slider('distance', '🖐 מכשול לפני החיישן', 0, 200, ' ס״מ'),
-    used.has('tiltX') && slider('tiltX', 'הטיה X', -90, 90, '°'),
-    used.has('tiltY') && slider('tiltY', 'הטיה Y', -90, 90, '°'),
-    used.has('color') && slider('color', 'צבע', 0, 10, ''),
+    used.has('distance') && slider('distance', '🖐 יד לפני החיישן', 0, 200, ' ס״מ'),
+    used.has('distance') && progArena.trail && pEl('div', { cls: 'pPads pScene' }, ['none', 'wall', 'boxes'].map(k => pBtn(PROG_SCENES[k], e => {
+      progSetScene(k);
+      for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+    }, '', { 'aria-pressed': String(progArena.scene === k) }))),
+    used.has('distance') && progArena.trail && pEl('p', { cls: 'pTip' }, 'הקישו על הרצפה כדי להוסיף מכשול, ועל מכשול כדי להוריד אותו.'),
+    used.has('tiltX') && slider('tiltX', '↔ הטיה X', -90, 90, '°'),
+    used.has('tiltY') && slider('tiltY', '↕ הטיה Y', -90, 90, '°'),
+    (used.has('tiltX') || used.has('tiltY')) && pEl('div', { cls: 'pPads' }, tilts.map(([t, x, y]) => pBtn(t, () => { progHand.tiltX = x; progHand.tiltY = y; run.sync.forEach(f => f()); }))),
+    used.has('color') && pEl('p', { cls: 'pTip' }, '🎨 להניח צבע מתחת לחיישן:'),
+    used.has('color') && pEl('div', { cls: 'pPads pPapers' }, [...PROG_FLOOR.map(c => pBtn(progDot(c), () => progPaper(c), '', { 'aria-label': PROG_LED[c][0] })), pBtn('בלי', () => progPaper(0))]),
+    used.has('sound') && slider('sound', '🔊 עוצמת הקול', 0, 100, ''),
+    used.has('sound') && pEl('div', { cls: 'pPads' }, pBtn('👏 מחיאת כף', () => { progHand.clap = performance.now() + 450; progFlash('👏'); })),
     touches.length && pEl('div', { cls: 'pPads' }, touches.map(pad)),
     words.size && pEl('div', { cls: 'pPads' }, [...words].map(w => pBtn('🎤 ' + w, () => {
       if (!progRun || progRun.ended) return;
@@ -69202,13 +70067,28 @@ function progFrame(run) {
   // step back, so there is ground to see the model drive on
   const arm = camera.position.clone().sub(controls.target);
   arm.y *= 1.35;
-  arm.setLength(Math.min(arm.length() * 1.45, controls.maxDistance));
+  arm.setLength(Math.min(arm.length() * (progArena.props.length ? 1.9 : 1.45), controls.maxDistance));
   camera.position.copy(controls.target).add(arm);
   controls.update();
 }
 
 // ----- start, stop, finish -----
-async function progStart(program) {
+// Baruch (30.12): "אם אין את החיישן המתאים הדוגמאות לא יכולות לעבוד,
+// תוסיף הודעה". Before a run that needs a part the model lacks, say
+// which one and offer ways on. The names come from COMP_DEFS through
+// progMissing, so a new sensor only needs its line in PROG_SENSOR_PART.
+function progAskMissing(program, miss) {
+  pSheet((sh, close) => {
+    const go = (t, fn, cls) => pBtn(t, () => { close(); fn(); }, cls);
+    sh.append(pEl('h3', {}, '⚠️ חסר בדגם: ' + miss.join(', ')),
+      pEl('p', {}, 'התוכנית "' + program.name + '" משתמשת ברכיב שאין בדגם הזה, ולכן היא לא תעבוד כמו שצריך.'),
+      pEl('div', { cls: 'pSheetBtns two' }, go('🎨 להוסיף רכיבים בלוח', progAddParts, 'pMain'), go('🖼️ בחירת דגם אחר', () => openGallery('prog')),
+        go('🤖 להריץ על רובוט לתרגול', () => { progBuildPractice(); progShow(); progStart(program); }),
+        go('▶ להריץ בכל זאת', () => progStart(program, true))),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close)));
+  });
+}
+async function progStart(program, anyway, scene0) {
   if (videoRec) { showToast('קודם מסיימים את הקלטת הסרטון'); return; }
   progEnd(true);
   if (!progHasParts()) {
@@ -69218,19 +70098,43 @@ async function progStart(program) {
         pBtn('🤖 להריץ על רובוט לתרגול', () => { close(); progBuildPractice(); progShow(); progStart(program); }), pBtn('סגירה', close))));
     return;
   }
+  const miss = anyway ? [] : progMissing(program.blocks, progRig());
+  if (miss.length) {
+    if (!document.body.classList.contains('progOpen')) openProg();
+    progAskMissing(program, miss);
+    return;
+  }
+  const uses = progUses(program.blocks), rig0 = progRig(), eye0 = paintCompMeshes.find(m => m.userData.comp === 'dist' && m.parent);
+  if (!anyway && uses.sensors.has('distance') && uses.moves && rig0.drive.length && eye0 && !progMayAim() && progLooksAside(eye0, rig0.turn)) {
+    if (!document.body.classList.contains('progOpen')) openProg();
+    pSheet((sh, close) => sh.append(pEl('h3', {}, '👀 העיניים של חיישן המרחק מסתכלות הצידה'),
+      pEl('p', {}, 'החיישן מודד רק ישר מול העיניים שלו. בדגם הזה הוא לא פונה לכיוון הנסיעה, ולכן הוא לא יראה קיר או מכשול שלפני הרובוט.'),
+      pEl('div', { cls: 'pSheetBtns two' }, ...(eye0.parent === paintTilt ? [pBtn('👀 לכוון קדימה ולהריץ', () => { close(); progAimRoot = paintRoot; progStart(program); }, 'pMain')] : []),
+        pBtn('▶ להריץ כמו שהוא', () => { close(); progStart(program, true); })),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close))));
+    return;
+  }
   setRotMode(false);
   setEditMode(null);
   setMotorsOn(false);
   if (!document.body.classList.contains('progOpen')) openProg();
   controls.autoRotate = false;
-  const run = progRun = { program: program, rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
+  const run = progRun = { program: program, anyway: anyway, scene: 'none', sync: [], checks: [], aimed: null, rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
     why: '', heard: [], sounds: new Set(), nowEl: null, showsDistance: false,
-    before: { lit: lampsLit, root: paintRoot, pos: paintRoot && paintRoot.position.clone(), yaw: paintRoot ? paintRoot.rotation.y : 0 } };
+    before: { lit: lampsLit, root: paintRoot, pos: paintRoot && paintRoot.position.clone(), yaw: paintRoot ? paintRoot.rotation.y : 0,
+      order: paintRoot ? paintRoot.rotation.order : 'XYZ' } };
   if (currentId === 'paint_model' && paintRoot) { paintRoot.position.set(0, 0, 0); paintRoot.rotation.y = 0; paintRoot.updateMatrixWorld(true); }
   run.rig = progRig();
   for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
   resetSprings();
-  if (run.rig.drive.length) { progBuildArena(); progPenMove(); }
+  const eyes = progPart(run, 'dist');
+  if (eyes && run.rig.drive.length && progMayAim() && progLooksAside(eyes)) run.aimed = progAim(eyes);
+  if (run.rig.drive.length || uses.sensors.size) {
+    const like = scene0 || (uses.sensors.has('color') ? 'mats' : uses.sensors.has('distance') && uses.moves ? (uses.turns ? 'boxes' : 'wall') : 'none');
+    run.scene = run.rig.drive.length ? like : 'none';
+    progBuildArena(run);
+    if (run.rig.drive.length) progPenMove();
+  }
   let usesLamp = false;
   progWalk(program.blocks, b => { if (b.t === 'led' || b.t === 'seqLamp') usesLamp = true; });
   if (usesLamp) setLampsLit(false);
@@ -69273,7 +70177,9 @@ function progEnd(again) {
   resetSprings();
   if (run.before.root === paintRoot && paintRoot) {
     paintRoot.position.copy(run.before.pos);
-    paintRoot.rotation.y = run.before.yaw;
+    paintRoot.rotation.set(0, run.before.yaw, 0, run.before.order);
+    if (run.aimed) { run.aimed.mesh.position.copy(run.aimed.pos); run.aimed.mesh.quaternion.copy(run.aimed.q); }
+    paintRoot.updateMatrixWorld(true);
     ropeLift = 0;
     for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
   }
@@ -69283,7 +70189,7 @@ function progEnd(again) {
   progRefit();
 }
 document.getElementById('progStopBtn').addEventListener('click', progCancel);
-document.getElementById('progAgainBtn').addEventListener('click', () => { if (progRun) progStart(progRun.program); });
+document.getElementById('progAgainBtn').addEventListener('click', () => { if (progRun) progStart(progRun.program, progRun.anyway, progArena.trail ? progArena.scene : ''); });
 document.getElementById('progDoneBtn').addEventListener('click', () => progEnd());
 
 // ----- the practice robot: every part that the commands use -----
@@ -69296,7 +70202,7 @@ function progPracticeSet() {
   put('motor', 0, 3, { orient: 'v' }); put('bigwheel', 0, 3);
   put('motor', 0, 9, { orient: 'v' }); put('bigwheel', 0, 9);
   put('controller', 2, 6);
-  put('dist', 5, 6, { orient: 'v' });
+  put('dist', 3, 3, { orient: 'v' });             // on the leading end: progBuildPractice aims it
   put('lamp', 5, 5, { color: 'yellow' }); put('lamp', 5, 8, { color: 'yellow' });
   put('buttonmod', 4, 5); put('tilt', 4, 6); put('mic', 4, 7); put('colorsensor', 4, 8);
   return setFromLayers([L]);
@@ -69304,9 +70210,10 @@ function progPracticeSet() {
 // shown in 3D only: the drawing on the board stays as it is
 function progBuildPractice() {
   buildPaintModelFromSet(progPracticeSet());
-  paintModelName = 'רובוט לתרגול';
+  paintModelName = PROG_PRACTICE;
   model3dStale = true;   // the 3D view no longer shows the board's drawing
   progModel = { root: paintRoot, name: paintModelName };
+  progAim(paintCompMeshes.find(m => m.userData.comp === 'dist'));
   updatePaintInfo();
 }
 
@@ -69329,7 +70236,7 @@ const progSavedModel = en => ({ name: en.name, thumb: galleryEntryThumb(en), set
 function progReadyModels() {
   return Object.entries(HOME_EXAMPLES).filter(([, ex]) => ex.run !== 'word').map(([id, ex]) => {
     return { name: ex.name, thumb: homeThumb(id), set: progSetOfEntry(homeEntry(id)) };
-  }).concat({ name: 'רובוט לתרגול', thumb: HOME_ART.robot, set: progPracticeSet() });
+  }).concat({ name: PROG_PRACTICE, thumb: HOME_ART.robot, set: progPracticeSet() });
 }
 function progRenderPick() {
   const q = gallerySearchEl.value.trim();
@@ -69357,6 +70264,7 @@ function progUseModel(m) {
     paintModelName = m.name;
     model3dStale = true;             // the 3D view does not show the board's drawing
     progModel = { root: paintRoot, name: m.name, thumb: m.thumb };
+    if (m.name === PROG_PRACTICE) progAim(paintCompMeshes.find(x => x.userData.comp === 'dist'));
     updatePaintInfo();
     openProg();
   }, 'לתכנת דגם אחר?', 'לבחור את הדגם');
@@ -69364,8 +70272,27 @@ function progUseModel(m) {
 // the editor is where parts are added
 function progAddParts() {
   const en = currentId !== 'paint_model' && galleryEntries().find(e => e.kind === 'model3d' && e.id === currentId);
-  closeProg();
-  if (en) addEntryToBoard(en); else openPaintPanel();
+  if (!progModelNow()) {
+    closeProg();
+    if (en) addEntryToBoard(en); else openPaintPanel();
+    return;
+  }
+  // a chosen model is only in the 3D view: put its drawing on the board
+  const st = progBoardOf(serializePaintModel());
+  homeAskFirst(true, () => {
+    closeProg();
+    const snap = snapshotState();
+    layers = st.layers;
+    layerHidden = [];
+    activeLayer = Math.max(0, layers.findIndex(L => L.comps.length));
+    ropes = st.ropes;
+    chosenSize = null;
+    bindActive();
+    saveBoard();
+    renderBoard();
+    pushUndoIfChanged(snap);
+    openPaintPanel();
+  }, 'להעביר את הדגם ללוח הצביעה?', 'להעביר ללוח');
 }
 const PROG_NO_PARTS = 'בדגם הזה אין רכיבים, ולכן אי אפשר לתכנת אותו. מוסיפים לו מנוע, מנורה או בקר בלוח הצביעה, או בוחרים דגם אחר.';
 function progModelBar() {
@@ -69380,6 +70307,7 @@ function progModelBar() {
 }
 // the shown set as a drawing, so that a saved model can be painted on
 function progBoardOf(set) {
+  set = Object.assign({}, set, { comps: set.comps.filter(cp => partFace(cp) === 'y+') });   // the board shows the front only
   const cells = set.comps.map(compCellOf);
   const max = (list, k) => list.reduce((n, q) => Math.max(n, q[k] + 1), 0);
   const cols = Math.min(MAX_COLS, Math.max(BASE_COLS, max(set.cubes, 'gx'), max(cells, 'col') + 1));
@@ -69433,7 +70361,7 @@ window.__prog = { leave: now => {
 } };
 Object.assign(window.__paintTest, {
   prog: { state: progState, course: () => PROG_COURSE.map(l => l.program()), start: progStart, stop: progCancel, end: () => progEnd(),
-    practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand,
+    practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand, read: progRead, paper: progPaper, scene: progSetScene, props: () => progArena.props.map(p => [p.k, p.x, p.z]),
     distance: progDistance, buildSet: s => buildPaintModelFromSet(s), setFromLayers: setFromLayers,
     hear: w => { if (progRun) progRun.heard.push(w); }, describe: progDescribe,
     info: () => ({ running: !!progRun && !progRun.ended, status: progStatusEl.textContent, steps: progRun ? progRun.steps : 0,
@@ -69558,7 +70486,7 @@ function homeAskFirst(replacesBoard, fn, title, yes) {
     !library.some(e => { const n = entryLayers(e); return n && homeLayersKey(n.layers) === key; });
   if (!drawing && !edited3d) { fn(); return; }
   pAsk(title || 'לפתוח את הדוגמה במקום הדגם שלכם?', drawing
-    ? 'הציור שעל הלוח לא נשמר בשם. הדוגמה תחליף אותו. כל עוד הדף פתוח, "חזור" בלוח הצביעה מחזיר את הציור.'
+    ? 'הציור שעל הלוח לא נשמר בשם. הדגם שתפתחו יחליף אותו. כל עוד הדף פתוח, "חזור" בלוח הצביעה מחזיר את הציור.'
     : 'שיניתם את הדגם בתלת־ממד ולא שמרתם. השינויים האלה יימחקו.', yes || 'לפתוח את הדוגמה', fn);
 }
 function homeLeaveTools() {
