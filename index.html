@@ -1526,14 +1526,13 @@
   .pModel b { flex: 1 1 90px; min-width: 0; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
   .pModel small { display: block; font-size: 13.5px; font-weight: 400; color: #4a5578; }
   #prog .pModel button { font-size: 15px; min-height: 44px; border-color: #7c3aed; color: #4c1d95; }
-  #prog .pModel button[aria-pressed] { flex: 1 0 100%; }
-  @media (max-width: 1023px) and (max-height: 480px) { .pModel { padding: 4px 12px; } #prog .pModel button[aria-pressed] { flex: 0 1 auto; } }
-  #prog .pModel button[aria-pressed="true"] { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
+  .pModel p { flex: 1 0 100%; font-size: 14.5px; line-height: 1.4; background: #fff1dc; border-radius: 10px; padding: 7px 10px; }
+  .pModel.none button { flex: 1 1 auto; }
   .gcard .gBtn.gProg { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px; background: #f1eafe; color: #4c1d95; }
   #gallery.adding .gProg { display: none; }
   #galleryProgNote { display: none; padding: 10px 14px; margin-bottom: 8px; border-radius: 12px; font-size: 16px; font-weight: 700; background: #f1eafe; color: #4c1d95; }
   #gallery.picking #galleryProgNote { display: block; }
-  #gallery.picking .gBtn:not(.gProg) { display: none; }
+  #gallery.picking :is(#galleryLevels, #galleryAdminBar, #galleryAdminBtn) { display: none !important; }
   #gallery.picking .gBtn.gProg { background: #7c3aed; color: #fff; }
   /* on a phone the tools are often closed: the way in stays on the model itself */
   #progFab { display: none; position: absolute; bottom: 46px; left: 50%; transform: translateX(-50%); z-index: 2; min-height: 48px; padding: 6px 20px;
@@ -1597,6 +1596,7 @@
   .pStep { display: flex; align-items: center; justify-content: center; gap: 24px; font-size: 32px; font-weight: 800; }
   .pSheetBtns { display: flex; gap: 8px; margin-top: 16px; }
   .pSheetBtns button { flex: 1; min-height: 50px; font-size: 17px; }
+  .pSheetBtns.two { flex-wrap: wrap; } .pSheetBtns.two button { flex: 1 1 45%; font-size: 15.5px; }
   .pLines { background: #eef2fb; border-radius: 12px; padding: 10px; font-size: 15px; line-height: 1.6; }
 
   /* running */
@@ -57892,7 +57892,7 @@ export {
     <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
   </div>
   <div id="galleryAddNote">➕ בחרו דגם להוספה. הציור שעל הלוח נשאר.</div>
-  <div id="galleryProgNote">🧩 בחרו דגם לתכנות אלפא. הציור שעל הלוח נשאר.</div>
+  <div id="galleryProgNote">🧩 כאן מופיעים רק דגמים שיש בהם רכיבים. לדגם אחר: מוסיפים לו רכיבים בלוח הצביעה ושומרים.</div>
   <input id="gallerySearch" type="search" placeholder="חיפוש דגם…">
   <div id="galleryLevels">
     <button class="gLvlBtn sel" data-lvl="0">הכול</button>
@@ -64691,6 +64691,7 @@ document.getElementById('checkedOkBtn').addEventListener('click', () => {
 
 function renderGallery() {
   updateCheckedUi();
+  if (galleryEl.classList.contains('picking')) return progRenderPick();
   const q = gallerySearchEl.value.trim();
   const allEntries = galleryEntries();
   const hiddenEntries = allEntries.filter(en => {
@@ -64704,9 +64705,7 @@ function renderGallery() {
     .filter(en => !galleryLevelFilter || en.kind !== 'pixel' || en.level === galleryLevelFilter);
   gallerySectionsEl.innerHTML = '';
   let shown = 0;
-  // choosing a model to program: the ones saved here come first
-  const groups = galleryEl.classList.contains('picking') ? [GALLERY_GROUPS[4], ...GALLERY_GROUPS.slice(0, 4)] : GALLERY_GROUPS;
-  for (const g of groups) {
+  for (const g of GALLERY_GROUPS) {
     const inGroup = entries.filter(en => en.group === g);
     if (!inGroup.length) continue;
     const title = document.createElement('div');
@@ -64770,11 +64769,13 @@ function renderGallery() {
         bAdd.addEventListener('click', e => { e.stopPropagation(); addEntryToBoard(en); });
         btns.appendChild(bAdd);
       }
-      const bProg = document.createElement('button');
-      bProg.className = 'gBtn gProg';
-      bProg.textContent = '🧩 תכנות אלפא';
-      bProg.addEventListener('click', e => { e.stopPropagation(); progUseEntry(en); });
-      btns.appendChild(bProg);
+      if (en.kind === 'saved' && progSetOfEntry(en)?.comps.length) {   // only a model with parts can be programmed
+        const bProg = document.createElement('button');
+        bProg.className = 'gBtn gProg';
+        bProg.textContent = '🧩 תכנות אלפא';
+        bProg.addEventListener('click', e => { e.stopPropagation(); progUseModel(progSavedModel(en)); });
+        btns.appendChild(bProg);
+      }
       btns.appendChild(bView);
       btns.appendChild(bDl);
       btns.appendChild(bShare);
@@ -64831,8 +64832,7 @@ function renderGallery() {
       card.appendChild(nm);
       card.appendChild(btns);
       card.addEventListener('click', () =>
-        galleryEl.classList.contains('adding') ? addEntryToBoard(en)
-          : galleryEl.classList.contains('picking') ? progUseEntry(en) : galleryActivate(en));
+        galleryEl.classList.contains('adding') ? addEntryToBoard(en) : galleryActivate(en));
       grid.appendChild(card);
       shown++;
     }
@@ -68190,9 +68190,8 @@ function progRunControls(run) {
   progMissingEl.hidden = !miss.length && !run.rig.stuck;
   progMissingEl.replaceChildren(...(miss.length
     ? ['חסר בדגם הזה: ' + miss.join(', ') + '. פקודות שצריכות את זה לא יעשו כלום. אפשר להוסיף רכיבים בלוח הצביעה, או: ',
-        !paintCompMeshes.some(c => c.userData.comp === 'motor') && paintRoot && currentId === 'paint_model' &&
-          pBtn('🛞 להוסיף בסיס עם גלגלים ולהריץ', () => { const p = run.program; progEnd(true); progUseBase(true); progShow(); progStart(p); }), pBtn('🤖 להריץ על רובוט לתרגול', () => { const p = run.program; progBuildPractice(); progStart(p); })]
-    .filter(Boolean) : run.rig.stuck ? ['הדגם מסובב ולא עומד על הגלגלים, ולכן הוא לא ייסע.'] : []));
+        pBtn('🤖 להריץ על רובוט לתרגול', () => { const p = run.program; progBuildPractice(); progShow(); progStart(p); })]
+    : run.rig.stuck ? ['הדגם מסובב ולא עומד על הגלגלים, ולכן הוא לא ייסע.'] : []));
 }
 function progRunControlsPens() {
   for (const b of progPensEl.querySelectorAll('[data-pen]')) b.setAttribute('aria-pressed', String(b.dataset.pen === (progArena.pen || '')));
@@ -68217,6 +68216,13 @@ function progFrame(run) {
 async function progStart(program) {
   if (videoRec) { showToast('קודם מסיימים את הקלטת הסרטון'); return; }
   progEnd(true);
+  if (!progHasParts()) {
+    pSheet((sh, close) => sh.append(pEl('h3', {}, 'אי אפשר לתכנת את הדגם הזה'), pEl('p', {}, PROG_NO_PARTS),
+      pEl('div', { cls: 'pSheetBtns two' }, pBtn('🎨 להוסיף רכיבים בלוח', () => { close(); progAddParts(); }),
+        pBtn('🖼️ בחירת דגם', () => { close(); openGallery('prog'); }),
+        pBtn('🤖 להריץ על רובוט לתרגול', () => { close(); progBuildPractice(); progShow(); progStart(program); }), pBtn('סגירה', close))));
+    return;
+  }
   setRotMode(false);
   setEditMode(null);
   setMotorsOn(false);
@@ -68305,95 +68311,78 @@ function progBuildPractice() {
   buildPaintModelFromSet(progPracticeSet());
   paintModelName = 'רובוט לתרגול';
   model3dStale = true;   // the 3D view no longer shows the board's drawing
-  progModel = { root: paintRoot, name: paintModelName, plain: null, base: false, own: false };
+  progModel = { root: paintRoot, name: paintModelName };
   updatePaintInfo();
 }
 
 // ----- which model is programmed (Baruch, 30.12: "אני רוצה לבחור את
 // הדגם מהגלריה לתכנות אלפא") -----
-// A chosen model is shown in 3D only; the board's drawing stays. Most
-// gallery models are only cubes, so nothing on them could move: those
-// get a base with wheels, lamps, a controller and sensors, which one
-// tap takes off. plain = the model without the base; own = it is what
-// the user had in 3D, so it goes back to that when programming closes.
-let progModel = null;
+// A chosen model is shown in 3D only; the board's drawing stays. Models
+// are prepared in the editor and Alpha uses the parts they have: "אם
+// הדגם יש לו כבר רכיבים זה עובד אם לא זה לא אפשרי". Nothing is added to
+// a model, and only models with parts are offered.
+let progModel = null;                // { root, name, thumb } of a model shown for programming
 const progModelNow = () => progModel && currentId === 'paint_model' && progModel.root === paintRoot ? progModel : null;
-function progShownSet() {
-  const m = progModelNow();
-  return m && !m.own ? serializePaintModel() : null;
-}
-const progHasMotor = set => set.comps.some(c => c.type === 'motor');
+const progShownSet = () => progModelNow() ? serializePaintModel() : null;
+const progHasParts = () => progRig().has.size > 0;
 function progSetOfEntry(en) {
-  if (en.kind === 'saved' && en.entry.model3d) return JSON.parse(JSON.stringify(en.entry.model3d));
-  const st = stampOfEntry(en);
-  if (!st) return null;
-  const set = setFromLayers(st.layers.map(L => {
-    const b = Array.from({ length: st.h }, () => Array(st.w).fill(null));
-    for (const q of L.cells) b[q.r][q.c] = q.color;
-    return { b: b, comps: L.comps };
+  if (en.entry.model3d) return JSON.parse(JSON.stringify(en.entry.model3d));
+  const n = entryLayers(JSON.parse(JSON.stringify(en.entry)));
+  return n && Object.assign(setFromLayers(n.layers), { ropes: n.ropes || [] });
+}
+const progSavedModel = en => ({ name: en.name, thumb: galleryEntryThumb(en), set: progSetOfEntry(en) });
+function progReadyModels() {
+  return Object.entries(HOME_EXAMPLES).filter(([, ex]) => ex.run !== 'word').map(([id, ex]) => {
+    const st = homeExampleState(ex);
+    return { name: ex.name, thumb: HOME_ART[id], set: Object.assign(setFromLayers(st.layers), { ropes: st.ropes }) };
+  }).concat({ name: 'רובוט לתרגול', thumb: HOME_ART.robot, set: progPracticeSet() });
+}
+function progRenderPick() {
+  const q = gallerySearchEl.value.trim();
+  const saved = galleryEntries().filter(en => en.kind === 'saved').map(progSavedModel).filter(m => m.set && m.set.comps.length);
+  let shown = 0;
+  gallerySectionsEl.replaceChildren(...[['הדגמים שלי', saved], ['דגמים מוכנים עם רכיבים', progReadyModels()]].flatMap(([title, list]) => {
+    list = list.filter(m => m.name.includes(q));
+    shown += list.length;
+    return list.length ? [pEl('div', { cls: 'gSectionTitle' }, title), pEl('div', { cls: 'gGrid' }, ...list.map(m =>
+      pEl('div', { cls: 'gcard', 'data-name': m.name, on: { click: () => progUseModel(m) } },
+        pEl('img', { src: m.thumb, alt: '' }), pEl('div', { cls: 'gname' }, m.name),
+        pEl('div', { cls: 'gBtns' }, pBtn('🧩 לתכנת את הדגם', e => { e.stopPropagation(); progUseModel(m); }, 'gBtn gProg')))))] : [];
   }));
-  set.ropes = st.ropes;
-  return set;
+  galleryEmptyEl.textContent = 'אין דגם עם רכיבים בשם הזה';
+  galleryEmptyEl.classList.toggle('show', shown === 0);
+  return shown;
 }
-function progWithBase(set) {
-  const boxes = set.cubes.map(q => ({ c: q.gx, r: q.gy, k: q.gz, w: 1 }))
-    .concat(set.comps.map(cp => { const q = compCellOf(cp); return { c: q.col, r: q.row, k: q.layer, w: compDims(cp).w }; }));
-  const lim = (fn, d) => boxes.reduce((n, b) => (d > 0 ? Math.max : Math.min)(n, fn(b)), d > 0 ? -Infinity : Infinity);
-  const c0 = lim(b => b.c, -1), wide = lim(b => b.c + b.w, 1) - c0, r0 = lim(b => b.r, -1), k0 = lim(b => b.k, -1), k1 = lim(b => b.k, 1);
-  const w = Math.max(8, wide), mid = (w >> 1) - 1, dc = ((w - wide) >> 1) - c0, dr = 4 - r0;
-  const L = { b: Array.from({ length: 4 }, (_, r) => Array(w).fill(r ? 'blue' : null)), comps: [] };
-  const put = (type, r, c, more) => {
-    if (!set.comps.some(q => q.type === type)) L.comps.push(Object.assign({ type: type, r: r, c: c }, more || {}));
-  };
-  put('motor', 0, 0, { orient: 'v' }); put('motor', 0, w - 2, { orient: 'v' });
-  L.comps.push({ type: 'bigwheel', r: 0, c: 0 }, { type: 'bigwheel', r: 0, c: w - 2 });
-  put('controller', 2, mid);
-  put('dist', 1, mid, { orient: 'v' });
-  put('lamp', 3, mid - 1, { color: 'yellow' }); put('lamp', 3, mid + 2, { color: 'yellow' });
-  put('tilt', 2, mid - 1); put('mic', 2, mid + 2); put('buttonmod', 1, mid - 1); put('colorsensor', 1, mid + 2);
-  const base = setFromLayers([L]);
-  const out = { cubes: [], comps: base.comps.map(c => Object.assign(c, { y: k1 * PITCH })), ropes: [] };
-  for (let k = k0; k <= k1; k++) for (const q of base.cubes) out.cubes.push(Object.assign({}, q, { gz: k }));
-  for (const q of set.cubes) out.cubes.push(Object.assign({}, q, { gx: q.gx + dc, gy: q.gy + dr }));
-  for (const c of set.comps) out.comps.push(Object.assign({}, c, { x: c.x + dc * PITCH, z: c.z + dr * PITCH }));
-  return out;
-}
-function progShowModel(m, base) {
-  buildPaintModelFromSet(base ? progWithBase(m.plain) : JSON.parse(JSON.stringify(m.plain)));
-  paintModelName = m.name;
-  model3dStale = m.own && !base ? m.stale : true;
-  progModel = Object.assign({}, m, { root: paintRoot, base: base });
-  updatePaintInfo();
-}
-function progUseBase(on) {
-  const m = progModelNow();
-  progShowModel(m && m.plain ? m : { name: paintModelName, plain: serializePaintModel(), own: true, stale: model3dStale, edited: undoStack3d.length > 0 }, on);
-}
-function progUseEntry(en) {
-  const set = progSetOfEntry(en);
-  if (!set || !set.cubes.length) { showToast('אין בדגם הזה מה לתכנת'); return; }
+function progUseModel(m) {
+  if (videoRec) { showToast('קודם מסיימים את הקלטת הסרטון'); return; }
   homeAskFirst(false, () => {
     closeGallery();
-    if (videoRec) return;
     setMotorsOn(false);
     progEnd();
-    const base = !progHasMotor(set);
-    progShowModel({ name: en.name, plain: set, own: false, thumb: galleryEntryThumb(en) }, base);
+    buildPaintModelFromSet(m.set);
+    paintModelName = m.name;
+    model3dStale = true;             // the 3D view does not show the board's drawing
+    progModel = { root: paintRoot, name: m.name, thumb: m.thumb };
+    updatePaintInfo();
     openProg();
-    showToast(base ? 'הוספנו לדגם בסיס עם גלגלים, כדי שיוכל לנסוע' : 'נבחר: ' + en.name);
   }, 'לתכנת דגם אחר?', 'לבחור את הדגם');
 }
+// the editor is where parts are added
+function progAddParts() {
+  const en = currentId !== 'paint_model' && galleryEntries().find(e => e.kind === 'model3d' && e.id === currentId);
+  closeProg();
+  if (en) addEntryToBoard(en); else openPaintPanel();
+}
+const PROG_NO_PARTS = 'בדגם הזה אין רכיבים, ולכן אי אפשר לתכנת אותו. מוסיפים לו מנוע, מנורה או בקר בלוח הצביעה, או בוחרים דגם אחר.';
 function progModelBar() {
-  if (currentId !== 'paint_model' || !paintRoot) return pEl('div', { cls: 'pModel' });
-  const m = progModelNow(), plain = m && m.plain;
-  const canBase = plain ? !progHasMotor(plain) && !(m.base && undoStack3d.length) : !paintCompMeshes.some(c => c.userData.comp === 'motor');
-  const on = !!(m && m.base);
-  return pEl('div', { cls: 'pModel' },
+  const m = progModelNow(), has = progHasParts();
+  const built = currentId !== 'paint_model' && DATA.models.find(x => x.id === currentId);
+  return pEl('div', { cls: 'pModel' + (has ? '' : ' none') },
     m && m.thumb && pEl('img', { src: m.thumb, alt: '' }),
-    pEl('b', {}, pEl('small', {}, 'הדגם שמתכנתים'), paintModelName || 'הדגם שלי'),
-    pBtn('🖼️ בחירת דגם', () => openGallery('prog')),
-    canBase && pBtn(on ? '✓ עם בסיס גלגלים, מנורות וחיישנים' : '🛞 להוסיף בסיס עם גלגלים, מנורות וחיישנים',
-      () => { progUseBase(!on); progShow(); progRefit(); }, '', { 'aria-pressed': String(on) }));
+    pEl('b', {}, pEl('small', {}, 'הדגם שמתכנתים'), built ? built.name : paintModelName || 'הדגם שלי'),
+    !has && pEl('p', {}, PROG_NO_PARTS),
+    !has && pBtn('🎨 להוסיף רכיבים בלוח', progAddParts),
+    pBtn('🖼️ בחירת דגם', () => openGallery('prog')));
 }
 // the shown set as a drawing, so that a saved model can be painted on
 function progBoardOf(set) {
@@ -68417,11 +68406,6 @@ function openProg() {
   exitPaintPanel();
   if (rotMode) setRotMode(false);
   if (editMode) setEditMode(null);
-  if (currentId !== 'paint_model') {   // a built-in 3D model: it is programmed through its cubes
-    const en = galleryEntries().find(e => e.kind === 'model3d' && e.id === currentId);
-    const set = en && progSetOfEntry(en);
-    if (set) progShowModel({ name: en.name, plain: set, own: false, thumb: galleryEntryThumb(en) }, true);
-  }
   document.body.classList.add('progOpen');
   progShow();
   progRefit();
@@ -68430,8 +68414,6 @@ function closeProg() {
   if (pSheetClose) pSheetClose();
   progEnd();
   document.body.classList.remove('progOpen');
-  const m = progModelNow();
-  if (m && m.own && m.base) progShowModel(m, false);   // their own model goes back to how it was
   progRefit();
 }
 document.getElementById('progBtn').addEventListener('click', openProg);
@@ -68565,7 +68547,7 @@ function homeExampleState(ex) {
 const homeLayersKey = ls => JSON.stringify(ls.map(L => [L.b, L.comps]));
 let homeOpened = '';
 function homeAskFirst(replacesBoard, fn, title, yes) {
-  const edited3d = (undoStack3d.length > 0 || !!(progModelNow() || {}).edited) &&
+  const edited3d = undoStack3d.length > 0 &&
     !library.some(e => e.model3d && JSON.stringify(e.model3d) === snapshot3d());
   syncActive();
   const key = homeLayersKey(layers);
