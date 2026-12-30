@@ -244,15 +244,28 @@
   #instrHead #instrName { font-size: 22px; font-weight: 800; color: #0b3f74; flex: 1; }
   #instrHead button { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px;
     border-radius: 10px; border: 2px solid #0b5cad; background: #eaf3fc; color: #0b3f74; cursor: pointer; padding: 4px 12px; }
-  #instrBody { max-width: 860px; margin: 0 auto; padding: 16px 14px 40px; }
-  .instrStep { background: #fff; border: 2px solid #d7dee5; border-radius: 14px; padding: 12px; margin-bottom: 14px; }
-  .instrStepTitle { font-size: 19px; font-weight: 800; color: #0b3f74; margin-bottom: 8px; }
-  .instrStep canvas { width: 100%; max-width: 420px; display: block; margin: 0 auto; }
-  .instrParts { background: #fff; border: 2px solid #d7dee5; border-radius: 14px; padding: 12px 16px; }
-  .instrParts h3 { margin: 4px 0 10px; font-size: 20px; color: #0b3f74; }
-  .instrPartRow { display: flex; align-items: center; gap: 10px; font-size: 17px; padding: 4px 0; }
-  .instrSwatch { width: 22px; height: 22px; border-radius: 6px; border: 1px solid #b9c6d2; flex: 0 0 auto; }
-  .instrTotal { font-size: 18px; font-weight: 800; color: #0b3f74; margin-top: 10px; }
+  /* one upright A4 page (see layInstrSheet): #instrBody holds the page as
+     read on the screen and, hidden, the same page at its printed size */
+  #instrBody { max-width: 860px; margin: 0 auto; padding: 14px 10px 40px; }
+  .instrSheet { position: relative; box-sizing: border-box; margin: 0 auto; background: #fff; color: #102a43;
+    display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .instrSheet.onScreen { padding: 14px; border: 1px solid #d7dee5; border-radius: 14px; }
+  .instrSheet.forPrint { display: none; }
+  .instrSheet.forPrint.measuring { display: flex; position: absolute; visibility: hidden; top: 0; right: 0; }
+  .instrSheetHead { flex: none; display: flex; align-items: center; gap: 14px; height: 42px; border-bottom: 2px solid #0b5cad; padding-bottom: 6px; box-sizing: border-box; }
+  .instrSheetHead img { height: 34px; max-width: 200px; object-fit: contain; }
+  .instrSheetHead div { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; color: #0b3f74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .instrSteps { flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; gap: 10px; align-content: space-evenly; justify-content: space-evenly; }
+  .instrStepTitle { height: 22px; line-height: 22px; font-size: 15px; font-weight: 800; color: #0b3f74; text-align: center; white-space: nowrap; }
+  .instrStep canvas { display: block; margin: 0 auto; }
+  .instrParts { flex: none; border-top: 2px solid #d7dee5; padding-top: .4em; line-height: 1.25; }
+  .instrParts h3 { margin: 0 0 .3em; font-size: 1.15em; color: #0b3f74; }
+  .instrPartRows { display: grid; gap: .3em 1em; align-items: center; }
+  .instrPartRow { display: flex; align-items: center; gap: .5em; min-width: 0; overflow-wrap: anywhere; }
+  .instrSwatch { width: 1.4em; height: 1.4em; margin: 0 .45em; border-radius: .3em; border: 1px solid #8fa0b0; box-sizing: border-box; flex: none;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .instrPic { width: 2.3em; height: 2.3em; object-fit: contain; flex: none; }
+  .instrTotal { font-weight: 800; color: #0b3f74; margin-top: .4em; }
   /* ---- session 22: the letter and digit editor ---- */
   #letterEditor { display: none; position: fixed; inset: 0; z-index: 58; background: rgba(20, 30, 40, 0.55);
     align-items: center; justify-content: center; }
@@ -280,10 +293,12 @@
   @media print {
     body > * { display: none !important; }
     #instructions { display: block !important; position: static; overflow: visible; background: #fff; }
-    #instrHead { position: static; }
-    #instrHead button { display: none !important; }
-    .instrStep, .instrParts { break-inside: avoid; }
+    #instrHead, .instrSheet.onScreen { display: none !important; }
+    #instrBody { max-width: none; margin: 0; padding: 0; }
+    .instrSheet.forPrint { display: flex; break-inside: avoid; }
+    html:has(#instructions.open), body:has(#instructions.open) { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
   }
+  @page { size: A4 portrait; margin: 10mm; }
   @media (max-width: 1023px) {
     #sidePanel { width: 60px; overflow-y: hidden; }
     #panelToggle { display: block; flex: 0 0 auto; width: 100%; min-height: 54px; font-size: 24px;
@@ -1286,9 +1301,9 @@
   #soloBar #soloDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
   @media (min-width: 600px) { #soloBar { inset: auto auto 14px 14px; width: 340px; } }
   #sidePanel #editModes #faceModeBtn { flex: 1 0 100%; }
-  .instrOpen { margin: 8px auto 0; max-width: 420px; padding: 0; list-style: none; font-size: 15px; color: #33475c; }
-  .instrOpen b { display: inline-block; min-width: 20px; margin-inline-end: 6px; padding: 0 4px; border-radius: 10px;
-    background: #102a43; color: #ffffff; font-size: 13px; text-align: center; }
+  .instrOpen { margin: .4em 0 0; padding: 0; list-style: none; color: #33475c; }
+  .instrOpen b { display: inline-block; min-width: 1.3em; margin-inline-end: .3em; padding: 0 .25em; border-radius: 1em;
+    background: #102a43; color: #ffffff; font-size: .9em; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #hint { width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; padding: 4px 14px;
     border-radius: 999px; background: rgba(255, 255, 255, .85); color: var(--ui-soft); font-size: 14px; }
 
@@ -1355,7 +1370,7 @@
   #paintMore { background: var(--ui-bg); }
   #textGen input { font-size: 17px; }
   #textGenBtn { font-size: 17px; min-height: 50px; }
-  .libItem, .instrStep, .instrParts { border: 1px solid var(--ui-line); box-shadow: var(--ui-shadow); }
+  .libItem { border: 1px solid var(--ui-line); box-shadow: var(--ui-shadow); }
   .libItem button { font-size: 16px; min-height: 44px; }
 
   /* ================= PORTRAIT: phones, upright tablets ================= */
@@ -66400,14 +66415,22 @@ function resolveSharedEntry() {
 // Board models count tiles as cubes×6 (the app's convention); the
 // built-in tile models count their REAL tiles. Faces removed from a
 // cube in the 3D view (step.open: {'r,c': [faces]}) are not counted.
+// The part itself, for its picture (compPicture): { type, r, c, and
+// whatever it carries — the LED drawing, sequences, spring }.
+function partOf(cp, r, c) {
+  const o = { type: cp.type, r: r, c: c };
+  for (const k of ['orient', 'rot', 'color', 'led']) if (cp[k] !== undefined) o[k] = cp[k];
+  copySeqs(cp, o);
+  return o;
+}
 function stepsFromLayers(ls) {
-  return ls.map(L => {
+  return ls.map((L, z) => {
     const cells = {};
     for (let r = 0; r < L.b.length; r++)
       for (let c = 0; c < L.b[r].length; c++)
         if (L.b[r][c]) cells[r + ',' + c] = L.b[r][c];
-    return { cells: cells, w: L.b[0].length, h: L.b.length,
-      comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c,
+    return { cells: cells, z: z, w: L.b[0].length, h: L.b.length,
+      comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c, part: partOf(cp, cp.r, cp.c),
         color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
         ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
           ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) })) };
@@ -66416,7 +66439,7 @@ function stepsFromLayers(ls) {
 function stepsFromSet(set) {
   const byLayer = new Map();
   const get = gz => {
-    if (!byLayer.has(gz)) byLayer.set(gz, { cells: {}, comps: [], w: 1, h: 1 });
+    if (!byLayer.has(gz)) byLayer.set(gz, { cells: {}, comps: [], z: gz, w: 1, h: 1 });
     return byLayer.get(gz);
   };
   for (const cu of set.cubes) {
@@ -66431,7 +66454,7 @@ function stepsFromSet(set) {
     const cell = compCellOf(cp);
     const s = get(cell.layer);
     const d = compDims(cp);
-    s.comps.push({ type: cp.type, r: cell.row, c: cell.col,
+    s.comps.push({ type: cp.type, r: cell.row, c: cell.col, part: partOf(cp, cell.row, cell.col),
       color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
       ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
         ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) });
@@ -66454,7 +66477,7 @@ function finalizeInstr(name, steps, real) {
     for (const cp of st.comps) {
       const key = cp.type + '|' + (cp.color || '') + '|' +
         (turnsByOrient(cp) ? (cp.orient || 'v') : '') + '|' + (cp.ledName || '') + '|' + (cp.rot || 0) + '|' + (cp.seqText || '');
-      if (!compMap.has(key)) compMap.set(key, { type: cp.type, color: cp.color, orient: cp.orient, rot: cp.rot, ledName: cp.ledName, seqText: cp.seqText, count: 0 });
+      if (!compMap.has(key)) compMap.set(key, { type: cp.type, color: cp.color, orient: cp.orient, rot: cp.rot, ledName: cp.ledName, seqText: cp.seqText, part: cp.part, count: 0 });
       compMap.get(key).count++;
     }
   }
@@ -66521,55 +66544,123 @@ function instructionsDataForEntry(en) {
       const norm = entryLayers(en.entry);
       data = finalizeInstr(en.name, stepsFromLayers(norm ? norm.layers : [emptyLayer()]));
     }
-    const rc = (en.entry.model3d && en.entry.model3d.ropes) ? en.entry.model3d.ropes.length :
-               (en.entry.board && en.entry.board.ropes) ? en.entry.board.ropes.length : 0;
-    if (rc) data.ropeCount = rc;
+    const rp = (en.entry.model3d && en.entry.model3d.ropes) || (en.entry.board && en.entry.board.ropes) || [];
+    if (rp.length) { data.ropeCount = rp.length; data.ropes = validRopes(rp); }
     return data;
   }
   return null;
 }
-function drawStepCanvas(step) {
-  const cell = 18;
-  const cv = document.createElement('canvas');
-  cv.width = step.w * cell + 2;
-  cv.height = step.h * cell + 2;
-  const ctx = cv.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, cv.width, cv.height);
-  for (let r = 0; r < step.h; r++) {
-    for (let c = 0; c < step.w; c++) {
-      const x = 1 + c * cell, y = 1 + (step.h - 1 - r) * cell;
-      ctx.strokeStyle = '#d7dee5';
-      ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1);
-      const col = step.cells[r + ',' + c];
-      if (col) { ctx.fillStyle = rgbCss(col); ctx.fillRect(x + 1, y + 1, cell - 2, cell - 2); }
+// ----- one upright page (Baruch, 30.12: "מתאים הכל לדף אחד עומד, אתה
+// מצלם בגדול את הדגם, דגם = רק חלקים מסומנים בלוח צביעה") -----
+// The model is what is marked on the board: painted cubes and the parts
+// (with their springs). Every layer is cut to the same frame around all
+// of it, so the layers lie over each other in the same place, and no
+// empty square is drawn.
+function instrSprings(data) {        // the empty cells a spring passes through: { z, r, c, up }
+  const out = [];
+  for (const st of data.steps) {
+    const list = st.comps.map(x => x.part);
+    for (const cp of list) {
+      const n = springLenOf(cp), up = n && liesOnMotor(list, cp);
+      for (let i = 1; i <= n; i++) {
+        if (up && i === n) break;
+        const at = up ? { z: st.z, r: cp.r + i, c: cp.c, up: true } : { z: st.z + i, r: cp.r, c: cp.c, up: false };
+        const on = data.steps.find(x => x.z === at.z);
+        if (on && !on.cells[at.r + ',' + at.c] && !on.comps.some(x => covers(x.part, at.r, at.c))) out.push(at);
+      }
     }
   }
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = 'bold 12px Arial, sans-serif';
-  for (const cp of step.comps) {
-    const dd = COMP_DEFS[cp.type];
-    const d = compDims(cp);
-    const x = 1 + (cp.c + d.w / 2) * cell, y = 1 + (step.h - cp.r - d.h / 2) * cell;
-    ctx.fillStyle = cp.type === 'lamp' ? rgbCss(cp.color || 'yellow') : dd.bg;
+  return out;
+}
+function instrFrame(data, springs) {
+  const f = { r0: Infinity, r1: -Infinity, c0: Infinity, c1: -Infinity };
+  const add = (r, c, h, w) => {
+    f.r0 = Math.min(f.r0, r); f.r1 = Math.max(f.r1, r + h - 1);
+    f.c0 = Math.min(f.c0, c); f.c1 = Math.max(f.c1, c + w - 1);
+  };
+  for (const st of data.steps) {
+    for (const k in st.cells) add(...k.split(',').map(Number), 1, 1);
+    for (const x of st.comps) { const d = compDims(x.part); add(x.part.r, x.part.c, d.h, d.w); }
+  }
+  for (const p of springs) add(p.r, p.c, 1, 1);
+  if (f.r0 > f.r1) return { r0: 0, r1: 0, c0: 0, c1: 0, w: 1, h: 1 };   // an empty model
+  return Object.assign(f, { w: f.c1 - f.c0 + 1, h: f.r1 - f.r0 + 1 });
+}
+// one layer, q CSS pixels a square; what the other layers hold is a
+// pale shadow, to show where this layer belongs in the model
+function drawStepCanvas(data, step, f, springs, q) {
+  const dens = Math.min(3, 2400 / (Math.max(f.w, f.h) * q));
+  const cv = document.createElement('canvas');
+  cv.width = Math.ceil((f.w * q + 2) * dens);
+  cv.height = Math.ceil((f.h * q + 2) * dens);
+  cv.style.width = f.w * q + 2 + 'px';
+  cv.style.height = f.h * q + 2 + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.scale(dens, dens);
+  ctx.translate(1, 1);
+  const X = c => (c - f.c0) * q, Y = r => (f.r1 - r) * q;     // the top left corner of a square
+  ctx.fillStyle = '#f0f3f6';
+  for (const st of data.steps) if (st !== step) {
+    for (const k in st.cells) { const [r, c] = k.split(',').map(Number); ctx.fillRect(X(c), Y(r), q, q); }
+    for (const x of st.comps) { const d = compDims(x.part); ctx.fillRect(X(x.part.c), Y(x.part.r + d.h - 1), d.w * q, d.h * q); }
+  }
+  ctx.lineWidth = Math.max(0.6, Math.min(1.5, q / 24));
+  for (const k in step.cells) {
+    const [r, c] = k.split(',').map(Number);
+    ctx.fillStyle = rgbCss(step.cells[k]);
+    ctx.fillRect(X(c), Y(r), q, q);
+    ctx.strokeStyle = 'rgba(16, 42, 67, .55)';
+    ctx.strokeRect(X(c), Y(r), q, q);
+  }
+  ctx.lineCap = 'round';
+  for (const p of springs) if (p.z === step.z) {
+    ctx.save();
+    ctx.translate(X(p.c), Y(p.r));
+    ctx.scale(q / 40, q / 40);
+    const path = new Path2D(p.up ? SPRING_SIDE : SPRING_END);
+    for (const [col, w] of [['#ffffff', 6], ['#5d6b78', 3]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(path); }
+    ctx.restore();
+  }
+  const list = step.comps.map(x => x.part), cells = (r, c) => step.cells[r + ',' + c] || null;
+  const next = data.steps.find(x => x.z === step.z + 1);
+  for (const cp of compsBackToFront(list)) {
+    const d = compDims(cp), at = compPicAt(list, cp, cells);
+    if (cp.type === 'turntable' && !springLenOf(cp))          // the cube it carries, as on the board
+      at.held = liesOnMotor(list, cp) ? cells(cp.r, cp.c) : next ? next.cells[cp.r + ',' + cp.c] : null;
+    compPicOnCanvas(ctx, cp, at, X(cp.c), Y(cp.r + d.h - 1), q);
+  }
+  for (const x of data.ropes || []) {
+    const m = x.motor.layer === step.z ? motorCovering(list, x.motor.r, x.motor.c) : null;
+    if (!m) continue;
+    const d = compDims(m);
     ctx.beginPath();
-    ctx.arc(x, y, cell * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = dd.fg;
-    fillTurnedMark(ctx, cp, x, y);
+    ctx.moveTo(X(m.c) + d.w * q / 2, Y(m.r + d.h - 1) + d.h * q / 2);
+    ctx.lineTo(X(x.anchor.c) + q / 2, Y(x.anchor.r) + q / 2);
+    for (const [col, w] of [['#ffffff', 0.2], ['#8d6e63', 0.1]]) { ctx.strokeStyle = col; ctx.lineWidth = w * q; ctx.stroke(); }
   }
   // cubes with removed faces are numbered; openCubesList says which
-  ctx.font = 'bold 9px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = 'bold ' + q * 0.36 + 'px Arial, sans-serif';
   openCubesOf(step).forEach((o, i) => {
-    const x = 1 + (o.c + 0.68) * cell, y = 1 + (step.h - 1 - o.r + 0.32) * cell;
+    const x = X(o.c) + q * 0.74, y = Y(o.r) + q * 0.26;
     ctx.fillStyle = '#102a43';
     ctx.beginPath();
-    ctx.arc(x, y, 6, 0, Math.PI * 2);
+    ctx.arc(x, y, q * 0.25, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(String(i + 1), x, y + 0.5);
+    ctx.fillText(String(i + 1), x, y + q * 0.02);
   });
+  return cv;
+}
+// a part's picture for the parts list
+function partPicture(cp) {
+  const p = Object.assign({}, cp, { r: 0, c: 0 }), d = compDims(p), q = 112 / Math.max(d.w, d.h);
+  const cv = document.createElement('canvas');
+  cv.className = 'instrPic';
+  cv.width = d.w * q;
+  cv.height = d.h * q;
+  compPicOnCanvas(cv.getContext('2d'), p, compPicAt([p], p, () => null), 0, 0, q);
   return cv;
 }
 function openCubesOf(step) {
@@ -66578,16 +66669,24 @@ function openCubesOf(step) {
     return { r: r, c: c, faces: step.open[k] };
   }).sort((a, b) => b.r - a.r || a.c - b.c);      // top row first, as in the picture
 }
-function openCubesList(step) {
+// cubes that miss the same faces share a line
+function openCubesList(data) {
   const ul = document.createElement('ul');
   ul.className = 'instrOpen';
-  openCubesOf(step).forEach((o, i) => {
-    const li = document.createElement('li');
-    const b = document.createElement('b');
-    b.textContent = i + 1;
-    const names = Object.keys(FACE_NAMES).filter(f => o.faces.includes(f)).map(f => FACE_NAMES[f]);
-    li.append(b, names.length === 1 ? 'קובייה בלי הפאה ה' + names[0] : 'קובייה בלי הפאות: ' + names.join(', '));
-    ul.appendChild(li);
+  data.steps.forEach((step, si) => {
+    const same = new Map();
+    openCubesOf(step).forEach((o, i) => {
+      const names = Object.keys(FACE_NAMES).filter(f => o.faces.includes(f)).map(f => FACE_NAMES[f]);
+      const t = names.length === 1 ? 'בלי הפאה ה' + names[0] : 'בלי הפאות: ' + names.join(', ');
+      same.set(t, (same.get(t) || []).concat(i + 1));
+    });
+    for (const [t, nums] of same) {
+      const li = document.createElement('li');
+      li.append((data.steps.length > 1 ? 'שלב ' + (si + 1) + ', ' : '') + (nums.length > 1 ? 'קוביות ' : 'קובייה '));
+      for (const n of nums) { const b = document.createElement('b'); b.textContent = n; li.append(b); }
+      li.append(t);
+      ul.appendChild(li);
+    }
   });
   return ul;
 }
@@ -66597,27 +66696,10 @@ function colorName(id) {
   return p ? p.name : (COLOR_NAMES[id] || id);
 }
 const instrEl = document.getElementById('instructions');
-function openInstructions(data) {
-  if (!data) return;
-  window.__lastInstrData = data;
-  document.getElementById('instrName').textContent = 'דף הוראות · ' + data.name;
-  if (LOGO && LOGO.logo) document.getElementById('instrLogo').src = LOGO.logo;
-  const body = document.getElementById('instrBody');
-  body.innerHTML = '';
-  data.steps.forEach((st, i) => {
-    const div = document.createElement('div');
-    div.className = 'instrStep';
-    const title = document.createElement('div');
-    title.className = 'instrStepTitle';
-    title.textContent = 'שלב ' + (i + 1) + (data.steps.length > 1 ? ' — שכבה ' + (i + 1) : '');
-    div.appendChild(title);
-    div.appendChild(drawStepCanvas(st));
-    if (st.open) div.appendChild(openCubesList(st));
-    body.appendChild(div);
-  });
+function instrParts(data) {
   const parts = document.createElement('div');
   parts.className = 'instrParts';
-  let html = '<h3>רשימת חלקים</h3>';
+  let html = '<h3>רשימת חלקים</h3><div class="instrPartRows">';
   for (const p of PALETTE) {
     if (!data.colorTiles[p.id]) continue;
     html += '<div class="instrPartRow"><span class="instrSwatch" style="background:' +
@@ -66630,8 +66712,7 @@ function openInstructions(data) {
   }
   for (const cc of data.compCounts) {
     const d = COMP_DEFS[cc.type];
-    html += '<div class="instrPartRow"><span class="instrSwatch" style="background:' +
-      (cc.type === 'lamp' ? rgbCss(cc.color || 'yellow') : d.bg) + '"></span>' +
+    html += '<div class="instrPartRow"><canvas class="instrPic"></canvas><span>' +
       d.name + (cc.type === 'lamp' && !cc.seqText ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
       (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
@@ -66639,18 +66720,103 @@ function openInstructions(data) {
       (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
       (cc.seqText ? ' · ' + (cc.type === 'turntable' ? '' : cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
         : cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
-      ' × ' + cc.count + '</div>';
+      ' ×\u00a0' + cc.count + '</span></div>';
   }
   if (data.ropeCount) {
     html += '<div class="instrPartRow"><span class="instrSwatch" style="background:#8d6e63"></span>' +
       '🪢 חבל × ' + data.ropeCount + '</div>';
   }
-  html += '<div class="instrTotal">סה"כ: ' + data.totalCubes + ' קוביות · ' +
+  html += '</div><div class="instrTotal">סה"כ: ' + data.totalCubes + ' קוביות · ' +
     data.totalTiles + ' אריחי קליקס</div>';
   parts.innerHTML = html;
-  body.appendChild(parts);
-  instrEl.classList.add('open');
+  parts.querySelectorAll('.instrPic').forEach((el, i) => el.replaceWith(partPicture(data.compCounts[i].part)));
+  if (data.steps.some(st => st.open)) parts.appendChild(openCubesList(data));
+  return parts;
 }
+// Lays the whole page out in W x H. The parts list takes the largest
+// type that leaves the model most of the page; then the layers are set
+// in as many columns as make their squares largest. On the screen a very
+// long list may lengthen the page, so that it stays readable on a phone;
+// in print the list shrinks instead.
+function layInstrSheet(sheet, data, W, H, print) {
+  sheet.replaceChildren();
+  sheet.style.width = W + 'px';
+  sheet.style.height = H + 'px';
+  if (print) {
+    const head = document.createElement('div');
+    head.className = 'instrSheetHead';
+    const nm = document.createElement('div');
+    nm.textContent = 'דף הוראות · ' + data.name;
+    if (LOGO && LOGO.logo) { const im = document.createElement('img'); im.alt = ''; im.src = LOGO.logo; head.append(im); }
+    head.append(nm);
+    sheet.append(head);
+  }
+  const stepsEl = document.createElement('div');
+  stepsEl.className = 'instrSteps';
+  const parts = instrParts(data), rows = parts.querySelector('.instrPartRows');
+  sheet.append(stepsEl, parts);
+  const fits = (from, to, share) => {
+    for (let px = from; px >= to; px -= 0.5) {
+      parts.style.fontSize = px + 'px';
+      rows.style.gridTemplateColumns = 'repeat(' + Math.max(1, Math.floor(W / (px * 14))) + ', minmax(0, 1fr))';
+      if (parts.offsetHeight <= H * share) return true;
+    }
+    return false;
+  };
+  if (!fits(17, 13, 0.3) && !fits(15, print ? 10 : 13, 0.42) && !(print && fits(10, 3, 0.55)) && !print)
+    sheet.style.height = H + parts.offsetHeight - H * 0.42 + 'px';
+  const n = data.steps.length, gap = 10, title = n > 1 ? 22 : 0;
+  const springs = instrSprings(data), f = instrFrame(data, springs);
+  const aw = stepsEl.clientWidth, ah = stepsEl.clientHeight;
+  let q = 0;
+  for (let k = 1; k <= n; k++) {
+    const lines = Math.ceil(n / k);
+    q = Math.max(q, Math.min(((aw - gap * (k - 1)) / k - 3) / f.w, ((ah - gap * (lines - 1)) / lines - title - 3) / f.h));
+  }
+  q = Math.max(1, Math.min(q, 150));
+  data.steps.forEach((st, i) => {
+    const div = document.createElement('div');
+    div.className = 'instrStep';
+    if (title) {
+      const t = document.createElement('div');
+      t.className = 'instrStepTitle';
+      t.textContent = 'שלב ' + (i + 1);
+      div.appendChild(t);
+    }
+    div.appendChild(drawStepCanvas(data, st, f, springs, q));
+    stepsEl.appendChild(div);
+  });
+}
+let instrShown = null;               // { data, W } on the screen now
+function layInstrScreen(data) {
+  const body = document.getElementById('instrBody'), cs = getComputedStyle(body);
+  const W = Math.floor(Math.min(794, body.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)));
+  if (instrShown && instrShown.data === data && instrShown.W === W) return;
+  instrShown = { data: data, W: W };
+  layInstrSheet(body.querySelector('.onScreen'), data, W, Math.round(W * 1.414), false);
+}
+// A4 inside 10mm margins is 718 x 1047 CSS pixels. The page is a little
+// shorter, for browsers that keep larger margins of their own.
+const INSTR_PRINT = { w: 716, h: 1000 };
+function openInstructions(data) {
+  if (!data) return;
+  data = Object.assign({}, data, { steps: data.steps.filter(st => st.comps.length || Object.keys(st.cells).length) });
+  window.__lastInstrData = data;
+  document.getElementById('instrName').textContent = 'דף הוראות · ' + data.name;
+  if (LOGO && LOGO.logo) document.getElementById('instrLogo').src = LOGO.logo;
+  const body = document.getElementById('instrBody');
+  body.innerHTML = '<div class="instrSheet onScreen"></div><div class="instrSheet forPrint measuring"></div>';
+  instrEl.classList.add('open');
+  instrEl.scrollTop = 0;
+  instrShown = null;
+  layInstrScreen(data);
+  const paper = body.querySelector('.forPrint');
+  layInstrSheet(paper, data, INSTR_PRINT.w, INSTR_PRINT.h, true);
+  paper.classList.remove('measuring');
+}
+window.addEventListener('resize', () => {
+  if (instrShown && instrEl.classList.contains('open') && !matchMedia('print').matches) layInstrScreen(instrShown.data);
+});
 document.getElementById('instrClose').addEventListener('click', () =>
   instrEl.classList.remove('open'));
 document.getElementById('instrPrint').addEventListener('click', () => window.print());
@@ -66659,7 +66825,7 @@ document.getElementById('instrBtn').addEventListener('click', () => {
   if (currentId === 'paint_model') {
     const sm = serializePaintModel();
     const data = finalizeInstr(currentModelName(), stepsFromSet(sm));
-    if (sm.ropes && sm.ropes.length) data.ropeCount = sm.ropes.length;
+    if (sm.ropes && sm.ropes.length) { data.ropeCount = sm.ropes.length; data.ropes = validRopes(sm.ropes); }
     openInstructions(data);
   } else if (currentId) {
     const m = DATA.models.find(x => x.id === currentId);
