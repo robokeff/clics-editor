@@ -38,6 +38,7 @@
     cursor: pointer; touch-action: manipulation; border-radius: 12px; border: 1.5px solid #b7c7d6; background: #fff; color: #16293d; }
   #placeBar button:disabled { opacity: 0.4; cursor: default; }
   #placeBar #placeOk { flex-grow: 2; min-height: 52px; font-size: 19px; background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+  body:not(.placingTile) #placeTurn { display: none; }
   #placeBar #placeCancel { min-height: 52px; background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
   #paintMain #paintActions > #addModelBtn { flex: 1 1 54%; white-space: normal; line-height: 1.15; background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
   #paintMain #paintActions > #addOneBtn { flex: 1 1 100%; background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
@@ -1287,7 +1288,7 @@
   #faceBtns button:disabled { opacity: .4; cursor: default; }
   #faceBtns button[hidden] { display: none; }
   #sidePanel #editModes { flex-wrap: wrap; }
-  /* one single cube, added and moved in 3D ("single cube" in the script) */
+  /* one single Clics, added and moved in 3D ("single Clics" in the script) */
   #sidePanel #editbar #addOne3d { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #3d8b4f; background: #e8f6ec; color: #1e5c2e; }
   #soloBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
@@ -58005,7 +58006,7 @@ export {
       <button data-solo="near">קרוב</button>
       <button data-solo="far">רחוק</button>
     </div>
-    <div class="row"><button id="soloDone">✓ סיום</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
+    <div class="row"><button id="soloDone">✓ סיום</button><button id="soloTurn">↻ סובב</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
   </div>
   <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
     <div id="partGrip" title="גררו כדי להזיז את החלון"><div id="partMsg" aria-live="polite"></div></div>
@@ -58109,6 +58110,7 @@ export {
       </div>
       <div class="row">
         <button id="placeOk">✓ הוסף כאן</button>
+        <button id="placeTurn">↻ סובב</button>
         <button id="placeCancel">ביטול</button>
       </div>
     </div>
@@ -59221,8 +59223,38 @@ const COMP_DEFS = {
   colorsensor: { name: 'חיישן צבע', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '◐' },
   tilt:        { name: 'חיישן הטיה', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '✕' },
   mic:         { name: 'חיישן קול', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '♫' },
-  buttonmod:   { name: 'מודול כפתור', w: 1, h: 1, bg: '#eceff1', fg: '#b71c1c', mark: '●' }
+  buttonmod:   { name: 'מודול כפתור', w: 1, h: 1, bg: '#eceff1', fg: '#b71c1c', mark: '●' },
+  // one single Clics (see "single Clics" below): on the board only
+  tile:        { name: 'קליקס בודד', w: 1, h: 1, bg: '#ffffff', fg: '#16293d', mark: '' }
 };
+// ----- single Clics (ברוך, 30.12: "בהוספת קליקס בודד הכוונה לפאה אחת") -----
+// One Clics is one face of a cube. On the board it is a part of type
+// 'tile' { r, c, color, face }, alone in its cell, so that it moves,
+// turns, mirrors and is saved like any part; face is the side of the
+// cell it stands on (none = the front). In 3D it is no part but a cube
+// with 5 open faces, which can be edited, coloured and copied there.
+const TILE_FACES = ['y+', 'x+', 'z-', 'x-', 'z+', 'y-'];
+function isTile(cp) { return cp.type === 'tile'; }
+function tileFace(cp) { return TILE_FACES.includes(cp.face) ? cp.face : 'y+'; }
+function tileOpen(face) { return ['x+', 'x-', 'y+', 'y-', 'z+', 'z-'].filter(f => f !== face); }
+function tileCube(cp, layer) { return { gx: cp.c, gy: cp.r, gz: layer, color: cp.color, open: tileOpen(tileFace(cp)) }; }
+// the single face that is left of a cube of the 3D set, or null
+function singleFace(open) {
+  if (!Array.isArray(open)) return null;
+  const left = TILE_FACES.filter(f => !open.includes(f));
+  return left.length === 1 ? left[0] : null;
+}
+// turns: quarter turns clockwise on the board; mirror: 'v' (left-right) or 'h'
+function turnedTile(cp, turns, mirror) {
+  const ring = ['z+', 'x+', 'z-', 'x-'];
+  let f = tileFace(cp), i = ring.indexOf(f);
+  if (i >= 0) {
+    if (mirror && (f[0] === 'x') === (mirror === 'v')) i += 2;
+    f = ring[(i + turns + 4) % 4];
+  }
+  return { color: cp.color, face: f };
+}
+function tilesText(n) { return n ? ' · ' + (n === 1 ? 'קליקס בודד אחד' : n + ' קליקסים בודדים') : ''; }
 // Session 15: a motor's footprint depends on its orientation —
 // On screen the words describe the shape: 'v' is shown as מאוזן (lying
 // wide) and 'h' as מאונך (standing tall), like the parts below. The
@@ -59282,6 +59314,7 @@ function validBoard(b) {
 function validComp(cp) { return validCompIn(cp, COLS, ROWS); }
 function validCompIn(cp, cols, rows) {
   if (!cp || !COMP_DEFS[cp.type]) return false;
+  if (isTile(cp) && !DATA.colors[cp.color]) return false;
   const d = compDims(cp);
   return cp.r >= 0 && cp.c >= 0 &&
     cp.r + d.h <= rows && cp.c + d.w <= cols;
@@ -59377,6 +59410,9 @@ function countBoard() {
 }
 function totalComps() {
   return layers.reduce((n, L) => n + L.comps.length, 0);
+}
+function totalTiles() {
+  return layers.reduce((n, L) => n + L.comps.filter(isTile).length, 0);
 }
 function compAtIn(list, r, c) {
   // Session 14A: a wheel paired with a motor (same cell) wins over
@@ -59481,7 +59517,7 @@ function seqTextOf(cp) {
 // the board/thumbnail background of a component cell: a lamp shows
 // ITS colour, every other component its fixed COMP_DEFS colour
 function compBgOf(cp) {
-  return cp.type === 'lamp' ? rgbCss(lampColorId(cp)) : COMP_DEFS[cp.type].bg;
+  return isTile(cp) ? rgbCss(cp.color) : cp.type === 'lamp' ? rgbCss(lampColorId(cp)) : COMP_DEFS[cp.type].bg;
 }
 function rgbCss(id) {
   const c = DATA.colors[id];
@@ -59679,6 +59715,21 @@ function compPicture(cp, at = {}) {
       fill(ring(29, 37, 0) + ring(0, 28.4, 45), '#fb8c00');
       fill(picDot(40, 40, 9.5), '#f3ead6');
       fill(picPlus(40, 40, 7, 2.4), '#17171a');
+      break;
+    }
+    case 'tile': {                   // one flat Clics with its ears; from the side only its edge is seen
+      const css = rgbCss(cp.color), edge = 'rgba(16, 42, 67, .6)', f = tileFace(cp);
+      fill(picBox(0.5, 0.5, 39, 39, 3), '#ffffff');
+      if (f[0] === 'y') {
+        const d = 'M7 7h5V2.5h6V7h4V2.5h6V7h5v5h4.5v6H33v4h4.5v6H33v5h-5v4.5h-6V33h-4v4.5h-6V33H7v-5H2.5v-6H7v-4H2.5v-6H7z';
+        if (f === 'y+') fill(d, css); else line(d, css, 3);
+        line(d, edge, f === 'y+' ? 1.4 : 0.8);
+        line(picBox(12.5, 12.5, 15, 15, 2), edge, 1);
+      } else {
+        const bar = f === 'x+' ? picBox(31, 2, 7, 36, 2) : f === 'x-' ? picBox(2, 2, 7, 36, 2) : f === 'z+' ? picBox(2, 2, 36, 7, 2) : picBox(2, 31, 36, 7, 2);
+        fill(bar, css);
+        line(bar, edge, 1.4);
+      }
       break;
     }
     case 'lamp': {
@@ -59936,7 +59987,7 @@ function updateBoardCount() {
   const pc = document.getElementById('paintCount');
   pc.classList.remove('warn');
   pc.textContent =
-    countBoard() + ' קוביות מצוירות · ' + totalComps() + ' רכיבים על הלוח';
+    countBoard() + ' קוביות מצוירות · ' + (totalComps() - totalTiles()) + ' רכיבים על הלוח' + tilesText(totalTiles());
   updateLayerCounts();
 }
 // the shared "counters changed" refresh (board counter + the 3D
@@ -59982,6 +60033,13 @@ function turnCompAt(r, c) {
 }
 // step: quarter turns clockwise (a two-cell part has only two states)
 function turnComp(cp, step) {
+  if (isTile(cp)) {
+    cp.face = TILE_FACES[(TILE_FACES.indexOf(tileFace(cp)) + step + 6) % 6];
+    saveBoard();
+    renderBoard();
+    updateCounts();
+    return { ok: true, msg: 'הקליקס עומד עכשיו בפאה ה' + FACE_NAMES[cp.face] };
+  }
   if (!turnsByOrient(cp) && !TURNABLE.has(cp.type))
     return { ok: false, msg: COMP_DEFS[cp.type].name + ' נראה אותו דבר מכל כיוון' };
   const turned = Object.assign({}, cp);
@@ -60028,6 +60086,7 @@ function moveSelected(dr, dc) {
   if (moved.some(m => components.some(o => !group.includes(o) &&
       rectsOverlap(compRectOf(m), compRectOf(o)) && !pairCompatible(m, o))))
     return selMessage('יש שם רכיב אחר', true);
+  if (isTile(cp) && board[cp.r + dr][cp.c + dc]) return selMessage('יש שם קובייה', true);
   const snap = snapshotState();
   const sameRun = selLastMove === snap && undoStack.length > 0;
   for (const o of group) {
@@ -60518,6 +60577,14 @@ function paintAt(x, y, isDown) {
     else if (isDown) attachCubeOnBoard(onPart);
     return;
   }
+  if (onPart && isTile(onPart)) {            // a single Clics takes the colour
+    if (onPart.color !== selectedColor) {
+      onPart.color = selectedColor;
+      saveBoard();
+      renderBoard();
+    }
+    return;
+  }
   if (onPart) return;                        // components are erased, not painted over
   const spring = !board[r][c] && springThrough(activeLayer, r, c);
   if (spring) {                              // the spring takes up this cell
@@ -60693,9 +60760,9 @@ function renderLayerList() {
 function updateLayerCounts() {
   document.querySelectorAll('#layerList .layerCount').forEach((el, k) => {
     if (!layers[k]) return;
-    const n = countLayerCells(layers[k]), m = layers[k].comps.length;
+    const n = countLayerCells(layers[k]), t = layers[k].comps.filter(isTile).length, m = layers[k].comps.length - t;
     el.textContent = (n === 1 ? 'קובייה אחת' : n + ' קוביות') +
-      (m ? ' · ' + (m === 1 ? 'רכיב אחד' : m + ' רכיבים') : '');
+      (m ? ' · ' + (m === 1 ? 'רכיב אחד' : m + ' רכיבים') : '') + tilesText(t);
   });
 }
 function toggleLayerShown(k) {
@@ -61535,7 +61602,7 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
 }));
 let paintRoot = null, paintTilt = null;
 let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'part' | null
-let solo = null;                   // the single cube being placed in 3D (addSolo)
+let solo = null;                   // the single Clics being placed in 3D (addSolo)
 let partDrag = null;               // the parts window while it is dragged: { id, x, y, dx, dy }
 let partType = null;               // parts in 3D: the part a tap adds
 let partPicked = null;             // and the mesh of the one that is outlined
@@ -63361,15 +63428,16 @@ function escHtml(v) {
 }
 function openFacesText() {
   let n = 0;
-  for (const m of paintCubes.values()) n += m.userData.open.length;
+  for (const m of paintCubes.values()) if (!singleFace(m.userData.open)) n += m.userData.open.length;
   return n ? ' · ' + (n === 1 ? 'פאה אחת הוסרה' : n + ' פאות הוסרו') : '';
 }
 function updatePaintInfo() {
   refreshWordBtn();
   if (currentId === 'paint_model') {
+    const tiles = [...paintCubes.values()].filter(m => singleFace(m.userData.open)).length;
     document.getElementById('info').innerHTML =
-      '<b>' + escHtml(paintModelName || 'הדגם שלי') + '</b> · ' + paintCubes.size + ' קוביות · ' +
-      paintCompMeshes.length + ' רכיבים' + openFacesText();
+      '<b>' + escHtml(paintModelName || 'הדגם שלי') + '</b> · ' + (paintCubes.size - tiles) + ' קוביות · ' +
+      paintCompMeshes.length + ' רכיבים' + tilesText(tiles) + openFacesText();
   }
 }
 // ----- parts on every side of a cube (ברוך, 30.12: "אפשרות להוסיף
@@ -64234,6 +64302,10 @@ function setFromLayers(ls) {
       }
     }
     for (const cp of L.comps) {
+      if (isTile(cp)) {
+        if (!L.b[cp.r][cp.c]) cubes.push(tileCube(cp, k));
+        continue;
+      }
       const def = compDims(cp);
       const o = { type: cp.type, x: (cp.c + (def.w - 1) / 2) * PITCH, y: k * PITCH, z: cp.r * PITCH };
       if (cp.type === 'lamp') o.color = lampColorId(cp);
@@ -64460,20 +64532,24 @@ function cellNextTo(hit) {
   return [u.gx + d[0], u.gy + d[2], u.gz + d[1]];
 }
 
-// ----- single cube (ברוך, 30.12: "להוסיף קליקס בודד") -----
-// The button puts one cube in the chosen colour on the ground beside
-// the model. It is a cube of the model like any other, one undo step;
-// until "סיום" it is outlined and moves with the arrows, or sticks to
-// the cube face that is tapped. solo: { mesh, pre (before it was
-// added), radius (the model's own, for the view) }
-const soloLine = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(PITCH * 1.12, PITCH * 1.12, PITCH * 1.12)),
+// ----- single Clics in 3D (ברוך, 30.12: "להוסיף קליקס בודד", "הכוונה
+// לפאה אחת") -----
+// The button puts one Clics, one face, in the chosen colour on the
+// ground beside the model, as one undo step. Until "סיום" it is
+// outlined, moves with the arrows, turns to another side of its cell,
+// or sticks to the cube that is tapped. In the model it is a cube with
+// 5 open faces, or it closes a face of an open cube of its colour.
+// solo: { cell, face (where it is asked to be), at (where it stands,
+//         soloSpot), mesh (the cube it is in), color, pre (the model
+//         before it), radius (the model's own, for the view) }
+const soloLine = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(PITCH * 1.02, PITCH * 1.02, PITCH * 0.2)),
   new THREE.LineBasicMaterial({ color: 0xe65100, toneMapped: false, depthTest: false, transparent: true }));
 soloLine.renderOrder = 11;
 let soloViewKey = '';
 const soloBarEl = document.getElementById('soloBar');
 // the space the rest of the model takes, in cells
 function soloRoom() {
-  const own = solo && solo.mesh;
+  const own = solo && solo.at && !solo.at.joined && solo.mesh;
   const cells = [...paintCubes.values()].filter(m => m !== own).map(m => [m.userData.gx, m.userData.gy, m.userData.gz]);
   for (const m of paintCompMeshes) {
     const c = m.userData.cell, d = compDims(Object.assign({ type: m.userData.comp }, m.userData));
@@ -64486,9 +64562,22 @@ function soloRoom() {
   lo[1] = Math.max(0, lo[1]);
   return { lo: lo, hi: hi };
 }
-function soloFree(x, y, z) {
-  const m = paintCubes.get(key3(x, y, z));
-  return !m || m === (solo && solo.mesh);
+const faceDir = f => [0, 1, 2].map(i => i === 'xzy'.indexOf(f[0]) ? (f[1] === '+' ? 1 : -1) : 0);   // in cells: [gx, gy, gz]
+const faceAcross = f => f[0] + (f[1] === '+' ? '-' : '+');
+// Where a Clics asked to be on `face` of `cell` can stand: in an empty
+// cell, or where an open cube of its colour misses that face. A cube has
+// one colour, so beside a cube of another colour the Clics belongs to
+// the cell on its other side, a hair's breadth away. null = no place.
+function soloSpot(cell, face, color) {
+  const other = [cell.map((v, i) => v + faceDir(face)[i]), faceAcross(face)];
+  for (const [at, f] of [[cell, face], other]) {
+    if (at[1] < 0) continue;
+    const m = paintCubes.get(key3(...at)), mine = solo && solo.at && m && m === solo.mesh;
+    if (!m || (mine && !solo.at.joined)) return { cell: at, face: f, joined: false };
+    if (m.userData.color === color && (m.userData.open.includes(f) || (mine && solo.at.face === f)))
+      return { cell: at, face: f, joined: true };
+  }
+  return null;
 }
 function addSolo() {
   if (currentId !== 'paint_model' || !paintRoot) return;
@@ -64496,8 +64585,8 @@ function addSolo() {
   if (solo) endSolo();
   if (editMode !== 'solo') setEditMode('solo');
   const room = soloRoom(), pre = snapshot3d();
-  solo = { mesh: null, pre: pre, radius: paintRoot.userData.sphere.radius };
-  putSolo(paintCubes.size || paintCompMeshes.length ? room.hi[0] + 2 : 0, room.lo[1], Math.max(0, room.lo[2]));
+  solo = { mesh: null, at: null, color: selectedColor, pre: pre, radius: paintRoot.userData.sphere.radius };
+  putSolo([paintCubes.size || paintCompMeshes.length ? room.hi[0] + 2 : 0, room.lo[1], Math.max(0, room.lo[2])], 'y+');
   pushUndo3d(pre);
   document.body.classList.add('soloMode');
   if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) {   // give the model the whole width
@@ -64507,22 +64596,38 @@ function addSolo() {
   soloViewKey = '';
   requestAnimationFrame(() => { resize(); tickSolo(); fitSolo(); });
 }
-// (re)builds the cube in its new cell, so that it leaves a rotating
-// part, or joins one, like any other cube
-function putSolo(x, y, z) {
-  const color = solo.mesh ? solo.mesh.userData.color : selectedColor;
-  const open = solo.mesh ? solo.mesh.userData.open : [];
+// takes it out of the model
+function liftSolo() {
   soloLine.removeFromParent();
-  if (solo.mesh) removeCubeMesh(solo.mesh);
-  addCubeMesh(x, y, z, color, open);
+  if (!solo.at) return;
+  if (solo.at.joined) setCubeOpen(solo.mesh, solo.mesh.userData.open.concat(solo.at.face));
+  else removeCubeMesh(solo.mesh);
+  solo.at = solo.mesh = null;
+}
+// puts it in its new place, so that it leaves a rotating part, or
+// joins one, like any other cube; false = there is no place there
+function putSolo(cell, face, color = solo.color) {
+  const at = soloSpot(cell, face, color);
+  if (!at) return false;
+  liftSolo();
+  Object.assign(solo, { cell: cell, face: face, color: color });
+  const host = paintCubes.get(key3(...at.cell));
+  if (host) setCubeOpen(host, host.userData.open.filter(f => f !== at.face));
+  else addCubeMesh(...at.cell, color, tileOpen(at.face));
   if (turntableSpinners.length) reseat3d();
   if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
-  solo.mesh = paintCubes.get(key3(x, y, z));
+  solo.at = Object.assign(at, { joined: !!host });
+  solo.mesh = paintCubes.get(key3(...at.cell));
+  const plate = facePlate(at.face, 1, 1);
+  soloLine.position.copy(plate.position);
+  soloLine.quaternion.copy(plate.quaternion);
+  plate.geometry.dispose();
   solo.mesh.add(soloLine);
-  // the view has to hold the cube too
-  const s = paintRoot.userData.sphere, at = paintRoot.worldToLocal(solo.mesh.getWorldPosition(new THREE.Vector3()));
-  s.radius = Math.max(solo.radius, at.distanceTo(s.center) + PITCH * 0.9);
+  // the view has to hold it too
+  const s = paintRoot.userData.sphere, p = paintRoot.worldToLocal(solo.mesh.getWorldPosition(new THREE.Vector3()));
+  s.radius = Math.max(solo.radius, p.distanceTo(s.center) + PITCH * 0.9);
   updatePaintInfo();
+  return true;
 }
 function endSolo() {
   if (!solo) return;
@@ -64534,8 +64639,7 @@ function endSolo() {
 function removeSolo() {
   if (!solo) return;
   const pre = solo.pre, radius = solo.radius;
-  soloLine.removeFromParent();
-  removeCubeMesh(solo.mesh);
+  liftSolo();
   if (turntableSpinners.length) reseat3d();
   if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));
   paintRoot.userData.sphere.radius = radius;
@@ -64545,9 +64649,14 @@ function removeSolo() {
   setEditMode(null);
 }
 function colorSolo() {
-  if (!solo || solo.mesh.userData.color === selectedColor) return;
-  solo.mesh.userData.color = selectedColor;
-  setCubeOpen(solo.mesh, solo.mesh.userData.open);
+  if (solo && solo.color !== selectedColor && !putSolo(solo.cell, solo.face, selectedColor)) showToast('אין כאן מקום לקליקס בצבע הזה');
+}
+// the next side of its cell that is free
+function turnSolo() {
+  if (!solo) return;
+  const i = TILE_FACES.indexOf(solo.face);
+  for (let k = 1; k < 6; k++) if (putSolo(solo.cell, TILE_FACES[(i + k) % 6])) return;
+  showToast('אין כאן מקום לסובב');
 }
 // Right and far are as seen now, also after the view was turned.
 function soloStep(dir) {
@@ -64565,23 +64674,37 @@ function soloStep(dir) {
 }
 function moveSolo(dir) {
   if (!solo) return;
-  const d = soloStep(dir), u = solo.mesh.userData, room = soloRoom(), at = [u.gx, u.gy, u.gz];
-  do { at.forEach((v, i) => { at[i] = v + d[i]; }); } while (!soloFree(...at));   // past the cubes in its way
+  const d = soloStep(dir), room = soloRoom(), at = solo.cell.slice();
+  do { at.forEach((v, i) => { at[i] = v + d[i]; }); } while (!soloSpot(at, solo.face, solo.color) && at[1] >= 0);   // past what is in its way
   const past = at.some((v, i) => d[i] && (v < room.lo[i] - (i === 1 ? 0 : 8) || v > room.hi[i] + 8));
   if (past) { showToast('אי אפשר להזיז רחוק יותר'); return; }
-  putSolo(...at);
+  putSolo(at, solo.face);
   fitSolo(true);
 }
+// A tap on a side of a cube: the Clics goes on from the cube's edge, in
+// line with its front, or as a floor before it. The turn button changes
+// that. A tap into the open side of a cube closes it.
 function handleSoloTap(hits) {
-  const hit = hits.find(h => h.object !== solo.mesh && h.object.parent !== solo.mesh);
+  const hit = hits.find(h => {
+    const o = h.object, m = o.userData.hole ? o.parent : o;
+    return m !== solo.mesh || (solo.at.joined && (o.userData.hole || hitFace(h) !== solo.at.face));
+  });
   if (!hit) return;
-  if (hit.object.userData.comp || hit.object.userData.spring) { showToast('יש כאן רכיב. לחצו על פאה של קובייה'); return; }
-  const at = cellNextTo(hit);
-  if (at[1] < soloRoom().lo[1] || !soloFree(...at)) { showToast('אין כאן מקום פנוי'); return; }
-  putSolo(...at);
+  const u = hit.object.userData;
+  if (u.comp || u.spring) { showToast('יש כאן רכיב. לחצו על פאה של קובייה'); return; }
+  let cell, face;
+  if (u.hole) {
+    const c = hit.object.parent.userData;
+    [cell, face] = [[c.gx, c.gy, c.gz], u.hole];
+  } else {
+    cell = cellNextTo(hit);
+    const c = u, side = 'xzy'[[cell[0] - c.gx, cell[1] - c.gy, cell[2] - c.gz].findIndex(v => v)];
+    face = solo.face[0] !== side ? solo.face : side === 'y' ? 'z-' : 'y+';
+  }
+  if (cell[1] < soloRoom().lo[1] || !putSolo(cell, face)) { showToast('אין כאן מקום פנוי'); return; }
   fitSolo(true);
 }
-// the whole model with its new cube, in the part of the canvas that the
+// the whole model with its new Clics, in the part of the canvas that the
 // bar leaves free; onlyOut = never come closer while it is being moved
 function fitSolo(onlyOut) {
   if (!solo && editMode !== 'part') return;
@@ -64614,6 +64737,7 @@ document.getElementById('addOne3d').addEventListener('click', addSolo);
 document.getElementById('soloMore').addEventListener('click', addSolo);
 document.getElementById('soloDone').addEventListener('click', () => { if (solo) setEditMode(null); });
 document.getElementById('soloRemove').addEventListener('click', removeSolo);
+document.getElementById('soloTurn').addEventListener('click', turnSolo);
 soloBarEl.querySelectorAll('[data-solo]').forEach(b => b.addEventListener('click', () => moveSolo(b.dataset.solo)));
 window.addEventListener('keydown', e => {
   if (!solo || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
@@ -64636,6 +64760,7 @@ const partLine = new THREE.LineSegments(new THREE.BufferGeometry(), soloLine.mat
 partLine.renderOrder = 11;
 partLine.raycast = () => {};
 for (const [type, def] of Object.entries(COMP_DEFS)) {
+  if (type === 'tile') continue;       // it has a button of its own
   const b = document.createElement('button');
   b.dataset.part = type;
   const img = document.createElement('img'), t = document.createElement('span');
@@ -65134,7 +65259,7 @@ function validModel3d(s) {
   return s && Array.isArray(s.cubes) && Array.isArray(s.comps) &&
     s.cubes.every(cu => cu && DATA.colors[cu.color] &&
       Number.isFinite(cu.gx) && Number.isFinite(cu.gy) && Number.isFinite(cu.gz)) &&
-    s.comps.every(cp => cp && COMP_DEFS[cp.type] &&
+    s.comps.every(cp => cp && COMP_DEFS[cp.type] && !isTile(cp) &&
       Number.isFinite(cp.x) && Number.isFinite(cp.y) && Number.isFinite(cp.z));
 }
 // An entry's board may be in ANY saved shape (old {b, comps} or the
@@ -65168,12 +65293,15 @@ function saveLibrary() {
 }
 let library = loadLibrary();
 function entryCounts(e) {
-  if (e.model3d) return { cubes: e.model3d.cubes.length, comps: e.model3d.comps.length };
+  if (e.model3d) {
+    const t = e.model3d.cubes.filter(cu => singleFace(cu.open)).length;
+    return { cubes: e.model3d.cubes.length - t, comps: e.model3d.comps.length, tiles: t };
+  }
   const norm = entryLayers(e);
-  if (!norm) return { cubes: 0, comps: 0 };
-  let n = 0, cp = 0;
-  for (const L of norm.layers) { n += countLayerCells(L); cp += L.comps.length; }
-  return { cubes: n, comps: cp };
+  if (!norm) return { cubes: 0, comps: 0, tiles: 0 };
+  let n = 0, cp = 0, t = 0;
+  for (const L of norm.layers) { n += countLayerCells(L); cp += L.comps.length; t += L.comps.filter(isTile).length; }
+  return { cubes: n, comps: cp - t, tiles: t };
 }
 function fmtDate(iso) {
   const d = new Date(iso);
@@ -65193,7 +65321,7 @@ function renderLibrary() {
     b.textContent = entry.name;
     const sub = document.createElement('span');
     const cnt = entryCounts(entry);
-    sub.textContent = fmtDate(entry.date) + ' · ' + cnt.cubes + ' קוביות · ' + cnt.comps + ' רכיבים';
+    sub.textContent = fmtDate(entry.date) + ' · ' + cnt.cubes + ' קוביות · ' + cnt.comps + ' רכיבים' + tilesText(cnt.tiles);
     meta.appendChild(b);
     meta.appendChild(sub);
     const loadBtn = document.createElement('button');
@@ -66226,9 +66354,17 @@ document.getElementById('galleryBack').addEventListener('click', closeGallery);
 gallerySearchEl.addEventListener('input', renderGallery);
 
 document.getElementById('addModelBtn').addEventListener('click', () => openGallery(true));
-// one single cube in the chosen colour (ברוך, 30.12), placed like a model
-document.getElementById('addOneBtn').addEventListener('click', () =>
-  startPlacing(makeStamp('קליקס בודד', [{ cells: [{ r: 0, c: 0, color: selectedColor }], comps: [] }])));
+// one single Clics in the chosen colour, placed like a model
+document.getElementById('addOneBtn').addEventListener('click', () => {
+  startPlacing(makeStamp('קליקס בודד', [{ cells: [], comps: [{ type: 'tile', r: 0, c: 0, color: selectedColor, face: 'y+' }] }]));
+  if (placing) document.body.classList.add('placingTile');
+});
+document.getElementById('placeTurn').addEventListener('click', () => {
+  const cp = placing.stamp.layers[0].comps[0];
+  cp.face = TILE_FACES[(TILE_FACES.indexOf(tileFace(cp)) + 1) % 6];
+  drawStamp();
+  showToast('הקליקס עומד בפאה ה' + FACE_NAMES[cp.face]);
+});
 
 // ----- adding to the drawing (Baruch, 30.12: "להוסיף ללוח צביעה
 // דגמים מהגלריה", "להוסיף כמה מילים על הלוח צביעה") -----
@@ -66287,8 +66423,12 @@ function stampOfEntry(en) {
   const back = cubes.reduce((n, q) => Math.min(n, q.gz), 0);
   const depth = cubes.reduce((n, q) => Math.max(n, q.gz + 1), ls.length) - back;
   if (!cubes.length || depth > MAX_LAYERS) return makeStamp(en.name, ls, norm.ropes);
-  const out = Array.from({ length: depth }, (_, k) => ({ cells: [], comps: ls[k + back] ? ls[k + back].comps : [] }));
-  for (const q of cubes) out[q.gz - back].cells.push({ r: q.gy, c: q.gx, color: q.color });
+  const out = Array.from({ length: depth }, (_, k) => ({ cells: [], comps: ls[k + back] ? ls[k + back].comps.filter(cp => !isTile(cp)) : [] }));
+  for (const q of cubes) {
+    const face = singleFace(q.open);
+    if (face) out[q.gz - back].comps.push({ type: 'tile', r: q.gy, c: q.gx, color: q.color, face: face });
+    else out[q.gz - back].cells.push({ r: q.gy, c: q.gx, color: q.color });
+  }
   return makeStamp(en.name, out, norm.ropes.map(x => ({ cells: x.cells,
     motor: Object.assign({}, x.motor, { layer: x.motor.layer - back }),
     anchor: Object.assign({}, x.anchor, { layer: x.anchor.layer - back }) })));
@@ -66362,7 +66502,9 @@ function coveredCells() {
     const L = layers[k0 + i];
     if (!L) return;
     for (const u of S.cells) if (L.b[u.r + p.r][u.c + p.c]) n++;
-    n += L.comps.filter(cp => S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o)))).length;
+    n += L.comps.filter(cp => S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o))) ||
+      (isTile(cp) && S.cells.some(u => u.r + p.r === cp.r && u.c + p.c === cp.c))).length;
+    n += S.comps.filter(o => isTile(o) && L.b[o.r + p.r][o.c + p.c]).length;
   });
   return n;
 }
@@ -66464,7 +66606,7 @@ function dragStamp(e) {
 function endPlacing() {
   placing = null;
   stampEl.remove();
-  document.body.classList.remove('placing');
+  document.body.classList.remove('placing', 'placingTile');
   requestAnimationFrame(fitGrid);
 }
 function cancelPlacing() {
@@ -66485,7 +66627,9 @@ function commitPlacing() {
   s.layers.forEach((S, i) => {
     const L = layers[k0 + i];
     for (const u of S.cells) L.b[u.r + p.r][u.c + p.c] = u.color;
-    L.comps = L.comps.filter(cp => !S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o))));
+    L.comps = L.comps.filter(cp => !S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o))) &&
+      !(isTile(cp) && L.b[cp.r][cp.c]));
+    for (const o of S.comps) if (isTile(o)) L.b[o.r + p.r][o.c + p.c] = null;   // one Clics instead of a cube
     for (const cp of S.comps)
       L.comps.push(Object.assign(JSON.parse(JSON.stringify(cp)), { r: cp.r + p.r, c: cp.c + p.c }));
   });
@@ -66702,13 +66846,17 @@ function mirrorPainting(axis) {
     for (const [r, c, col] of srcCells) {
       const r2 = axis === 'v' ? r : ROWS - 1 - r;
       const c2 = axis === 'v' ? COLS - 1 - c : c;
-      if (!L.b[r2][c2]) L.b[r2][c2] = col;
+      if (!L.b[r2][c2] && !L.comps.some(cp => isTile(cp) && cp.r === r2 && cp.c === c2)) L.b[r2][c2] = col;
     }
     for (const cp of L.comps.slice()) {
       const d = compDims(cp);
       const m = { type: cp.type,
         r: axis === 'v' ? cp.r : ROWS - cp.r - d.h,
         c: axis === 'v' ? COLS - cp.c - d.w : cp.c };
+      if (isTile(cp)) {
+        if (L.b[m.r][m.c]) continue;       // a cube is there already
+        Object.assign(m, turnedTile(cp, 0, axis));
+      }
       if (cp.type === 'lamp') { m.color = cp.color; copySeqs(cp, m); }
       if (cp.type === 'turntable') copySeqs(cp, m);
       if (cp.type === 'motor') m.orient = cp.orient;
@@ -66774,6 +66922,7 @@ function rotatePainting(dir) {
         if (m[1] < minC) minC = m[1];
       }
       const out = { type: cp.type, r: minR, c: minC };
+      if (isTile(cp)) Object.assign(out, turnedTile(cp, dir > 0 ? 1 : 3));
       if (cp.type === 'lamp') out.color = cp.color;
       if (cp.type === 'motor') out.orient = cp.orient === 'h' ? 'v' : 'h';
       if (cp.type === 'dist' && cp.orient) out.orient = cp.orient === 'h' ? 'v' : 'h';
@@ -66987,8 +67136,13 @@ function stepsFromLayers(ls) {
     for (let r = 0; r < L.b.length; r++)
       for (let c = 0; c < L.b[r].length; c++)
         if (L.b[r][c]) cells[r + ',' + c] = L.b[r][c];
-    return { cells: cells, z: z, w: L.b[0].length, h: L.b.length,
-      comps: L.comps.map(cp => ({ type: cp.type, r: cp.r, c: cp.c, part: partOf(cp, cp.r, cp.c),
+    const open = {};
+    for (const cp of L.comps) if (isTile(cp) && !cells[cp.r + ',' + cp.c]) {
+      cells[cp.r + ',' + cp.c] = cp.color;
+      open[cp.r + ',' + cp.c] = tileOpen(tileFace(cp));
+    }
+    return { cells: cells, open: Object.keys(open).length ? open : undefined, z: z, w: L.b[0].length, h: L.b.length,
+      comps: L.comps.filter(cp => !isTile(cp)).map(cp => ({ type: cp.type, r: cp.r, c: cp.c, part: partOf(cp, cp.r, cp.c),
         color: cp.type === 'lamp' ? lampColorId(cp) : undefined, orient: cp.orient, rot: compRot(cp),
         ledName: (cp.type === 'controller' && cp.led && cp.led.pixels && cp.led.pixels.some(Boolean))
           ? (cp.led.name || 'ציור לד') : undefined, seqText: seqTextOf(cp) })) };
@@ -67037,12 +67191,13 @@ function stepsFromSet(set) {
 function finalizeInstr(name, steps, real) {
   const colorTiles = {};
   const compMap = new Map();
-  let cubes = 0, openFaces = 0;
+  let cubes = 0, openFaces = 0, singles = 0;
   for (const st of steps) {
     cubes += Object.keys(st.cells).length;
     if (!real) for (const k in st.cells) {
       const off = st.open && st.open[k] ? st.open[k].length : 0;   // removed faces need no tile
       openFaces += off;
+      if (off === 5) singles++;
       colorTiles[st.cells[k]] = (colorTiles[st.cells[k]] || 0) + 6 - off;
     }
     for (const cp of st.comps.concat(st.sides || [])) {
@@ -67055,7 +67210,7 @@ function finalizeInstr(name, steps, real) {
   return { name: name, steps: steps,
     colorTiles: real ? real.colorTiles : colorTiles,
     compCounts: [...compMap.values()],
-    totalCubes: real ? real.totalCubes : cubes,
+    totalCubes: real ? real.totalCubes : cubes - singles, singles: singles,
     totalTiles: real ? real.totalTiles : cubes * 6 - openFaces };
 }
 function builtinInstrData(model) {
@@ -67179,6 +67334,11 @@ function drawStepCanvas(data, step, f, springs, q) {
   ctx.lineWidth = Math.max(0.6, Math.min(1.5, q / 24));
   for (const k in step.cells) {
     const [r, c] = k.split(',').map(Number);
+    const one = singleFace((step.open || {})[k]);
+    if (one) {
+      compPicOnCanvas(ctx, { type: 'tile', r: r, c: c, color: step.cells[k], face: one }, { scale: 1 }, X(c), Y(r), q);
+      continue;
+    }
     ctx.fillStyle = rgbCss(step.cells[k]);
     ctx.fillRect(X(c), Y(r), q, q);
     ctx.strokeStyle = 'rgba(16, 42, 67, .55)';
@@ -67256,13 +67416,14 @@ function openCubesList(data) {
     const same = new Map();
     openCubesOf(step).forEach((o, i) => {
       const names = Object.keys(FACE_NAMES).filter(f => o.faces.includes(f)).map(f => FACE_NAMES[f]);
-      const t = [!names.length ? '' : names.length === 1 ? 'בלי הפאה ה' + names[0] : 'בלי הפאות: ' + names.join(', ')]
+      const one = singleFace(o.faces);
+      const t = [one ? 'קליקס בודד, בפאה ה' + FACE_NAMES[one] : !names.length ? '' : names.length === 1 ? 'בלי הפאה ה' + names[0] : 'בלי הפאות: ' + names.join(', ')]
         .concat(o.parts.map(x => COMP_DEFS[x.type].name + ' בפאה ה' + FACE_NAMES[x.face])).filter(Boolean).join(' · ');
       same.set(t, (same.get(t) || []).concat(i + 1));
     });
     for (const [t, nums] of same) {
       const li = document.createElement('li');
-      li.append((data.steps.length > 1 ? 'שלב ' + (si + 1) + ', ' : '') + (nums.length > 1 ? 'קוביות ' : 'קובייה '));
+      li.append((data.steps.length > 1 ? 'שלב ' + (si + 1) + ', ' : '') + (t.startsWith('קליקס בודד') ? 'מספר ' : nums.length > 1 ? 'קוביות ' : 'קובייה '));
       for (const n of nums) { const b = document.createElement('b'); b.textContent = n; li.append(b); }
       li.append(t);
       ul.appendChild(li);
@@ -67306,7 +67467,7 @@ function instrParts(data) {
     html += '<div class="instrPartRow"><span class="instrSwatch" style="background:#8d6e63"></span>' +
       '🪢 חבל × ' + data.ropeCount + '</div>';
   }
-  html += '</div><div class="instrTotal">סה"כ: ' + data.totalCubes + ' קוביות · ' +
+  html += '</div><div class="instrTotal">סה"כ: ' + data.totalCubes + ' קוביות' + tilesText(data.singles) + ' · ' +
     data.totalTiles + ' אריחי קליקס</div>';
   parts.innerHTML = html;
   parts.querySelectorAll('.instrPic').forEach((el, i) => el.replaceWith(partPicture(data.compCounts[i].part)));
@@ -70395,7 +70556,11 @@ function progBoardOf(set) {
   const cols = Math.min(MAX_COLS, Math.max(BASE_COLS, max(set.cubes, 'gx'), max(cells, 'col') + 1));
   const rows = Math.min(MAX_ROWS, Math.max(BASE_ROWS, max(set.cubes, 'gy'), max(cells, 'row') + 1));
   const ls = Array.from({ length: Math.min(MAX_LAYERS, Math.max(1, max(set.cubes, 'gz'), max(cells, 'layer'))) }, () => ({ b: emptyBoard(cols, rows), comps: [] }));
-  for (const q of set.cubes) if (ls[q.gz] && ls[q.gz].b[q.gy] && q.gx >= 0 && q.gx < cols) ls[q.gz].b[q.gy][q.gx] = q.color;
+  for (const q of set.cubes) if (ls[q.gz] && ls[q.gz].b[q.gy] && q.gx >= 0 && q.gx < cols) {
+    const face = singleFace(q.open);
+    if (face) ls[q.gz].comps.push({ type: 'tile', r: q.gy, c: q.gx, color: q.color, face: face });
+    else ls[q.gz].b[q.gy][q.gx] = q.color;
+  }
   set.comps.forEach((cp, i) => {
     const o = Object.assign(JSON.parse(JSON.stringify(cp)), { r: cells[i].row, c: cells[i].col });
     delete o.x; delete o.y; delete o.z;
