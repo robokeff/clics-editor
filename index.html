@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="41">
+<meta name="site-version" content="42">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -1508,6 +1508,42 @@
   @media (hover: hover) {
     .hxCard, .hxLesson { transition: transform .15s, box-shadow .15s; }
     .hxCard:hover, .hxLesson:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(16, 42, 67, .16); }
+  }
+</style>
+<style id="go-home">
+  /* ===== BACK TO THE LANDING PAGE, on every page (Baruch, 30.12) =====
+     The house comes first in every top row: alone on a phone, with
+     its words where there is room. */
+  button.goHome, #prog button.goHome, #paintMain #paintTopRow button.goHome { flex: 0 0 auto; width: 44px; min-width: 44px; min-height: 44px; padding: 0;
+    font-family: inherit; font-size: 20px; font-weight: 700; line-height: 1; white-space: nowrap; cursor: pointer;
+    border: 1.5px solid #b9d6f2; border-radius: 12px; background: #eaf3fc; color: #0d47a1; }
+  #paintMain #paintTopRow button.goHome { min-height: 40px; }
+  .goHome span { display: none; }
+  #scene > .goHome { position: absolute; top: 10px; right: 10px; z-index: 3; min-height: 46px; background: #fff; }
+  @media (max-width: 1023px) {
+    #sidePanel header #homeBtn { display: none; }   /* the house on the model is always in reach */
+    #sidePanel header #exportBtn { grid-column: 1 / -1; }
+  }
+  /* five buttons in the board's top row */
+  @media (max-width: 599px) {
+    #paintMain #paintTopRow { gap: 4px; }
+    #paintMain #paintTopRow button { flex: 1 1 auto; font-size: min(14px, 3.35vw); }
+    #paintMain #paintTopRow button.goHome { flex: 0 0 auto; width: 42px; min-width: 42px; font-size: 20px; }
+    #galleryHead { gap: 8px; }
+    #galleryHead #galleryBack { padding: 8px 12px; }
+    #galleryHead #galleryTitle { font-size: 18px; }
+  }
+  @media (max-width: 345px) {
+    #paintMain #paintTopRow button { white-space: normal; line-height: 1.1; flex: 1 1 0; font-size: 12px; }
+    #galleryHead #galleryAdminBtn { font-size: 13px; padding: 4px 8px; }
+  }
+  @media (min-width: 1024px) {
+    button.goHome, #paintMain #paintTopRow button.goHome { width: auto; padding: 0 14px; font-size: 16px; }
+    .goHome span { display: inline; }
+    #scene > .goHome { display: none; }            /* the side panel has the button */
+    body.progRun #scene > .goHome { display: block; }   /* the panels are locked while a program runs */
+    #prog button.goHome { width: 44px; padding: 0; }  /* a narrow panel */
+    #prog .goHome span { display: none; }
   }
 </style>
 <style id="prog-style">
@@ -57619,7 +57655,7 @@ export {
   </section>
 </div>
 <div id="wordView" role="dialog" aria-modal="true" aria-labelledby="wordTitle">
-  <div id="wordHead"><h2 id="wordTitle">✍️ כתיבת מילה</h2><button id="wordClose">סגור</button></div>
+  <div id="wordHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><h2 id="wordTitle">✍️ כתיבת מילה</h2><button id="wordClose">סגור</button></div>
   <input id="wordInput" type="text" dir="auto" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"
     placeholder="עברית, English, 123" aria-label="המילה, בעברית, באנגלית או בספרות">
   <div id="wordPalette" role="group" aria-label="צבע האותיות"></div>
@@ -57635,7 +57671,7 @@ export {
   <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
 </div>
 <div id="exportView">
-  <div class="exportHead"><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
+  <div class="exportHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
   <img id="exportImg" alt="תמונת הדגם">
 </div>
 <div id="view3d">
@@ -57711,7 +57747,7 @@ export {
       </div>
     </div>
   </section>
-  <div id="scene"><button id="progFab">🧩 תכנות אלפא</button><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
+  <div id="scene"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
   <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
     <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
     <div class="rotRow" style="--ring: #e53935">
@@ -57737,6 +57773,7 @@ export {
 <div id="paint">
   <div id="paintMain">
     <div id="paintTopRow">
+      <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
       <button id="exitPaintBtn">תצוגת תלת־ממד</button>
       <button id="galleryBtnPaint">גלריית דגמים</button>
       <button id="moreBtn">עוד כלים</button>
@@ -57853,6 +57890,7 @@ export {
   </div>
   <div id="paintMore">
     <div id="moreHead">
+      <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
       <button id="moreBackBtn">חזרה ללוח</button>
       <div class="moreTitle">עוד כלים</div>
     </div>
@@ -57896,6 +57934,7 @@ export {
     <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
   </div>
   <div id="galleryHead">
+    <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
     <button id="galleryBack">חזרה</button>
     <div id="galleryTitle">גלריית דגמים</div>
     <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
@@ -58055,11 +58094,12 @@ export {
     <div id="mpName"></div>
     <button id="mpViewBtn" class="mpBtn primary">🧊 צפה בתלת־ממד</button>
     <button id="mpInstrBtn" class="mpBtn">📋 דף הוראות</button>
-    <button id="mpCloseBtn" class="mpBtn quiet">סגור</button>
+    <button id="mpCloseBtn" class="mpBtn quiet">🏠 דף הבית</button>
   </div>
 </div>
 <div id="instructions">
   <div id="instrHead">
+    <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
     <img id="instrLogo" alt="רובוכיף">
     <div id="instrName"></div>
     <button id="instrPrint">🖨 הדפס</button>
@@ -67035,7 +67075,21 @@ function hideHome() {
   document.body.classList.remove('homeOpen');
   sceneEl.style.display = '';
 }
-document.getElementById('homeBtn').addEventListener('click', showHome);
+// "חזרה לדף הבית" on every page (Baruch, 30.12). It only closes what is
+// in front: the board, the model with its 3D changes, the typed word and
+// the programs all stay as they were.
+function goHome() {
+  if (videoRec) { showToast('הסרטון עוד מוקלט. אפשר לעבור לדף הבית כשההקלטה נגמרת.'); return; }
+  homeLeaveTools();
+  closeWordView();
+  instrEl.classList.remove('open');
+  closeModelPage();
+  document.getElementById('exportView').classList.remove('open');
+  showHome();
+  document.getElementById('home').scrollTop = 0;
+}
+document.getElementById('homeBtn').addEventListener('click', goHome);
+document.querySelectorAll('.goHome').forEach(b => b.addEventListener('click', goHome));
 document.getElementById('homeStartBtn').addEventListener('click', () => { hideHome(); openPaintPanel(); });
 document.getElementById('homeGalleryBtn').addEventListener('click', () => { hideHome(); openGallery(); });
 showHome();
@@ -67500,6 +67554,7 @@ function progShow() {
 }
 function progHead(title, back) {
   return pEl('div', { cls: 'pHead' },
+    pBtn(['🏠', pEl('span', {}, ' דף הבית')], goHome, 'goHome', { 'aria-label': 'חזרה לדף הבית', title: 'חזרה לדף הבית' }),
     back && pBtn('→', back, 'pIcon', { 'aria-label': 'חזרה לרשימת התוכניות' }),
     pEl('h2', {}, title),
     progState.view === 'edit' && pBtn('✎', progRename, 'pIcon', { 'aria-label': 'שינוי שם' }),
