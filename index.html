@@ -69032,7 +69032,7 @@ const entryRpc = (fn, body, ms) => clicsRpc('entry_' + fn, body, ms);
 async function clicsRpc(fn, body, ms) {
   const res = await fetch(ENTRY_URL + fn, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(ms || 10000),
     headers: { apikey: ENTRY_KEY, Authorization: 'Bearer ' + ENTRY_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-  if (!res.ok) throw new Error(fn + ' ' + res.status);
+  if (!res.ok) throw Object.assign(new Error(fn + ' ' + res.status), { refused: true });   // it answered, with an error
   return res.json();
 }
 let entryLoading = null;
@@ -69100,7 +69100,7 @@ async function entrySubmit() {
   entryBusy = entryOkBtn.disabled = true;
   entryErrEl.textContent = '';
   let r = null;
-  try { r = await entryRpc('check', { p_code: code }); } catch (e) { /* told below */ }
+  try { r = await entryRpc('check', { p_code: code }); } catch (e) { if (e.refused) r = { state: 'refused' }; }
   entryBusy = entryOkBtn.disabled = false;
   if (!entryModalEl.classList.contains('open')) return;   // cancelled meanwhile
   if (r && r.state === 'ok') {
@@ -69111,6 +69111,7 @@ async function entrySubmit() {
   }
   if (r && r.state === 'closed') { entryState = Object.assign({}, entryState, { on: false }); entryShowAsk(); return; }
   entryErrEl.textContent = !r ? 'אין חיבור לאינטרנט. נסו שוב.' :
+    r.state === 'refused' ? 'תקלה בשירות הקוד. נסו שוב מאוחר יותר.' :
     r.state === 'busy' ? 'היו יותר מדי ניסיונות. נסו שוב בעוד דקה.' : 'קוד שגוי, נסו שוב';
   if (r) entryInput.value = '';
   entryInput.focus();
@@ -69165,7 +69166,7 @@ async function entrySave(code) {
   entryActs.forEach(b => { b.disabled = true; });
   entrySetErr.textContent = '';
   let r = null;
-  try { r = await entryRpc('set', { p_admin: entryPass.value, p_code: code }); } catch (e) { /* told below */ }
+  try { r = await entryRpc('set', { p_admin: entryPass.value, p_code: code }); } catch (e) { if (e.refused) r = { state: 'refused' }; }
   entryActs.forEach(b => { b.disabled = false; });
   if (r && r.state === 'ok') {
     entryState = { on: r.on, ver: r.ver, hasAdmin: true };
@@ -69179,7 +69180,7 @@ async function entrySave(code) {
   }
   entrySetErr.textContent = !r ? 'אין חיבור. הקוד לא נשמר.' : {
     wrong: 'סיסמת הניהול שגויה', bad_admin: 'סיסמת הניהול צריכה להיות לפחות 4 ספרות', weak: ADMIN_PASS_WEAK, same_code: ADMIN_PASS_SAME,
-    locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' }[r.state] || 'הקוד לא נשמר';
+    locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' }[r.state] || 'תקלה בשירות. הקוד לא נשמר.';
 }
 entryActs[0].addEventListener('click', () => entrySave(entryNewCode.value));
 entryActs[1].addEventListener('click', () => entrySave(null));
