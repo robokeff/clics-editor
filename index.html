@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="45">
+<meta name="site-version" content="46">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -1733,6 +1733,89 @@
     #exportImg, #videoDl { -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
     /* iOS zooms into a focused field with text under 16px */
     .ledRow select { font-size: 16px; }
+  }
+</style>
+<style id="wide-paint">
+  /* ===== THE PAINT SCREEN ON A COMPUTER (Baruch, 30.12) =====
+     "לא רואים את כל הפקודות, הלוח לא במרכז, להרחיב ל-3/4 מהחלון".
+     The commands take a quarter of the window over its full height,
+     the board the other three quarters. The arrange tools move above
+     the board (#boardTools, see "wide paint screen" in the script).
+     The same media query is WIDE_PAINT there. */
+  /* in admin mode the lists of the gallery stay in the gallery: over the
+     board and the 3D view only one thin line is left */
+  body.adminOn:not(.homeOpen) #adminBar { flex-wrap: nowrap; padding: 4px 12px; }
+  body:not(.homeOpen) #adminBar > :not(.adminBarTitle, .entrySetBtn, #adminExitBtn) { display: none; }
+  body:not(.homeOpen) #adminBar .adminBarTitle { flex: 1; min-width: 0; font-size: 15px; }
+  body.homeEditing.adminOn:not(.homeOpen) #adminBar { display: none; }
+  .gridPad { display: none; position: absolute; z-index: 0; cursor: pointer; touch-action: none; background-repeat: repeat; }
+  #boardTools { display: none; }
+  @media (min-width: 1024px), (min-width: 760px) and (min-height: 560px) and (orientation: landscape) {
+    #homeEditBar { padding: 4px 14px; }
+    #paint #paintMain, #paint.scrollMode #paintMain { display: grid; overflow: hidden; padding: 10px 14px; gap: 10px 14px; align-items: stretch;
+      grid-template-columns: minmax(322px, calc(25% - 14px)) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr);
+      grid-template-areas: "side top" "side board"; }
+    #paintMain #paintTopRow { grid-area: top; position: static; width: 100%; height: auto; margin: 0; padding: 0; background: none;
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+    #paintMain #paintTopRow > button, #paintMain #paintTopRow > button.goHome { flex: 0 0 auto; width: auto; min-width: 0; min-height: 40px; padding: 4px 11px; font-size: 15px; white-space: nowrap; }
+    #paintMain #boardTools { display: contents; }
+    body.placing #paintMain #boardTools { display: none; }
+    #paintMain #paintTopRow #boardTools button { flex: 0 0 auto; width: auto; min-width: 38px; min-height: 40px; padding: 4px 8px; font-size: 14px; white-space: nowrap; }
+    #paintMain #gridWrap, #paint.scrollMode #paintMain #gridWrap { grid-area: board; position: relative; top: auto; width: 100%; height: auto; min-height: 0;
+      margin: 0; padding: 0; background: none; display: flex; }
+    #paintMain #gridWrap.pan, #paint.scrollMode #paintMain #gridWrap.pan { display: grid; }
+    #grid { z-index: 1; }
+    #gridWrap:not(.pan) > .gridPad.on { display: block; }
+    #paintMain #paintSide { grid-area: side; display: flex; flex-flow: row wrap; align-content: flex-start; gap: 6px; min-height: 0;
+      overflow-y: auto; padding: 8px 10px 0; background: #fff; border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: var(--ui-shadow); }
+    /* a Mac hides its scrollbars, and with them the hint that there is more */
+    #paintMain #paintSide::-webkit-scrollbar, #sidePanel::-webkit-scrollbar { width: 9px; }
+    #paintMain #paintSide::-webkit-scrollbar-thumb, #sidePanel::-webkit-scrollbar-thumb { background: #8fa5ba; border-radius: 9px; border: 2px solid #fff; }
+    /* the whole board is always in view here: nothing to scroll to */
+    #paintMain #boardModes { display: none; }
+    #paintMain #layerBar #layerGhost { flex: 0 0 38px; }
+    #paintMain #paintCount { background: #fff; padding: 0; }
+    #paintMain #paintSide > .paintRowLabel { margin: 0 0 -3px; font-size: 13px; }
+    #paintMain #palette { gap: 5px; }
+    #paintMain #palette .swatch { min-height: 34px; font-size: 12px; }
+    #paintMain #compBar { grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 5px; }
+    #paintMain #compBar button { min-height: 50px; padding: 2px 1px; font-size: 11px; line-height: 1.1; gap: 1px; }
+    #paintMain #compBar button img.compIcon { width: 26px; height: 22px; }
+    #paintMain #compBar .turnIcon { font-size: 17px; line-height: 1.2; }
+    #paintMain #layerBar button, #paintMain #layerBar .layerRow button { min-height: 36px; }
+    #paintMain #layerBar > button { flex: 0 0 auto; padding: 4px 7px; min-width: 32px; }
+    #paintMain #layerLabel { flex: 1 1 0; min-width: 0; white-space: normal; font-size: 12.5px; line-height: 1.15; }
+    #paintMain #paintActions > button { min-height: 38px; font-size: 14px; }
+    #paintMain #paintActions > #generateBtn { min-height: 46px; bottom: 0; margin-bottom: 6px; box-shadow: 0 0 0 6px #fff; }
+    /* the pinned create button never lies over what the keyboard reached */
+    #paintMain #paintSide { scroll-padding: 28px 0 62px; }
+    #paintMain:has(#paintActions.shake) #boardTools button { animation: shakeX 0.4s ease; }
+  }
+  /* the arrange tools stay together on one line where they have room */
+  @media (min-width: 1200px) {
+    #paintMain #boardTools { display: flex; flex: 0 0 auto; gap: 5px; }
+  }
+  /* small windows: the commands draw closer together */
+  @media (min-width: 760px) and (max-width: 1023px) and (min-height: 560px) and (orientation: landscape) {
+    #paint #paintMain, #paint.scrollMode #paintMain { grid-template-columns: 300px minmax(0, 1fr); padding: 8px; gap: 8px; }
+    #paintMain #compBar { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+    #paintMain #compBar button { font-size: 10.5px; }
+    #paintMain #layerBar { gap: 3px; }
+    #paintMain #layerBar > button { padding: 4px; min-width: 28px; font-size: 13px; }
+    #paintMain #layerBar #layerGhost { flex-basis: 32px; }
+    #paintMain #layerLabel { font-size: 12px; }
+  }
+  @media (min-width: 1024px) and (max-height: 760px), (min-width: 760px) and (min-height: 560px) and (max-height: 760px) and (orientation: landscape) {
+    #paintMain #paintSide { gap: 5px; }
+    #paintMain #paintSide > .paintRowLabel { display: none; }
+    #paintMain #palette .swatch { min-height: 30px; }
+    #paintMain #compBar { gap: 4px; }
+    #paintMain #compBar button { min-height: 44px; }
+    #paintMain #compBar button img.compIcon { height: 18px; }
+    #paintMain #compBar .turnIcon { font-size: 14px; }
+    #paintMain #paintActions > button { min-height: 36px; }
+    #paintMain #paintActions > #addModelBtn { font-size: 12.5px; }
+    #paintMain #paintActions > #generateBtn { min-height: 42px; }
   }
 </style>
 <!-- Three.js r160 + addons, embedded so the file works fully offline -->
@@ -57819,6 +57902,7 @@ export {
       <button id="moreBtn">עוד כלים</button>
       <button id="wordBtnPaint">✍️ מילה</button>
       <span id="placeTitle"></span>
+      <div id="boardTools" role="group" aria-label="סידור הציור"></div>
     </div>
     <div id="paintSide">
     <div id="boardModes">
@@ -57926,7 +58010,7 @@ export {
     </div>
     <div id="paintCount"></div>
     </div>
-    <div id="gridWrap"><div id="grid"></div><div id="gridPanBox"><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div><div id="gridPanYBox"><input id="gridPanY" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח למעלה ולמטה"></div></div>
+    <div id="gridWrap"><div class="gridPad"></div><div class="gridPad"></div><div id="grid"></div><div id="gridPanBox"><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div><div id="gridPanYBox"><input id="gridPanY" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח למעלה ולמטה"></div></div>
   </div>
   <div id="paintMore">
     <div id="moreHead">
@@ -59598,6 +59682,7 @@ function moveSelected(dr, dc) {
   const group = [cp];
   if (cp.type === 'motor') group.push(...components.filter(o => o !== cp &&
     rectsOverlap(compRectOf(cp), compRectOf(o)) && pairCompatible(cp, o)));
+  if (dc && group.some(o => o.c + dc < 0 || o.c + dc + compDims(o).w > COLS)) growIntoPads();
   const moved = group.map(o => Object.assign({}, o, { r: o.r + dr, c: o.c + dc }));
   if (!moved.every(validComp)) return selMessage('הרכיב בקצה הלוח', true);
   if (moved.some(m => components.some(o => !group.includes(o) &&
@@ -60118,12 +60203,14 @@ gridEl.addEventListener('pointerdown', e => {
   if (e.button === 2) erasing = true; else painting = true;
   strokeSnap = snapshotState();        // one undo step per stroke, pushed at its end
   try { gridEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+  growForStroke(e);
   if (erasing) eraseAtPoint(e.clientX, e.clientY);
   else paintAt(e.clientX, e.clientY, true);
   e.preventDefault();
 });
 gridEl.addEventListener('pointermove', e => {
   if (placing) { dragStamp(e); return; }
+  growForStroke(e);
   if (erasing) eraseAtPoint(e.clientX, e.clientY);
   else if (painting) paintAt(e.clientX, e.clientY, false);
   if (ropePick && e.pointerType === 'mouse') {   // the rope follows the mouse to its second point
@@ -60177,6 +60264,7 @@ function applySnapshot(snap) {
   bindActive();
   saveBoard();
   renderBoard();
+  fitGrid();
 }
 function undoBoard() {
   if (!undoStack.length) return;
@@ -60921,14 +61009,7 @@ function fitGrid() {
   // session 32: on phones BOTH modes share the fixed board geometry
   // (the sticky wrap has a viewport-derived height), so the board is
   // fitted the same way in scroll mode too — it cannot jump or
-  // resize when the mode switches. Desktop scroll mode keeps the
-  // classic CSS-sized full-width board.
-  if (boardMode === 'scroll' && COLS === BASE_COLS && ROWS === BASE_ROWS &&
-      !window.matchMedia('(max-width: 1023px)').matches) {
-    gridEl.style.width = '';
-    gridEl.style.height = '';
-    return;
-  }
+  // resize when the mode switches. The same holds on a computer.
   const r = gridWrapEl.getBoundingClientRect();
   if (r.width < 10 || r.height < 10) return;
   // session 32: fit the wrap's CONTENT box — the sticky phone wrap
@@ -60957,8 +61038,70 @@ function fitGrid() {
   gridWrapEl.classList.toggle('panY', panY);
   gridEl.style.width = (cell * COLS) + 'px';
   gridEl.style.height = (cell * ROWS) + 'px';
+  fitPads(availW, cell);
   syncPan();
 }
+// ----- wide paint screen (Baruch, 30.12) -----
+// Beside the board of a computer, more squares fill the board's three
+// quarters of the window. They are only a picture: the board itself
+// grows sideways when one of them is used, so a drawing that never
+// needs them keeps its size, and nothing changes on a phone. A size
+// chosen by hand ("גודל הלוח") is kept as it is.
+const WIDE_PAINT = window.matchMedia('(min-width: 1024px), (min-width: 760px) and (min-height: 560px) and (orientation: landscape)');
+const gridPads = [...document.querySelectorAll('.gridPad')];
+let padCols = 0;                   // squares shown on each side of the board
+function fitPads(availW, cell) {
+  padCols = WIDE_PAINT.matches && !chosenSize && !gridWrapEl.classList.contains('pan')
+    ? Math.max(0, Math.min(Math.floor((availW / cell - COLS) / 2 + 0.01), Math.floor((MAX_COLS - COLS) / 2))) : 0;
+  gridPads.forEach((el, i) => {
+    el.classList.toggle('on', padCols > 0);
+    if (!padCols) return;
+    // the grid has 2px between its squares, so one step is a bit more than a cell
+    const x = (cell * COLS + 2) / COLS, y = (cell * ROWS + 2) / ROWS, w = padCols * x, half = cell * COLS / 2;
+    el.style.width = w + 'px';
+    el.style.height = (cell * ROWS) + 'px';
+    el.style.top = 'calc(50% - ' + cell * ROWS / 2 + 'px)';
+    el.style.left = 'calc(50% ' + (i ? '+ ' + (half + 2) : '- ' + (half + w)) + 'px)';
+    el.style.backgroundSize = x + 'px ' + y + 'px';
+    el.style.backgroundImage = 'url("data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + x + '" height="' + y +
+      '"><rect x=".5" y=".5" width="' + (x - 3) + '" height="' + (y - 3) + '" rx="3.5" fill="#fff" stroke="#dbe4ec"/></svg>') + '")';
+  });
+}
+// the squares at the sides become part of the board, each in its place
+function growIntoPads() {
+  return padCols > 0 && growBoard(COLS + 2 * padCols, ROWS);
+}
+function overPad(e) {
+  if (!padCols) return false;
+  const q = gridEl.getBoundingClientRect(), w = padCols * q.width / COLS;
+  return e.clientY >= q.top && e.clientY < q.bottom &&
+    ((e.clientX < q.left && e.clientX >= q.left - w) || (e.clientX >= q.right && e.clientX < q.right + w));
+}
+function growForStroke(e) {
+  if (painting && (paintTool === 'paint' || paintTool === 'comp') && overPad(e)) growIntoPads();
+}
+for (const el of gridPads) {
+  el.addEventListener('pointerdown', e => {
+    gridEl.dispatchEvent(new PointerEvent('pointerdown', e));
+    e.preventDefault();
+  });
+  el.addEventListener('contextmenu', e => e.preventDefault());
+}
+// on a computer the arrange tools sit above the board
+const boardToolsEl = document.getElementById('boardTools');
+function placeBoardTools() {
+  const wide = WIDE_PAINT.matches, home = document.getElementById('paintActions'), size = document.getElementById('sizeBtn');
+  if (wide && boardMode === 'scroll') setBoardMode('paint');   // its buttons are not shown here
+  const ids = ['undoBtn', 'redoBtn'], cluster = document.querySelector('.arrangeCluster');
+  if (wide === boardToolsEl.contains(cluster)) return;
+  if (wide) boardToolsEl.append(...ids.map(id => document.getElementById(id)), cluster, size);
+  else {
+    document.getElementById('clearBtn').after(...ids.map(id => document.getElementById(id)));
+    home.append(size, cluster);
+  }
+}
+placeBoardTools();
+WIDE_PAINT.addEventListener('change', () => { placeBoardTools(); fitGrid(); });
 let placing = null;   // a model or word being added to the drawing (startPlacing)
 const gridPanEl = document.getElementById('gridPan');
 const gridPanYEl = document.getElementById('gridPanY');
@@ -65299,7 +65442,9 @@ function grabStamp(e) {
 }
 function dragStamp(e) {
   if (!placing.grab) return;
-  const at = pointCell(e);
+  let at = pointCell(e);
+  const c = at.c - placing.grab.c;
+  if ((c < 0 || c + placing.stamp.w > COLS) && growIntoPads()) at = pointCell(e);
   moveStamp(at.r - placing.grab.r, at.c - placing.grab.c);
 }
 function endPlacing() {
@@ -65400,8 +65545,9 @@ function arrangeRefused(msg) {
   setTimeout(() => pa.classList.remove('shake'), 450);
 }
 function shiftPainting(dc, dr) {
-  const bb = paintingBBox();
+  let bb = paintingBBox();
   if (!bb) return false;
+  if ((bb.minC + dc < 0 || bb.maxC + dc >= COLS) && growIntoPads()) bb = paintingBBox();
   if (bb.minC + dc < 0 || bb.maxC + dc >= COLS || bb.minR + dr < 0 || bb.maxR + dr >= ROWS)
     return false;
   const snap = snapshotState();
@@ -65465,6 +65611,7 @@ function setBoardSize(cols, rows) {
   pushUndoIfChanged(snap);
   saveBoard();
   updateCounts();
+  fitGrid();
   return true;
 }
 const sizeModal = document.getElementById('sizeModal');
