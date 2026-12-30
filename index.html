@@ -1490,6 +1490,9 @@
   body.entryLocked .homeCtas > :not(#homeEnterBtn), body.entryLocked #home :is(.hxOpen, .hxGo, .hxMore) { display: none; }
   body.entryLocked .hxShut { display: block; }
   body.entryLocked #homeEnterBtn { display: block; grid-column: 1 / -1; }
+  #homeLockBtn { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; margin-top: 10px; padding: 4px 18px;
+    border: 0; border-radius: 12px; background: rgba(5, 30, 70, .28); color: #fff; cursor: pointer; }
+  body.entryLocked #homeLockBtn { display: none; }
   body.entryLocked #home :is(.hxCard, .hxLesson, #homeModels button) { pointer-events: none; cursor: default; box-shadow: none; }
   body.entryLocked #home .hxCode { margin-bottom: 0; }
 
@@ -57694,6 +57697,7 @@ export {
       <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
       <button id="homeEnterBtn" class="homeCta primary">🔑 כניסה עם קוד</button>
     </div>
+    <button id="homeLockBtn" type="button">🔒 נעילה</button>
     <p class="siteVersion"></p>
     </div>
     <img id="homeArt" alt="מכונית קליקס עם מנועים, גלגלים ומסך מחייך">
@@ -69157,8 +69161,8 @@ for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', '
 // too, opens after the 4-digit code that Baruch sets in admin mode.
 // While no code is set nobody but the admin gets in. The code lives
 // in Supabase (supabase/clics_entry.sql), hashed, so a change reaches
-// every device at once. A device that entered remembers the number of
-// the change ("ver") and is asked again only after the next one.
+// every device at once. A tab that entered remembers the number of
+// the change ("ver"), so it is asked again after the next one too.
 // This is a light lock: the site itself is a public static file.
 // Changing the code takes a management password that the server checks,
 // because the admin code above can be read in this file.
@@ -69171,6 +69175,13 @@ const entryStore = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 };
+// Entered: kept with the browser tab, so a refresh or an automatic update
+// goes on, and opening the site again asks for the code (Baruch, 30.12).
+const entryOk = {
+  get: () => { try { return Number(sessionStorage.getItem(LS_ENTRY_OK)) || 0; } catch (e) { return 0; } },
+  set: ver => { try { ver ? sessionStorage.setItem(LS_ENTRY_OK, ver) : sessionStorage.removeItem(LS_ENTRY_OK); } catch (e) { } }
+};
+try { localStorage.removeItem(LS_ENTRY_OK); } catch (e) { }   // versions 44-46 remembered the device
 let entryState = null;        // what the server said in this visit
 let entryPassed = false;      // entered in this visit
 let entryTarget = null;       // what waits for the code: a function
@@ -69190,11 +69201,11 @@ function entryLoad() {
   }).catch(() => { }).finally(() => { entryLoading = null; entryPaint(); }));
 }
 // 'open', 'locked', or 'ask' while the server's answer is needed. A
-// device that entered works offline too, by the last known state.
+// tab that entered works offline too, by the last known state.
 function entryStatus() {
   if (adminOn || entryPassed) return 'open';
   const s = entryState || entryStore.get(LS_ENTRY_STATE);
-  if (s && s.on && entryStore.get(LS_ENTRY_OK) === s.ver) return 'open';
+  if (s && s.on && entryOk.get() === s.ver) return 'open';
   return entryState ? 'locked' : 'ask';
 }
 // body.entryLocked: the landing page shows its locked face (it starts so in the HTML)
@@ -69252,7 +69263,7 @@ async function entrySubmit() {
   if (!entryModalEl.classList.contains('open')) return;   // cancelled meanwhile
   if (r && r.state === 'ok') {
     entryPassed = true;
-    entryStore.set(LS_ENTRY_OK, r.ver);
+    entryOk.set(r.ver);
     entryGo();
     return;
   }
@@ -69275,6 +69286,12 @@ document.getElementById('entryCancelBtn').addEventListener('click', () => {
   entryTarget = null;
 });
 document.getElementById('entryAdminBtn').addEventListener('click', () => document.getElementById('adminBtn').click());
+document.getElementById('homeLockBtn').addEventListener('click', () => {
+  entryPassed = false;
+  entryOk.set(0);
+  setAdmin(false);          // paints the locked face too
+  showToast('האתר ננעל במכשיר הזה');
+});
 // called when the admin code was right: the waiting button goes on
 function entryAdminIn() { if (entryModalEl.classList.contains('open')) entryGo(); }
 
@@ -69318,7 +69335,7 @@ async function entrySave(code) {
   if (r && r.state === 'ok') {
     entryState = { on: r.on, ver: r.ver, hasAdmin: true };
     entryStore.set(LS_ENTRY_STATE, entryState);
-    if (r.on) entryStore.set(LS_ENTRY_OK, r.ver);       // this device knows the code
+    if (r.on) entryOk.set(r.ver);       // whoever set the code goes on
     entryPaint();
     entrySetEl.classList.remove('open');
     entryPass.value = '';
