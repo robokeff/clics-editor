@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="50">
+<meta name="site-version" content="51">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -525,14 +525,12 @@
   #ropeSvg circle { fill: #ffffff; stroke: #7a4a21; stroke-width: 0.12; }
   #ropeSvg .otherLayer { opacity: 0.45; }
   #ropeSvg .preview .rope { stroke-dasharray: 0.3 0.32; }
-  .ropeBadge { position: absolute; top: 0; inset-inline-end: 1px; font-size: 10px; line-height: 1; pointer-events: none; }
+  .ropeBadge { position: absolute; z-index: 2; top: 0; inset-inline-end: 1px; font-size: 10px; line-height: 1; pointer-events: none; }
   /* session 30: the LED drawing editor (adapted from the Codekeff
      M5 led-gallery: a 7x5 dot painter on the source's own colours) */
   .ledCard { width: min(430px, 92vw); }
-  .ledBadge { position: absolute; bottom: 0; inset-inline-end: 1px; font-size: 10px; line-height: 1; pointer-events: none; }
-  /* session 33: a turned component shows which way its top points */
-  .turnBadge { position: absolute; top: 1px; inset-inline-start: 1px; font-size: 8px; line-height: 1;
-    pointer-events: none; color: #16324a; text-shadow: 0 0 2px #fff; }
+/* the parts' pictures (drawCompPics): one drawing over the cells */
+  #compSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 1; }
   #compBar .turnIcon { font-size: 22px; line-height: 28px; }
   .ledNameRow { display: flex; gap: 8px; align-items: center; font-size: 16px; font-weight: 700; margin-bottom: 10px; }
   .ledNameRow input { flex: 1; font-family: inherit; font-size: 17px; padding: 8px; border-radius: 8px; border: 2px solid #8fa5ba; min-height: 44px; }
@@ -1211,7 +1209,7 @@
   #paintMain #paintCount { font-size: 14.5px; position: sticky; top: 0; z-index: 2; background: var(--ui-bg); padding: 2px 0; }
   #paintMain #paintCount.warn { font-size: 16px; }
   #grid .cell { border-color: #dbe4ec; border-radius: 4px; }
-  /* a part's letter must never stretch its row or column: on a small
+  /* a rope mark must never stretch its row or column: on a small
      phone that pushed the board over the colours and off the rope line */
   #grid { grid-template-columns: repeat(14, minmax(0, 1fr)); grid-template-rows: repeat(18, minmax(0, 1fr));
     container-type: inline-size; }
@@ -59480,6 +59478,9 @@ let model3dStale = true;           // board changed since the 3D set was built/e
 const gridEl = document.getElementById('grid');
 const paintCountEl = document.getElementById('paintCount');
 const ropeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+const compSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+compSvg.id = 'compSvg';
+compSvg.setAttribute('aria-hidden', 'true');
 const cellEls = [];
 function buildCells() {
   const els = [];
@@ -59494,74 +59495,278 @@ function buildCells() {
       cellEls[r][c] = d;
     }
   }
-  gridEl.replaceChildren(...els, ropeSvg);
+  gridEl.replaceChildren(...els, compSvg, ropeSvg);
   gridEl.style.gridTemplateColumns = 'repeat(' + COLS + ', minmax(0, 1fr))';
   gridEl.style.gridTemplateRows = 'repeat(' + ROWS + ', minmax(0, 1fr))';
   ropeSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
+  compSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
 }
 COLS = board[0].length;              // the drawing saved on this device may have its own size
 ROWS = board.length;
 buildCells();
-// the rotating part drawn on its board cell: black tile with hinges,
-// blue insert, round hub and the plus-shaped hole
+// the spiral spring of a rotating part
 const SPRING_SVG = d => 'url("data:image/svg+xml,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><g fill="none" stroke-linecap="round">' +
   '<path stroke="#ffffff" stroke-width="6" d="' + d + '"/><path stroke="#5d6b78" stroke-width="3" d="' + d + '"/></g></svg>') +
   '") center / 100% no-repeat';
 // seen from its end, and from its side
-const SPRING_END_BG = SPRING_SVG('M20 20c0-4 6-4 6 1c0 7-12 7-12-1c0-10 18-10 18 1c0 13-24 13-24-1c0-13 18-17 25-8');
-const SPRING_SIDE_BG = SPRING_SVG('M6 38C6 30 34 34 34 27S6 24 6 17S34 14 34 7S20 2 12 2');
-const TURNTABLE_CELL_BG = 'url("data:image/svg+xml,' + encodeURIComponent(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">' +
-  '<path fill="#1b1c20" d="M8 6h5V2h4v4h6V2h4v4h5v3h6v9h-6v4h6v9h-6v3h-5v4h-4v-4h-6v4h-4v-4H8v-3H2v-9h6v-4H2V9h6z"/>' +
-  '<rect x="10" y="9" width="20" height="22" rx="1.5" fill="#1f3fc4"/>' +
-  '<circle cx="20" cy="20" r="8" fill="#5572ee"/>' +
-  '<path fill="#0b0c10" d="M18.2 14h3.6v4.2H26v3.6h-4.2V26h-3.6v-4.2H14v-3.6h4.2z"/></svg>') +
-  '") center / 92% no-repeat';
+const SPRING_END = 'M20 20c0-4 6-4 6 1c0 7-12 7-12-1c0-10 18-10 18 1c0 13-24 13-24-1c0-13 18-17 25-8';
+const SPRING_SIDE = 'M6 38C6 30 34 34 34 27S6 24 6 17S34 14 34 7S20 2 12 2';
+const SPRING_END_BG = SPRING_SVG(SPRING_END), SPRING_SIDE_BG = SPRING_SVG(SPRING_SIDE);
+// ----- the parts' pictures on the board (Baruch, 30.12: "גם בלוח צביעה
+// אני אראה את התמונות של הרכיבים בלוח ולא רק אות קטנה") -----
+// Each part as seen from the front, after the photos of the real ones.
+// A picture is a list of strokes and fills { d, fill, line, w } on a grid
+// of 40 units a cell, so that the same list draws the board's SVG and a
+// canvas. The letters in COMP_DEFS.mark remain for the small thumbnails.
+const picBox = (x, y, w, h, r = 0) => 'M' + (x + r) + ' ' + y + 'h' + (w - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r +
+  'v' + (h - 2 * r) + 'a' + r + ' ' + r + ' 0 0 1 ' + -r + ' ' + r + 'h' + (2 * r - w) + 'a' + r + ' ' + r + ' 0 0 1 ' + -r + ' ' + -r +
+  'v' + (2 * r - h) + 'a' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + -r + 'z';
+const picDot = (x, y, r) => 'M' + (x - r) + ' ' + y + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0z';
+const picPlus = (x, y, a, h) => picBox(x - a, y - h, 2 * a, 2 * h) + picBox(x - h, y - a, 2 * h, 2 * a);
+// a slice of a disc or a ring (r0 > 0), angles in degrees clockwise from the top
+function picSlice(x, y, r0, r1, a0, a1) {
+  const at = (r, a) => (x + r * Math.sin(a * Math.PI / 180)).toFixed(2) + ' ' + (y - r * Math.cos(a * Math.PI / 180)).toFixed(2);
+  return 'M' + at(r1, a0) + 'A' + r1 + ' ' + r1 + ' 0 0 1 ' + at(r1, a1) + 'L' + at(r0, a1) +
+    (r0 ? 'A' + r0 + ' ' + r0 + ' 0 0 0 ' + at(r0, a0) : '') + 'z';
+}
+// at: what the part's surroundings say — { out: 1 | -1 the motor's
+// output end, spring: 'end' | 'side', held: a colour id }
+function compPicture(cp, at = {}) {
+  const out = [], fill = (d, c) => out.push({ d: d, fill: c }), line = (d, c, w) => out.push({ d: d, line: c, w: w });
+  const wide = compDims(cp).w * compDims(cp).h === 2 ? 80 : 40;
+  const plate = () => {              // the white sensor with its blue face
+    fill(picBox(1.5, 1.5, wide - 3, 37, 6), '#8b9aa8');
+    fill(picBox(2.5, 2.5, wide - 5, 35, 5), '#f7f9fb');
+    fill(picBox(5, 5, wide - 10, 30, 3.5), '#3f9df0');
+  };
+  switch (cp.type) {
+    case 'controller': {             // its screen covers the whole front
+      fill(picBox(2, 2, 76, 76, 7), '#0f8fb0');
+      fill(picBox(4, 4, 72, 72, 5), '#29194c');
+      const px = ledPixelsOf(cp.led);
+      const dots = on => px.map((p, i) => p === on ? picBox(7 + (i % 7) * 9.6, 17 + Math.floor(i / 7) * 9.6, 8.4, 8.4, 1.6) : '').join('');
+      fill(dots(false), '#604298');
+      fill(dots(true), '#ffffff');
+      if (cp.ledSeq) fill('M36 66.5v9l8-4.5z', '#ffd54a');      // a sequence of pictures
+      break;
+    }
+    case 'motor': {
+      fill(picBox(1.5, 3, 77, 34, 6), '#7f8e9b');
+      fill(picBox(2.5, 4, 75, 32, 5), '#f1f4f6');
+      const x = at.out === 1 ? 60 : 20, far = 80 - x;
+      line('M40 5v30', '#c3ccd4', 1.5);
+      fill(picDot(far - 9, 11, 3.4) + picDot(far + 9, 11, 3.4) + picDot(far - 9, 29, 3.4) + picDot(far + 9, 29, 3.4), '#8d99a4');
+      fill(picDot(x, 20, 17), '#0a87a3');
+      fill(picDot(x, 20, 15.6), '#12c4e2');
+      fill(picDot(x, 9.5, 3) + picDot(x, 30.5, 3) + picDot(x - 10.5, 20, 3) + picDot(x + 10.5, 20, 3), '#075a6e');
+      fill(picPlus(x, 20, 5.4, 1.9), '#14232b');
+      break;
+    }
+    case 'sensor':
+      fill(picBox(2, 2, 36, 36, 4), '#2c2c33');
+      fill(picBox(3.5, 3.5, 33, 33, 3), '#4a4a55');
+      fill(picDot(20, 20, 10.5), '#1b1b20');
+      fill(picDot(20, 20, 7), '#a9e2f7');
+      fill(picDot(17.5, 17.5, 2), '#ffffff');
+      break;
+    case 'wheel':
+      fill(picDot(20, 20, 18.5), '#ffffff');
+      fill(picDot(20, 20, 17.8), '#17171a');
+      line(picDot(20, 20, 12.5), '#4b4b53', 1.6);
+      fill([0, 120, 240].map(a => picSlice(20, 20, 0, 11.7, a, a + 60)).join(''), '#36363d');
+      fill(picDot(20, 20, 5.6), '#c3cbd2');
+      fill(picDot(20, 20, 2), '#4e5861');
+      break;
+    case 'bigwheel': {
+      const ring = (r0, r1, k) => [0, 90, 180, 270].map(a => picSlice(40, 40, r0, r1, a + k, a + k + 45)).join('');
+      fill(picDot(40, 40, 38.5), '#ffffff');
+      fill(picDot(40, 40, 37.5), '#17171a');
+      fill(ring(29, 37, 0) + ring(0, 28.4, 45), '#fb8c00');
+      fill(picDot(40, 40, 9.5), '#f3ead6');
+      fill(picPlus(40, 40, 7, 2.4), '#17171a');
+      break;
+    }
+    case 'lamp': {
+      const c = DATA.colors[lampColorId(cp)], css = f => 'rgb(' + c.map(v => Math.round(255 * f(v))).join(',') + ')';
+      fill(picDot(20, 20, 18), '#2b2b31');
+      fill(picDot(20, 20, 15.8), css(v => v));
+      fill(picDot(20, 20, 9), css(v => v + (1 - v) * 0.35));
+      fill(picDot(17, 16, 4.6), css(v => v + (1 - v) * 0.8));
+      if (cp.lampSeq) {              // a sequence of colours
+        fill(picDot(32, 32, 7), '#29194c');
+        fill('M30 28.2v7.6l6-3.8z', '#ffffff');
+      }
+      break;
+    }
+    case 'turntable':
+      if (at.held) line(picBox(2, 2, 36, 36, 2), rgbCss(at.held), 4);   // the cube it carries shows as a frame
+      fill('M8 6h5V2h4v4h6V2h4v4h5v3h6v9h-6v4h6v9h-6v3h-5v4h-4v-4h-6v4h-4v-4H8v-3H2v-9h6v-4H2V9h6z', '#1b1c20');
+      fill(picBox(10, 9, 20, 22, 1.5), '#1f3fc4');
+      fill(picDot(20, 20, 8), '#5572ee');
+      fill('M18.2 14h3.6v4.2H26v3.6h-4.2V26h-3.6v-4.2H14v-3.6h4.2z', '#0b0c10');
+      if (at.spring) {
+        line(at.spring === 'side' ? SPRING_SIDE : SPRING_END, '#ffffff', 6);
+        line(at.spring === 'side' ? SPRING_SIDE : SPRING_END, '#5d6b78', 3);
+      }
+      break;
+    case 'dist': {
+      plate();
+      const eyes = wide === 80 ? [20, 60] : [12.5, 27.5], r = wide === 80 ? 11.5 : 6.4;
+      for (const x of eyes) {
+        fill(picDot(x, 20, r), '#22262b');
+        fill(picDot(x, 20, r * 0.74), '#dfe5ea');
+        fill(picDot(x, 20, r * 0.32), '#8a97a3');
+      }
+      break;
+    }
+    case 'colorsensor':
+      plate();
+      ['#e8322b', '#f7c51e', '#35b44a', '#1c5fd6', '#7b848c', '#e9edf0'].forEach((c, i) => fill(picSlice(20, 20, 6, 13.2, i * 60, i * 60 + 60), c));
+      fill(picBox(13, 14.5, 14, 11, 2.5), '#14161a');
+      fill(picBox(17, 17.5, 6, 5, 1), '#cfd6db');
+      break;
+    case 'tilt':                     // a beam tipping on its support, as on the part
+      plate();
+      line('M8.5 25L31.5 13', '#ffffff', 3);
+      fill('M20 20l6 10.5h-12z', '#ffffff');
+      break;
+    case 'mic':
+      plate();
+      fill(picBox(15.5, 7.5, 9, 15, 4.5), '#ffffff');
+      line('M11.5 17v2.5a8.5 8.5 0 0 0 17 0V17M20 28v4M15 32.3h10', '#ffffff', 2.4);
+      break;
+    case 'buttonmod':
+      plate();
+      line('M14.2 9.2A12.3 12.3 0 1 0 25.8 9.2M20 6.5v4', '#ffffff', 2);
+      fill(picDot(20, 20, 9.4), '#b93208');
+      fill(picDot(20, 19.4, 8.6), '#ff5a1f');
+      break;
+  }
+  return out;
+}
+// the turn that brings the picture into its footprint: [degrees
+// clockwise, the footprint's width and height in cells]
+function compPicTurn(cp) {
+  const d = compDims(cp);
+  return [turnsByOrient(cp) && cp.orient === 'h' ? 90 : compRot(cp) * 90, d.w, d.h];
+}
+// a part on a painted cube is drawn a little smaller, so that the
+// cube's colour shows as a frame around it
+function compPicScale(cp, cells) {
+  const d = compDims(cp);
+  for (let r = cp.r; r < cp.r + d.h; r++)
+    for (let c = cp.c; c < cp.c + d.w; c++) if (cells(r, c)) return d.w * d.h > 1 ? 0.9 : 0.8;
+  return 1;
+}
+// what compPicture needs to know around a part of this list. The output
+// end follows motorMount, so the board shows the motor as 3D does.
+function compPicAt(list, cp, cells) {
+  return Object.assign({ scale: compPicScale(cp, cells) }, compPicAround(list, cp, cells));
+}
+function compPicAround(list, cp, cells) {
+  if (cp.type === 'turntable') return { spring: springLenOf(cp) ? (liesOnMotor(list, cp) ? 'side' : 'end') : null };
+  if (cp.type !== 'motor') return {};
+  const on = list.find(x => AXLE_PARTS.includes(x.type) && motorCovering(list, x.r, x.c) === cp);
+  if (cp.orient === 'h') {           // the far end is the lower cell
+    if (on) return { out: on.r === cp.r ? 1 : -1 };
+    return { out: cells(cp.r + 1, cp.c) && !cells(cp.r, cp.c) ? 1 : -1 };
+  }
+  const by = on || list.find(x => x.type === 'turntable' && !motorCovering(list, x.r, x.c) &&
+    x.r === cp.r + 1 && x.c >= cp.c && x.c < cp.c + 2);
+  if (by) return { out: by.c === cp.c ? -1 : 1 };
+  return { out: cells(cp.r, cp.c) && !cells(cp.r, cp.c + 1) ? 1 : -1 };
+}
+// what turns on a motor's output is drawn in front of it
+function compsBackToFront(list) {
+  return list.slice().sort((a, b) => (b.type === 'motor') - (a.type === 'motor'));
+}
+function compPicSvg(cp, at) {
+  const [deg, w, h] = compPicTurn(cp), side = deg && w !== h;
+  return '<g transform="translate(' + (cp.c + w / 2) + ' ' + (ROWS - cp.r - h / 2) + ') rotate(' + deg + ') scale(' + 0.025 * at.scale + ') translate(' +
+    -20 * (side ? h : w) + ' ' + -20 * (side ? w : h) + ')">' + compPicture(cp, at).map(p => '<path d="' + p.d + '" ' + (p.fill
+      ? 'fill="' + p.fill + '"/>' : 'fill="none" stroke="' + p.line + '" stroke-width="' + p.w + '" stroke-linecap="round"/>')).join('') + '</g>';
+}
+// the same picture on a canvas whose cells are q pixels; x, y = the
+// top left corner of the footprint
+function compPicOnCanvas(ctx, cp, at, x, y, q) {
+  const [deg, w, h] = compPicTurn(cp), side = deg && w !== h;
+  ctx.save();
+  ctx.translate(x + w * q / 2, y + h * q / 2);
+  ctx.rotate(deg * Math.PI / 180);
+  ctx.scale(q / 40 * at.scale, q / 40 * at.scale);
+  ctx.translate(-20 * (side ? h : w), -20 * (side ? w : h));
+  ctx.lineCap = 'round';
+  for (const p of compPicture(cp, at)) {
+    const path = new Path2D(p.d);
+    if (p.fill) { ctx.fillStyle = p.fill; ctx.fill(path); }
+    else { ctx.strokeStyle = p.line; ctx.lineWidth = p.w; ctx.stroke(path); }
+  }
+  ctx.restore();
+}
+// All the pictures of the board, in one SVG over the cells. The other
+// shown layers' parts are faint, and only where their cells show through.
+let compSvgShown = '', compPicsWait = false;
+function drawCompPics() {
+  compPicsWait = false;
+  const ghosts = new Map();          // faint part -> { list, b, cells }
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      if (board[r][c] || compAt(r, c)) continue;
+      const g = ghostLayerAt(r, c);
+      if (!g || !compAtIn(g.comps, r, c)) continue;
+      for (const cp of g.comps.filter(x => covers(x, r, c))) {
+        if (!ghosts.has(cp)) ghosts.set(cp, { L: g, d: '' });
+        ghosts.get(cp).d += 'M' + c + ' ' + (ROWS - 1 - r) + 'h1v1h-1z';
+      }
+    }
+  let out = '', n = 0;
+  for (const cp of compsBackToFront([...ghosts.keys()])) {
+    const g = ghosts.get(cp), id = 'ghostPic' + n++;
+    out += '<clipPath id="' + id + '"><path d="' + g.d + '"/></clipPath><g clip-path="url(#' + id + ')">' +
+      compPicSvg(cp, compPicAt(g.L.comps, cp, (r, c) => g.L.b[r][c])) + '</g>';
+  }
+  if (out) out = '<g opacity="0.35">' + out + '</g>';
+  for (const cp of compsBackToFront(components)) {
+    const at = compPicAt(components, cp, (r, c) => board[r][c]);
+    if (cp.type === 'turntable') at.held = attachedCubeColor(cp);
+    out += compPicSvg(cp, at);
+  }
+  const sel = selectedComp();
+  if (sel) {
+    const d = compDims(sel);
+    out += '<rect x="' + (sel.c + 0.04) + '" y="' + (ROWS - sel.r - d.h + 0.04) + '" width="' + (d.w - 0.08) + '" height="' + (d.h - 0.08) +
+      '" rx="0.1" fill="none" stroke="#ffb300" stroke-width="0.12"/>';
+  }
+  if (out !== compSvgShown) compSvg.innerHTML = compSvgShown = out;
+}
+// a painted or erased cell can change what the pictures show; many
+// cells in one go redraw them once
+function compPicsLater() {
+  if (compPicsWait) return;
+  compPicsWait = true;
+  queueMicrotask(() => { if (compPicsWait) drawCompPics(); });
+}
 function paintCellEl(r, c) {
   const el = cellEls[r][c];
   el.classList.toggle('compSel', !!selComp && covers(selectedComp(), r, c));
   const cp = compAt(r, c);
   el.textContent = '';
   el.classList.remove('ghost');
-  el.style.boxShadow = '';
-  el.style.textShadow = '';
+  compPicsLater();
   if (cp) {
-    const d = COMP_DEFS[cp.type];
-    if (board[r][c]) {
-      // component ON TOP of a painted cube: the cube's colour stays
-      // visible, the component shows as a ring in its own colour
-      // around the footprint + its mark at the origin cell — the
-      // user sees BOTH the cube and the component on it.
-      el.style.background = rgbCss(board[r][c]);
-      el.style.color = d.fg;
-      el.style.boxShadow = 'inset 0 0 0 3px ' + compBgOf(cp);
-      el.style.textShadow = '0 0 3px #ffffff, 0 0 3px #ffffff, 0 0 3px #ffffff';
-      if (cp.r === r && cp.c === c) el.textContent = d.mark;
-    } else {
-      el.style.background = compBgOf(cp);
-      el.style.color = d.fg;
-      if (cp.r === r && cp.c === c) el.textContent = d.mark;
-    }
-    if (cp.type === 'turntable') {
-      el.textContent = '';
-      el.style.background = TURNTABLE_CELL_BG + ', ' + (board[r][c] ? rgbCss(board[r][c]) : '#dfe6ee');
-      if (springLenOf(cp)) el.style.background = (liesOnMotor(components, cp) ? SPRING_SIDE_BG : SPRING_END_BG) + ', ' + el.style.background;
-      const held = attachedCubeColor(cp);     // the cube it carries shows as a frame
-      if (held) el.style.boxShadow = 'inset 0 0 0 4px ' + rgbCss(held);
-    }
+    // the part's picture lies over the cells (drawCompPics); a painted
+    // cube under it still shows around the picture
+    el.style.background = board[r][c] ? rgbCss(board[r][c]) : '#dfe6ee';
   } else if (board[r][c]) {
     el.style.background = rgbCss(board[r][c]);
-    el.style.color = '';
   } else {
     // ghost: the other shown layers show faintly through the empty
     // cells, so cubes can be aligned layer over layer — CSS only
     // (faded + dashed), never painted over by accident
     const g = ghostLayerAt(r, c);
     const gcp = g && compAtIn(g.comps, r, c);
-    el.style.background = gcp ? compBgOf(gcp) : g ? rgbCss(g.b[r][c]) : '#ffffff';
-    el.style.color = gcp ? COMP_DEFS[gcp.type].fg : '';
-    if (gcp && gcp.r === r && gcp.c === c) el.textContent = COMP_DEFS[gcp.type].mark;
+    el.style.background = g && g.b[r][c] ? rgbCss(g.b[r][c]) : gcp ? '#dfe6ee' : '#ffffff';
     if (g) el.classList.add('ghost');
     // a spring that starts elsewhere passes through this cell
     const sp = springThrough(activeLayer, r, c);
@@ -59575,23 +59780,6 @@ function paintCellEl(r, c) {
     const b = document.createElement('span');
     b.className = 'ropeBadge';
     b.textContent = '🪢';
-    el.appendChild(b);
-  }
-  // session 33: a turned component shows an arrow toward its top
-  if (cp && compRot(cp) && cp.r === r && cp.c === c) {
-    const b = document.createElement('span');
-    b.className = 'turnBadge';
-    b.textContent = '▲';
-    b.style.transform = 'rotate(' + compRot(cp) * 90 + 'deg)';
-    el.appendChild(b);
-  }
-  // session 30: a controller carrying an LED drawing shows a ▦ badge
-  // (▶ = a sequence of pictures; a lamp with one shows ▶ as its mark)
-  if (cp && cp.type === 'controller' && cp.r === r && cp.c === c && (cp.ledSeq ||
-      (cp.led && cp.led.pixels && cp.led.pixels.some(Boolean)))) {
-    const b = document.createElement('span');
-    b.className = 'ledBadge';
-    b.textContent = cp.ledSeq ? '▶' : '▦';
     el.appendChild(b);
   }
 }
@@ -59645,6 +59833,7 @@ function renderBoard() {
   refreshCompMoveRow();
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++) paintCellEl(r, c);
+  drawCompPics();
   drawRopeLines();
   updateBoardCount();
   updateLayerBar();
@@ -62363,17 +62552,23 @@ function standOnFront(plane) {
   plane.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(
     new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)));
 }
+const LED_SCREEN_TOP = 23;          // (186 - 140) / 2
 function makeLedScreen(led) {
   const canvas = document.createElement('canvas');
-  canvas.width = 188; canvas.height = 140;
+  // the front is almost square: the 7x5 dots keep their shape in the
+  // middle of it, with the screen's own background above and below
+  canvas.width = 188; canvas.height = 186;
   const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#29194c';
+  ctx.fillRect(0, 0, 188, 186);
+  ctx.translate(0, LED_SCREEN_TOP);
   drawLedCanvas(ctx, ledPixelsOf(led));
   const texture = new THREE.CanvasTexture(canvas);
   const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(PITCH * 1.06, PITCH * 0.72),
+    new THREE.PlaneGeometry(PITCH * 1.92, PITCH * 1.9),
     new THREE.MeshBasicMaterial({ map: texture }));
   standOnFront(plane);
-  plane.position.set(0, PITCH * 1.03, PITCH * 1.32);
+  plane.position.set(0, PITCH * 1.03, PITCH * 0.95);
   return { plane: plane, canvas: canvas, ctx: ctx, texture: texture };
 }
 function redrawLedScreen(mesh, led) {
@@ -62476,17 +62671,14 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
   if (type === 'controller') {
     // Session 18 restyle toward the real Alpha controller (Baruch's
     // photo): a CYAN base, a WHITE top body, the dark screen on the
-    // front and THREE light buttons under it. The outer envelope is
+    // front. The outer envelope is
     // unchanged (y .36–.94, z 0–1.9) so every earlier measurement
     // and behaviour holds.
     box(2 * P * 0.96, P * 0.58, P * 0.5, 0, P * 0.65, P * 0.25, [0.08, 0.65, 0.82]);
     box(2 * P * 0.96, P * 0.58, P * 1.4, 0, P * 0.65, P * 1.2, [0.96, 0.97, 0.98]);
-    // dark screen on the FRONT face
-    box(2 * P * 0.55, P * 0.1, P * 0.75, 0, P * 0.97, P * 1.32, [0.08, 0.11, 0.14]);
-    // three light buttons under the screen
-    cylY(P * 0.09, P * 0.1, -P * 0.55, P * 0.97, P * 0.5, [0.75, 0.95, 1.0]);
-    cylY(P * 0.09, P * 0.1, 0, P * 0.97, P * 0.5, [1.0, 1.0, 1.0]);
-    cylY(P * 0.09, P * 0.1, P * 0.55, P * 0.97, P * 0.5, [1.0, 0.9, 0.55]);
+    // the screen covers the whole FRONT, over the light buttons too
+    // (Baruch, 30.12); makeLedScreen lays the picture on it
+    box(2 * P * 0.96, P * 0.1, P * 1.9, 0, P * 0.97, P * 0.95, [0.08, 0.11, 0.14]);
   } else if (type === 'motor') {
     // Session 18 restyle: light body + CYAN hub (the real Alpha
     // motor), the axle in front of the hub. Envelope unchanged.
@@ -65547,25 +65739,18 @@ function startPlacing(stamp, side) {
   document.getElementById('placeOk').focus({ preventScroll: true });
 }
 function drawStamp() {
-  const s = placing.stamp, q = 24, ctx = stampEl.getContext('2d');
+  const s = placing.stamp, q = 48, ctx = stampEl.getContext('2d');
   stampEl.width = s.w * q;
   stampEl.height = s.h * q;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.font = 'bold 17px Arial, sans-serif';
   // the open layer is what the board shows on top, so it goes last
   for (const L of s.layers.slice().reverse()) {
     for (const u of L.cells) {
       ctx.fillStyle = rgbCss(u.color);
-      ctx.fillRect(u.c * q + 1, (s.h - 1 - u.r) * q + 1, q - 2, q - 2);
+      ctx.fillRect(u.c * q + 2, (s.h - 1 - u.r) * q + 2, q - 4, q - 4);
     }
-    for (const cp of L.comps) {
-      const d = compDims(cp), x = cp.c * q, y = (s.h - cp.r - d.h) * q;
-      ctx.fillStyle = compBgOf(cp);
-      ctx.fillRect(x + 2, y + 2, d.w * q - 4, d.h * q - 4);
-      ctx.fillStyle = COMP_DEFS[cp.type].fg;
-      fillTurnedMark(ctx, cp, x + d.w * q / 2, y + d.h * q / 2);
-    }
+    for (const cp of compsBackToFront(L.comps))
+      compPicOnCanvas(ctx, cp, compPicAt(L.comps, cp, (r, c) => L.cells.some(u => u.r === r && u.c === c)),
+        cp.c * q, (s.h - cp.r - compDims(cp).h) * q, q);
   }
 }
 function moveStamp(r, c) {
@@ -67148,7 +67333,7 @@ window.__paintTest = {
   ledScreenSample: () => paintCompMeshes
     .filter(m => m.userData.comp === 'controller' && m.ledScreen)
     .map(m => {
-      const g = m.ledScreen.ctx.getImageData(0, 0, 188, 140).data;
+      const g = m.ledScreen.ctx.getImageData(0, LED_SCREEN_TOP, 188, 140).data;
       const out = [];
       for (let i = 0; i < 35; i++) {
         const x = 20 + (i % 7) * 24, y = 20 + Math.floor(i / 7) * 24;
