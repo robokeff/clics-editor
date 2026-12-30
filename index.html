@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="53">
+<meta name="site-version" content="54">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -59187,11 +59187,11 @@ const COMP_DEFS = {
 // bg/fg above are only its default look — a placed lamp carries
 // the colour selected when it was placed, session 17.)
 let motorOrientDefault = 'v';
-// The same מאוזן/מאונך choice for the controller and the distance
-// sensor (Baruch, 29.12). Here the words describe what is seen:
-// מאוזן = lying wide (the default), מאונך = standing tall — the
-// controller through rot 1, the sensor through orient 'h' (1×2).
-const standDefault = { controller: false, dist: false };
+// The same מאוזן/מאונך choice for the distance sensor (Baruch,
+// 29.12). Here the words describe what is seen: מאוזן = lying wide
+// (the default), מאונך = standing tall, orient 'h' (1×2). The
+// controller has no such choice (Baruch, 30.12).
+const standDefault = { dist: false };
 // Session 33 (Baruch, 29.12: "תוסיף אפשרות להפוך כיוונים של
 // רכיבים"): a placed component may carry `rot` — quarter turns
 // clockwise on the board, 1..3; absent = upright, so every older
@@ -59928,13 +59928,11 @@ function pairCompatible(newCp, oldCp) {
 // paired wheel it is the motor that turns). Refused, with nothing
 // changed, when the turned footprint leaves the board or would
 // cover another component.
-// flip = switch between lying and standing (the part's own tool)
-// instead of going on a quarter turn.
-function turnCompAt(r, c, flip) {
+function turnCompAt(r, c) {
   let cp = compAt(r, c);
   if (cp && cp.type !== 'motor') cp = motorCovering(components, r, c) || cp;
   if (!cp) return { ok: false, msg: 'לחץ על רכיב בלוח כדי לסובב אותו' };
-  return turnComp(cp, flip ? (compRot(cp) % 2 ? -compRot(cp) : 1) : 1);
+  return turnComp(cp, 1);
 }
 // step: quarter turns clockwise (a two-cell part has only two states)
 function turnComp(cp, step) {
@@ -60055,15 +60053,24 @@ function placeComp(type, r, c) {
       }
     }
   }
-  // the controller and the distance sensor do the same, from any of
-  // their cells; with no room they stay as they are. (An old one-cell
-  // sensor is still replaced by the two-cell one.)
+  // the distance sensor does the same, from any of its cells; with no
+  // room it stays as it is. (An old one-cell sensor is still replaced
+  // by the two-cell one.)
   if (type in standDefault) {
     const ex = compAt(r, c);
-    if (ex && ex.type === type && (type !== 'dist' || ex.orient)) {
-      const res = turnCompAt(r, c, true);
+    if (ex && ex.type === type && ex.orient) {
+      const res = turnCompAt(r, c);
       paintCountEl.textContent = res.msg;
       paintCountEl.classList.toggle('warn', !res.ok);
+      return;
+    }
+  }
+  // a tap on a placed controller leaves it, its turn and its screen alone
+  if (type === 'controller') {
+    const ex = compAt(r, c);
+    if (ex && ex.type === type) {
+      paintCountEl.textContent = 'כבר יש כאן בקר';
+      paintCountEl.classList.remove('warn');
       return;
     }
   }
@@ -60076,7 +60083,7 @@ function placeComp(type, r, c) {
   const ac = Math.max(0, Math.min(c, COLS - dims.w));
   const placed = { type: type, r: ar, c: ac };
   if (orient) placed.orient = orient;
-  setCompRot(placed, same ? compRot(same) : type === 'controller' && standDefault.controller ? 1 : 0);
+  setCompRot(placed, same ? compRot(same) : 0);
   // session 30: re-placing a controller on its own cell keeps its
   // LED drawing (the lamp-recolour principle — a stray tap must
   // not wipe the screen)
@@ -66750,7 +66757,7 @@ function instrParts(data) {
       (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
       (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
-      (cc.type === 'controller' && cc.rot === 1 ? ' (מאונך)' : cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
+      (cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
       (cc.seqText ? ' · ' + (cc.type === 'turntable' ? '' : cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
         : cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
       ' ×\u00a0' + cc.count + '</span></div>';
