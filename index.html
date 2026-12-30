@@ -69181,8 +69181,8 @@ for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', '
 // too, opens after the 4-digit code that Baruch sets in admin mode.
 // While no code is set nobody but the admin gets in. The code lives
 // in Supabase (supabase/clics_entry.sql), hashed, so a change reaches
-// every device at once. A tab that entered remembers the number of
-// the change ("ver"), so it is asked again after the next one too.
+// every device at once. A device that entered remembers the number
+// of the change ("ver"), so it is asked again after the next one too.
 // This is a light lock: the site itself is a public static file.
 // Changing the code takes a management password that the server checks,
 // because the admin code above can be read in this file.
@@ -69190,20 +69190,22 @@ for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', '
 // in place) carries data-free, and the lock leaves it alone.
 const ENTRY_URL = 'https://jgyoclrqkcblnjosxihu.supabase.co/rest/v1/rpc/clics_';
 const ENTRY_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpneW9jbHJxa2NibG5qb3N4aWh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczNTIxOTIsImV4cCI6MjA4MjkyODE5Mn0.TsyA61mtoL_361AT4L6-8tX9dhEmwrPKtfyHqRnQ0hc';   // the public (anon) key
-const LS_ENTRY_STATE = 'clicsEntryStateV1', LS_ENTRY_OK = 'clicsEntryOkV1';
+const LS_ENTRY_STATE = 'clicsEntryStateV1';
 const entryStore = {
   get: k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } }
 };
-// Entered: kept with the browser tab, so a refresh or an automatic update
-// goes on, and opening the site again asks for the code (Baruch, 30.12).
+// Entered: remembered on the device until the end of the day, by the
+// device's own clock (Baruch, 30.12: ask once a day).
+const entryDay = () => new Date().toLocaleDateString('en-CA');
+const LS_ENTRY_DAY = 'clicsEntryDayV1';
 const entryOk = {
-  get: () => { try { return Number(sessionStorage.getItem(LS_ENTRY_OK)) || 0; } catch (e) { return 0; } },
-  set: ver => { try { ver ? sessionStorage.setItem(LS_ENTRY_OK, ver) : sessionStorage.removeItem(LS_ENTRY_OK); } catch (e) { } }
+  get: () => { const o = entryStore.get(LS_ENTRY_DAY); return o && o.day === entryDay() ? o.ver : 0; },
+  set: ver => entryStore.set(LS_ENTRY_DAY, ver ? { ver: ver, day: entryDay() } : null)
 };
-try { localStorage.removeItem(LS_ENTRY_OK); } catch (e) { }   // versions 44-46 remembered the device
+try { localStorage.removeItem('clicsEntryOkV1'); } catch (e) { }   // versions 44-46 remembered the device for good
 let entryState = null;        // what the server said in this visit
-let entryPassed = false;      // entered in this visit
+let entryPassed = '';         // the day of entering in this visit (if storage is blocked)
 let entryTarget = null;       // what waits for the code: a function
 let entryReplay = false;
 const entryRpc = (fn, body, ms) => clicsRpc('entry_' + fn, body, ms);
@@ -69221,9 +69223,9 @@ function entryLoad() {
   }).catch(() => { }).finally(() => { entryLoading = null; entryPaint(); }));
 }
 // 'open', 'locked', or 'ask' while the server's answer is needed. A
-// tab that entered works offline too, by the last known state.
+// device that entered today works offline too, by the last known state.
 function entryStatus() {
-  if (adminOn || entryPassed) return 'open';
+  if (adminOn || entryPassed === entryDay()) return 'open';
   const s = entryState || entryStore.get(LS_ENTRY_STATE);
   if (s && s.on && entryOk.get() === s.ver) return 'open';
   return entryState ? 'locked' : 'ask';
@@ -69282,7 +69284,7 @@ async function entrySubmit() {
   entryBusy = entryOkBtn.disabled = false;
   if (!entryModalEl.classList.contains('open')) return;   // cancelled meanwhile
   if (r && r.state === 'ok') {
-    entryPassed = true;
+    entryPassed = entryDay();
     entryOk.set(r.ver);
     entryGo();
     return;
@@ -69307,7 +69309,7 @@ document.getElementById('entryCancelBtn').addEventListener('click', () => {
 });
 document.getElementById('entryAdminBtn').addEventListener('click', () => document.getElementById('adminBtn').click());
 document.getElementById('homeLockBtn').addEventListener('click', () => {
-  entryPassed = false;
+  entryPassed = '';
   entryOk.set(0);
   setAdmin(false);          // paints the locked face too
   showToast('האתר ננעל במכשיר הזה');
@@ -69370,6 +69372,8 @@ entryActs[0].addEventListener('click', () => entrySave(entryNewCode.value));
 entryActs[1].addEventListener('click', () => entrySave(null));
 entryPaint();
 entryLoad();
+// a page left open since yesterday
+document.addEventListener('visibilitychange', () => { if (!document.hidden) entryPaint(); });
 if (sharedEntry) entryRun(() => openModelPage(sharedEntry));
 
 // ----- letter shapes for everyone (Baruch, 30.12) -----
