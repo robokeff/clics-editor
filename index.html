@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="66">
+<meta name="site-version" content="67">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -730,6 +730,7 @@
     padding: 10px; margin-top: 12px; order: 3;   /* between actions and counter when moved into the paint screen */
   }
   #saveForm.open { display: flex; }
+  .saveChoice { flex-wrap: wrap; }
   #saveForm input {
     font-family: inherit; font-size: 20px; padding: 10px; min-height: 52px;
     border-radius: 10px; border: 2px solid #8fa5ba; width: 100%;
@@ -1385,6 +1386,8 @@
   .gChecked { position: absolute; top: 6px; inset-inline-end: 6px; z-index: 1; background: #1e7a3c; color: #ffffff;
     font-size: 13.5px; font-weight: 800; border-radius: 999px; padding: 2px 10px; pointer-events: none; }
   .gEdited ~ .gChecked { top: 36px; }
+  .gParts { font-size: 13.5px; font-weight: 700; color: #4c1d95; background: #f1ebfd; border-radius: 999px; padding: 2px 10px; }
+  .adminBar0 { display: none !important; }
   #galleryLevels { flex-wrap: wrap; }
   #gCheckedFilter { display: none; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
     border-radius: 999px; border: 2px solid #3d8b4f; background: #ffffff; color: #1e5c2e; padding: 7px 18px; min-height: 44px; }
@@ -57840,7 +57843,7 @@ export {
   <button id="adminClearRemoval">נקה רשימה</button>
   <button id="adminCopyNames" class="adminCopyNames" hidden></button>
   <button class="adminCopyHome" hidden></button>
-  <span class="adminNote">הסרה ושינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
+  <span class="adminNote">שינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
   <button class="entrySetBtn">🔢 קוד תלמידים</button>
   <button id="adminExitBtn">יציאה ממצב מנהל</button>
 </div>
@@ -58267,7 +58270,7 @@ export {
   <button class="adminCopyHome" hidden></button>
     <button id="gCopyChecked"></button>
     <button id="gPasteChecked">📥 הדבק רשימת נבדקים</button>
-    <span class="adminNote">הסרה ושינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
+    <span class="adminNote">שינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
     <button class="entrySetBtn">🔢 קוד תלמידים</button>
     <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
   </div>
@@ -58284,6 +58287,7 @@ export {
     <button class="gLvlBtn sel" data-lvl="0">הכול</button>
     <button class="gLvlBtn" data-lvl="1">רמה 1</button>
     <button class="gLvlBtn" data-lvl="2">רמה 2</button>
+    <button class="gLvlBtn" data-lvl="parts">🔌 עם רכיבים</button>
     <button id="gCheckedFilter" aria-pressed="false"></button>
   </div>
   <button class="shareLetters" hidden></button>
@@ -58445,11 +58449,11 @@ export {
 </div>
 <div id="removeModal" class="modalShade">
   <div class="modalCard">
-    <div class="modalTitle">🗑 הסרה מהאתר</div>
+    <div class="modalTitle">🗑 מחיקה מהאתר</div>
     <div class="modalText" id="removeModalText"></div>
-    <div class="modalText">הדגם יסומן להסרה ויוסתר במכשיר הזה מיד. ההסרה בפועל תתבצע בעדכון האתר הבא.</div>
+    <div class="modalText">הדגם ייעלם מהגלריה אצל כולם. במצב מנהל אפשר להחזיר אותו, בתחתית הגלריה.</div>
     <div class="modalBtns">
-      <button id="removeOkBtn">סמן להסרה</button>
+      <button id="removeOkBtn">מחק מהאתר</button>
       <button id="removeCancelBtn">ביטול</button>
     </div>
   </div>
@@ -59455,7 +59459,8 @@ function layersFromSaved(parsed) {
         }
         cleanSeqs(cp);
       }
-      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes), size: validSize(parsed.size) };
+      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes), size: validSize(parsed.size),
+        of: typeof parsed.of === 'string' ? parsed.of : null };
     }
     if (validBoard(parsed.b)) {          // single-layer format
       return { layers: [{ b: parsed.b, comps: (Array.isArray(parsed.comps) ? parsed.comps.filter(cp => validCompIn(cp, parsed.b[0].length, parsed.b.length)) : []) }], activeLayer: 0, ropes: [] };
@@ -59475,9 +59480,15 @@ function loadState() {
 function boardStateJSON() {
   const o = { layers: layers, activeLayer: activeLayer, ropes: ropes };
   if (chosenSize) o.size = chosenSize;
+  if (openModel) o.of = openModel;
   return JSON.stringify(o);
 }
 let boardUnsaved = false;          // the last save to the device failed
+// openModel changed, the drawing did not
+function setOpenModel(k) {
+  openModel = k;
+  try { localStorage.setItem(LS_KEY, boardStateJSON()); } catch (e) { boardUnsaved = true; }
+}
 function saveBoard() {
   model3dStale = true;   // any board change invalidates the built 3D set
   syncActive();
@@ -59619,6 +59630,11 @@ let ropes = initState.ropes || [];
 // the size set in the "גודל הלוח" window: "נקה הכל" and ready designs
 // open on a board of this size
 let chosenSize = initState.size || null;
+// The model the drawing was opened from or saved as: 'saved:' + id, or
+// the nameKey of a ready-made one; null = a new drawing. Saving goes
+// back into it (askSave). Kept with the drawing, so undo and a reload
+// bring it back too.
+let openModel = initState.of || null;
 function baseSize() { return chosenSize || { cols: BASE_COLS, rows: BASE_ROWS }; }
 let ropePick = null;   // session 27: the winch motor chosen by the rope tool, awaiting its load tap
 // `board` / `components` always reference the ACTIVE layer's data;
@@ -60773,6 +60789,7 @@ function applySnapshot(snap) {
   activeLayer = norm.activeLayer;
   ropes = norm.ropes || [];
   chosenSize = norm.size || null;
+  openModel = norm.of || null;
   bindActive();
   saveBoard();
   renderBoard();
@@ -61074,6 +61091,7 @@ document.querySelectorAll('#templates button').forEach(b =>
 document.getElementById('clearBtn').addEventListener('click', () => {
   const snap = snapshotState();
   resetToSingleLayer();   // נקה הכל clears every layer, back to one
+  openModel = null;
   saveBoard();
   renderBoard();
   pushUndoIfChanged(snap);
@@ -61456,6 +61474,7 @@ function applyDesignRows(rows) {
   const snap = snapshotState();
   rows = fitDesignRows(rows);
   resetToSingleLayer(rows[0].length, rows.length);   // text/gallery designs load into layer 1
+  openModel = null;
   for (let r = 0; r < ROWS; r++)
     for (let c = 0; c < COLS; c++)
       board[r][c] = rows[r][c];
@@ -63308,7 +63327,8 @@ function frameExportCamera(pts, center, sphere, aspect) {
   cam.far = dist + sphere.radius * 5;
   cam.updateProjectionMatrix();
 }
-function renderModelForExport(areaW, areaH) {
+// from, model: another scene and its model (renderCover)
+function renderModelForExport(areaW, areaH, from = scene, model = currentId ? roots[currentId] : null) {
   if (!exportRenderer) {
     exportRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
     exportRenderer.shadowMap.enabled = true;
@@ -63324,7 +63344,7 @@ function renderModelForExport(areaW, areaH) {
   rotGizmo.visible = false;   // nor the rotation rings
   scene.background = null;    // transparent clear — composed on white
   ground.visible = false;     // the gray disk never reaches the PNG
-  const root = currentId ? roots[currentId] : null;
+  const root = model;
   if (root) {
     root.updateMatrixWorld(true);
     const got = collectModelPoints(root);
@@ -63336,7 +63356,7 @@ function renderModelForExport(areaW, areaH) {
     }
   }
   if (!root) { exportCam.copy(camera); exportCam.aspect = areaW / areaH; exportCam.updateProjectionMatrix(); }
-  exportRenderer.render(scene, exportCam);
+  exportRenderer.render(from, exportCam);
   scene.background = prevBg;
   ground.visible = prevGround;
   rotGizmo.visible = prevGizmo;
@@ -63554,6 +63574,7 @@ function galleryView3d(en) {
   if (en.kind === 'template') loadTemplate(en.template);
   else if (en.kind === 'pixel') applyDesignRows(pixelBoardRows(en.pixel));
   else applyDesignRows(en.design.build(en.design.main, en.design.accent));
+  setOpenModel(nameKey(en));
   generateFromBoard();
   paintModelName = en.name;
   document.getElementById('info').innerHTML = '<b>' + escHtml(en.name) + '</b> · מהגלריה';
@@ -65502,13 +65523,13 @@ function renderLibrary() {
 }
 // Save policy: a name that matches an existing model OVERWRITES it
 // (same entry, fresh date) instead of creating a duplicate.
-function saveModelWithName(name) {
+function saveModelWithName(name, from) {
   name = (name || '').trim();
   if (!name) return false;
   syncActive();
   // a model chosen for programming is not the board's drawing: saved
   // from the 3D view, it is saved as what is shown there
-  const shown = saveForm.parentNode === saveSlot && progShownSet();
+  const shown = from === 'edit' && progShownSet();
   const entry = {
     id: 'm' + Date.now().toString(36),
     name: name,
@@ -65518,8 +65539,15 @@ function saveModelWithName(name) {
     model3d: shown || ((!model3dStale && paintRoot) ? serializePaintModel() : null)
   };
   const idx = library.findIndex(e => e.name === name);
-  if (idx >= 0) { entry.id = library[idx].id; library[idx] = entry; }
-  else library.push(entry);
+  if (idx >= 0) {
+    entry.id = library[idx].id;
+    // it opened in 3D, and the board changed since: it goes on opening there
+    if (library[idx].model3d && !entry.model3d)
+      entry.model3d = Object.assign(setFromLayers(entry.board.layers), { ropes: JSON.parse(JSON.stringify(ropes)) });
+    library[idx] = entry;
+  } else library.push(entry);
+  if (shown) progModelNow().of = 'saved:' + entry.id;
+  else setOpenModel('saved:' + entry.id);
   saveLibrary();
   renderLibrary();
   return true;
@@ -65529,9 +65557,9 @@ function saveModelWithName(name) {
 // rebuilds and shows that set directly.
 function loadModel(id) {
   const entry = library.find(e => e.id === id);
-  if (entry) loadEntry(entry);
+  if (entry) loadEntry(entry, 'saved:' + id);
 }
-function loadEntry(entry) {
+function loadEntry(entry, of) {      // of: see openModel
   homeEditEnd();
   const snap = snapshotState();
   const norm = entryLayers(JSON.parse(JSON.stringify(entry)));
@@ -65540,6 +65568,7 @@ function loadEntry(entry) {
   layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   ropes = norm && norm.ropes ? norm.ropes : [];
+  openModel = of || null;
   bindActive();
   saveBoard();
   renderBoard();
@@ -65631,19 +65660,63 @@ const saveForm = document.getElementById('saveForm');
 const saveNameInput = document.getElementById('saveName');
 const saveSlot = document.getElementById('saveSlot');
 const saveSlotHint = document.getElementById('saveSlotHint');
-function openSaveForm(from) {
+function openSaveForm(from, name = '') {
   if (from === 'paint') paintCountEl.parentNode.insertBefore(saveForm, paintCountEl);
   else { saveSlot.appendChild(saveForm); saveSlotHint.style.display = 'none'; }
   saveForm.classList.add('open');
-  saveNameInput.value = '';
+  saveNameInput.value = name;
   saveNameInput.focus();
 }
 function closeSaveForm() {
   saveForm.classList.remove('open');
   saveSlotHint.style.display = '';
 }
-document.getElementById('saveBtnPaint').addEventListener('click', () => openSaveForm('paint'));
-document.getElementById('saveBtn3d').addEventListener('click', () => openSaveForm('edit'));
+// Improving a model saves it under its own name, after a warning
+// (Baruch, 30.12: "אם אני משפר דגם אני רוצה לשמור בשם הקיים עם הודעת
+// אזהרה אני לא רוצה שכל שינוי לשמור דגם אחר"). A copy is a choice.
+// A ready-made model is replaced only by the admin; for the others
+// saving keeps their own copy, with the model's name already written.
+function askSave(from) {
+  closeSaveForm();
+  if (homeEditing) { modelEditSave(); return; }
+  const shown = from === 'edit' && progModelNow(), k = shown ? shown.of : openModel;
+  const own = k && k.startsWith('saved:') && library.find(e => 'saved:' + e.id === k);
+  const en = k && !own && galleryEntries().find(e => checkKey(e) === k);
+  if (!shown && model3dStale && countBoard() === 0 && totalComps() === 0) { showToast('הלוח ריק, ואין מה לשמור'); return; }
+  if (own) {
+    askReplace(own.name, replaceNote(own, shown), () => { saveNamed(own.name, from); }, from);
+  } else if (en && adminOn && !(en.kind === 'pixel' && glyphCharOf(en.pixel))) {      // a letter has its own editor
+    if (!shown) {
+      askReplace(en.name, siteNote(en), () => { homeEditing = { en: en, hand: false }; modelEditSave(true); }, from);
+      return;
+    }
+    // chosen in Alpha, so it is only in the 3D view: the drawing on the board stays
+    askReplace(en.name, siteNote(en), () => {
+      const set = serializePaintModel(), snap = snapshotState();
+      homeToBoard(null, progBoardOf(set), k);
+      undoStack.pop();
+      buildPaintModelFromSet(set);
+      model3dStale = false;
+      homeEditing = { en: en, hand: false, in3d: true };
+      modelEditSave(true);
+      applySnapshot(snap);
+      refreshUndoBtns();
+    }, from);
+  } else openSaveForm(from, en ? en.name : '');
+}
+function replaceNote(entry, shown) {
+  const lost = !shown && model3dStale && entry.model3d && hasHandWork(entry.model3d, entryLayers(entry).layers);
+  return 'הגרסה הקודמת של הדגם תימחק, והגרסה שלפניכם תישמר במקומה.' +
+    (lost ? ' שינויים שנעשו קודם רק בתלת־ממד יימחקו.' : '');
+}
+const siteNote = en => 'הגרסה שלפניכם תחליף את הדגם הקיים ' + (siteModelsOn ? 'אצל כולם.' : 'במכשיר הזה.') + ' אפשר להחזיר את הדגם המקורי מהגלריה.';
+function askReplace(name, text, yes, from) {
+  pSheet((s, close) => s.append(pEl('h3', {}, '⚠️ לשמור בשם הקיים "' + name + '"?'), pEl('p', {}, text),
+    pEl('div', { cls: 'pSheetBtns saveChoice' }, pBtn('💾 לשמור ולהחליף', () => { close(); yes(); }, 'pStopText'),
+      pBtn('לשמור כדגם חדש', () => { close(); openSaveForm(from); }), pBtn('ביטול', close))));
+}
+document.getElementById('saveBtnPaint').addEventListener('click', () => askSave('paint'));
+document.getElementById('saveBtn3d').addEventListener('click', () => askSave('edit'));
 document.getElementById('saveCancel').addEventListener('click', closeSaveForm);
 document.getElementById('saveConfirm').addEventListener('click', () => {
   const name = saveNameInput.value.trim();
@@ -65652,8 +65725,14 @@ document.getElementById('saveConfirm').addEventListener('click', () => {
     saveNameInput.focus();
     return;
   }
-  if (saveModelWithName(name)) {
+  const same = library.find(e => e.name === name), from = saveForm.parentNode === saveSlot ? 'edit' : 'paint';
+  if (same) pAsk('⚠️ כבר יש דגם בשם "' + name + '". להחליף אותו?', replaceNote(same, from === 'edit' && progModelNow()), 'לשמור ולהחליף', () => saveNamed(name, from));
+  else saveNamed(name, from);
+});
+function saveNamed(name, from) {
+  if (saveModelWithName(name, from)) {
     closeSaveForm();
+    homeEditEnd();                 // kept as a model of its own
     if (paintPanel.classList.contains('open')) {
       paintCountEl.classList.remove('warn');
       paintCountEl.textContent = 'הדגם "' + name + '" נשמר ✓';
@@ -65661,7 +65740,7 @@ document.getElementById('saveConfirm').addEventListener('click', () => {
       document.getElementById('info').innerHTML = '<b>נשמר ✓</b> · ' + escHtml(name);
     }
   }
-});
+}
 
 // ----- gallery (גלריית דגמים) -----
 // A separate full-screen view with a search box and a card grid.
@@ -65678,15 +65757,16 @@ const galleryEl = document.getElementById('gallery');
 const gallerySectionsEl = document.getElementById('gallerySections');
 const gallerySearchEl = document.getElementById('gallerySearch');
 const galleryEmptyEl = document.getElementById('galleryEmpty');
-const GALLERY_GROUPS = ['דגמים תלת־מימדיים', 'דגמי רובוכיף', 'דגמי פיקסלים', 'תבניות ועיצובים', 'הדגמים שלי', 'דגמי דף הנחיתה'];
+const GALLERY_GROUPS = ['דגמים תלת־מימדיים', 'דגמי רובוכיף', 'דגמי פיקסלים', 'תבניות ועיצובים', 'הדגמים שלי', 'דגמי דף הנחיתה', 'רובוטים לתכנות אלפא'];
 // the landing page's models are defined at the end of the script, which fills this in
-let homeGallery = () => [];
+let homeGallery = () => [], robotGallery = () => [];
 const isMine = en => en.kind === 'saved' && !en.home && !en.ready;   // a model saved on this device
-// level filter for the pixel group only: 0 = הכול, 1 / 2 = that level
+// one filter at a time: 0 = הכול, 1 / 2 = that level (pixel group only),
+// 'parts' = only models with components
 let galleryLevelFilter = 0;
 document.querySelectorAll('#galleryLevels .gLvlBtn').forEach(b =>
   b.addEventListener('click', () => {
-    galleryLevelFilter = Number(b.dataset.lvl) || 0;
+    galleryLevelFilter = b.dataset.lvl === 'parts' ? 'parts' : Number(b.dataset.lvl) || 0;
     document.querySelectorAll('#galleryLevels .gLvlBtn').forEach(x =>
       x.classList.toggle('sel', x === b));
     renderGallery();
@@ -65777,14 +65857,17 @@ const TEMPLATE_CARDS = [{ id: 'robot', name: 'תבנית רובוט' },
   { id: 'car', name: 'תבנית מכונית' }, { id: 'house', name: 'תבנית בית' }];
 // lessons and text designs share ids (dog, crane, apple…), so
 // lessons get their own prefix here
+// the example robots of Alpha programming (robotSet)
+const ROBOTS = [{ id: 'practice', name: 'רובוט לתרגול' }, { id: 'arms', name: 'רובוט עם זרועות תפיסה' }];
 const NAMED_MODELS = new Map([
+  ...ROBOTS.map(m => ['robot:' + m.id, m]),
   ...DATA.models.map(m => ['model3d:' + m.id, m]),
   ...LESSON_MODELS.map(m => ['lesson:' + m.id, m]),
   ...PIXEL_MODELS.map(m => ['pixel:' + m.id, m]),
   ...TEMPLATE_CARDS.map(m => ['template:' + m.id, m]),
   ...TEXT_MODELS.map(m => ['design:' + m.id, m])
 ]);
-const NAME_GROUPS = { model3d: 0, lesson: 1, pixel: 2, template: 3, design: 3, home: 5 };
+const NAME_GROUPS = { model3d: 0, lesson: 1, pixel: 2, template: 3, design: 3, home: 5, robot: 6 };
 for (const m of NAMED_MODELS.values()) m.origName = m.name;
 try {
   const saved = JSON.parse(localStorage.getItem(LS_NAMES_KEY) || '{}') || {};
@@ -65823,6 +65906,10 @@ function storedEdits(key) {
 }
 const readyEdits = storedEdits(LS_EDITS_KEY);
 let siteEdits = storedEdits(LS_SITE_MODELS);
+// models the admin deleted from the site, for everyone (removed: true)
+const removedFrom = o => new Set(Object.entries(o || {}).filter(([, v]) => v && v.removed === true).map(([k]) => k));
+let siteRemoved = new Set();
+try { siteRemoved = removedFrom(JSON.parse(localStorage.getItem(LS_SITE_MODELS))); } catch (e) { /* junk is ignored */ }
 const editOf = k => readyEdits.get(k) || siteEdits.get(k);
 function editedEntry(en) {
   const k = nameKey(en), ed = editOf(k);
@@ -65831,7 +65918,7 @@ function editedEntry(en) {
 }
 // opened from the gallery or from a link, like the model it replaces
 function openEditedEntry(en, in3d) {
-  loadEntry(en.entry);
+  loadEntry(en.entry, en.ready);
   if (en.entry.model3d || !(in3d || en.base.kind === 'model3d')) return;
   generateFromBoard();
   paintModelName = en.name;
@@ -65877,7 +65964,11 @@ function copyNamesList() {
   if (text) copyText(text, 'רשימת השמות הועתקה ✓');
 }
 document.querySelectorAll('.adminCopyNames').forEach(b => b.addEventListener('click', copyNamesList));
-function galleryEntries() {
+const isRemoved = en => !isMine(en) && siteRemoved.has(nameKey(en));
+const hasParts = en => en.kind === 'saved' && (en.entry.model3d ? en.entry.model3d.comps.length > 0 :
+  (Array.isArray(en.entry.board.layers) ? en.entry.board.layers : [en.entry.board]).some(L => L && Array.isArray(L.comps) && L.comps.length > 0));
+function galleryEntries() { return everyEntry().filter(en => !isRemoved(en)); }
+function everyEntry() {            // with the ones deleted from the site
   const list = [];
   for (const m of DATA.models) {
     list.push({ name: m.name, group: GALLERY_GROUPS[0], kind: 'model3d', id: m.id,
@@ -65899,12 +65990,13 @@ function galleryEntries() {
   for (const e of library) {
     list.push({ name: e.name, group: GALLERY_GROUPS[4], kind: 'saved', entryId: e.id, entry: e });
   }
-  list.push(...homeGallery());
+  list.push(...homeGallery(), ...robotGallery());
   return list;
 }
 function galleryEntryThumb(en) {
   if (en.home) return homeThumb(en.home);
   if (en.ready && editOf(en.ready)?.thumb) return editOf(en.ready).thumb;
+  if ((en.base || en).kind === 'robot') return en.base.thumb;
   if (en.kind === 'model3d') return en.thumb;
   if (en.kind === 'pixel') return pixelThumb(en.pixel);
   if (en.kind === 'template') return boardThumbURL(templateBoardRows(en.template), []);
@@ -65936,6 +66028,121 @@ function galleryEntryThumb(en) {
   }
   return '';
 }
+// ----- 3D covers (Baruch, 30.12: "בתמונת קאבר של הגלריה אני רוצה תמונה
+// של הדגם בתלת מימד. בכל הדגמים") -----
+// The landing models and the built-in 3D models carry a 3D picture. Every other cover is rendered here when its card
+// comes near the screen, one at a time, so opening the gallery stays
+// quick and the file does not grow. The model is built with the same
+// functions as in the 3D view, whose own model is put aside meanwhile.
+const COVER_W = 320, COVER_H = 240;
+const coverCache = new Map(), coverGeos = new Map();
+let coverScene = null, coverBroken = false;
+function coverKey(en) {
+  return en.kind === 'pixel' ? entryKey(en) + en.pixel.rows.join() : en.kind === 'saved' ? JSON.stringify([en.entry.board, en.entry.model3d]) : nameKey(en);
+}
+const hasOwnCover = en => !!en.home || en.kind === 'model3d' || (!!en.ready && !!editOf(en.ready)?.thumb);
+function coverSet(en) {
+  if (en.kind === 'saved') return progSetOfEntry(en);
+  return { cubes: readyRows(en).flatMap((row, r) => row.flatMap((color, c) => color ? [{ gx: c, gy: r, gz: 0, color: color }] : [])), comps: [] };
+}
+function coverGeo(cu, at) {
+  // faces that touch a neighbour are never seen
+  const open = CUBE_FACES.filter(f => {
+    const d = f[1] === '+' ? 1 : -1;
+    return (cu.open || []).includes(f) || (!(cu.open || []).length && at.get(key3(cu.gx + (f[0] === 'x' ? d : 0), cu.gy + (f[0] === 'z' ? d : 0), cu.gz + (f[0] === 'y' ? d : 0))) === true);
+  });
+  const k = cu.color + open.join();
+  if (!coverGeos.has(k)) coverGeos.set(k, open.length < CUBE_FACES.length ? buildCubeGeometry(cu.color, open) : new THREE.BufferGeometry());
+  return coverGeos.get(k);
+}
+function renderCover(set) {
+  if (!coverScene) {
+    coverScene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 2.8), side = fill.clone();
+    sun.position.set(0.9, 1.6, -0.6);
+    coverScene.add(new THREE.HemisphereLight(0xffffff, 0x8fa8bc, 0.95), sun, side);
+  }
+  const kept = [paintRoot, paintTilt, paintCubes, paintCompMeshes, wheelPivots, freeWheels, turntableSpinners, springs, springsTold, paintRopes, ropeLift];
+  const root = new THREE.Group(), own = [];
+  try {
+    paintRoot = root;
+    paintTilt = new THREE.Group();
+    paintTilt.rotation.x = -Math.PI / 2;
+    root.add(paintTilt);
+    paintCubes = new Map();
+    paintCompMeshes = [];
+    wheelPivots = []; freeWheels = []; turntableSpinners = []; springs = []; paintRopes = [];
+    const at = new Map(set.cubes.map(cu => [key3(cu.gx, cu.gy, cu.gz), !(cu.open || []).length]));
+    for (const cu of set.cubes) {
+      const mesh = new THREE.Mesh(coverGeo(cu, at), tileMaterial);
+      mesh.position.set(cu.gx * PITCH, cu.gz * PITCH, CUBE_CZ + cu.gy * PITCH);
+      mesh.userData = { gx: cu.gx, gy: cu.gy, gz: cu.gz, color: cu.color };
+      paintTilt.add(mesh);
+      paintCubes.set(key3(cu.gx, cu.gy, cu.gz), mesh);
+      own.push(mesh);
+    }
+    mountComps(set);
+    mountRopes(set.ropes);
+    faceLikeBoard();
+    root.quaternion.copy(quatFromRot(cleanRot(set.rot)));
+    root.updateMatrixWorld(true);
+    coverScene.add(root);
+    return renderModelForExport(COVER_W, COVER_H, coverScene, root);
+  } finally {
+    root.removeFromParent();
+    root.traverse(o => { if (o.geometry && !own.includes(o)) o.geometry.dispose(); });
+    [paintRoot, paintTilt, paintCubes, paintCompMeshes, wheelPivots, freeWheels, turntableSpinners, springs, springsTold, paintRopes, ropeLift] = kept;
+    document.body.classList.toggle('hasRopes', paintRopes.length > 0);
+  }
+}
+// the cover as a picture address; the flat drawing where 3D fails
+function entryCover(en) {
+  if (coverBroken || hasOwnCover(en)) return galleryEntryThumb(en);
+  const k = coverKey(en);
+  if (!coverCache.has(k)) {
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = COVER_W; cv.height = COVER_H;
+      const gl = renderCover(coverSet(en));
+      if (exportRenderer.getContext().isContextLost()) return galleryEntryThumb(en);
+      cv.getContext('2d').drawImage(gl, 0, 0, COVER_W, COVER_H);
+      coverCache.set(k, cv.toDataURL('image/webp', 0.82));
+    } catch (e) {
+      coverBroken = !exportRenderer;       // no 3D at all on this device
+      return galleryEntryThumb(en);
+    }
+  }
+  return coverCache.get(k);
+}
+const coverWaiting = new Map();      // img -> entry, on or near the screen
+let coverTimer = 0;
+function coverNext() {
+  coverTimer = 0;
+  for (const [img, en] of coverWaiting) {
+    coverWaiting.delete(img);
+    if (!img.isConnected) continue;
+    img.src = entryCover(en);
+    break;
+  }
+  if (coverWaiting.size) coverTimer = setTimeout(coverNext, 0);
+}
+const coverSeen = new IntersectionObserver(list => {
+  for (const it of list) {
+    if (it.isIntersecting) { coverWaiting.set(it.target, it.target.coverOf); }
+    else coverWaiting.delete(it.target);
+  }
+  if (coverWaiting.size && !coverTimer) coverTimer = setTimeout(coverNext, 0);
+}, { root: galleryEl, rootMargin: '400px 0px' });
+const COVER_BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function setCover(img, en) {
+  const ready = coverBroken || hasOwnCover(en);
+  const got = ready ? null : coverCache.get(coverKey(en));
+  if (ready || got) { img.src = got || galleryEntryThumb(en); return img; }
+  img.src = COVER_BLANK;
+  img.coverOf = en;
+  coverSeen.observe(img);
+  return img;
+}
 function galleryActivate(en) {
   if (en.home) { closeGallery(); openHomeExample(en.home); return; }
   homeEditEnd();
@@ -65949,6 +66156,7 @@ function galleryActivate(en) {
   else if (en.kind === 'design') { openPaintPanel(); applyDesignRows(en.design.build(en.design.main, en.design.accent)); }
   else if (en.kind === 'pixel') { openPaintPanel(); applyDesignRows(pixelBoardRows(en.pixel)); }
   else if (en.kind === 'saved') loadModel(en.entryId);
+  if (!en.ready && ['template', 'design', 'pixel'].includes(en.kind)) setOpenModel(nameKey(en));
 }
 // ----- admin mode (session 21, Baruch 29.12) -----
 // Entry: the quiet 🔑 מנהל button at the side panel's bottom. The
@@ -65967,7 +66175,7 @@ try { hiddenKeys = new Set(JSON.parse(localStorage.getItem(LS_HIDDEN_KEY) || '[]
 function entryKey(en) {
   if (en.base) return entryKey(en.base);
   if (en.home) return 'home:' + en.home;
-  if (en.kind === 'model3d') return 'model3d:' + en.id;
+  if (en.kind === 'model3d' || en.kind === 'robot') return en.kind + ':' + en.id;
   if (en.kind === 'pixel') return 'pixel:' + en.pixel.id;
   if (en.kind === 'design') return 'design:' + (en.design && en.design.id);
   if (en.kind === 'template') return 'template:' + en.template;
@@ -66052,15 +66260,14 @@ function unhideEntry(en) {
   updateAdminBar();
   renderGallery();
 }
-// ----- pending site removal (session 26) -----
-// Baruch (29.12): "אפשרות להסיר דגם מגלריה לא רק להסתיר" — a
-// static site file cannot delete a model for every visitor from
-// the browser, so removal is an honest TWO-STEP flow: marking a
-// model adds it to a pending-removal list (localStorage
-// clicsRemovalQueueV1) and hides it on this device immediately;
-// Baruch copies the list from the admin bar and sends it to Muse,
-// who removes those models from the site file in the next build.
-// The UI says exactly that: "ההסרה בפועל תתבצע בעדכון האתר הבא".
+// ----- deleting a model from the site, for everyone -----
+// Baruch (30.12): "אני רוצה אפשרות למחוק מהאתר דגמים ישרות בלי לשלוח
+// לך". A deleted model is a row with removed: true in Supabase
+// (saveModelsForAll). It leaves the gallery, the landing page and the
+// Alpha picker on every device; the admin finds it at the bottom of the
+// gallery and can put it back. Until 30.12 models were only marked, in a
+// list (clicsRemovalQueueV1) to be sent for the next site update: a list
+// that is still on the device can be deleted from the admin bar at once.
 const LS_REMOVAL_KEY = 'clicsRemovalQueueV1';
 let removalQueue = [];
 try {
@@ -66074,24 +66281,15 @@ function updateRemovalBar() {
   const n = removalQueue.length;
   const txt = '· להסרה מהאתר: ' + n + ' דגמים';
   document.querySelectorAll('.adminRemovalTxt').forEach(el => { el.textContent = txt; });
-  for (const id of ['adminCopyRemoval', 'gAdminCopyRemoval', 'adminClearRemoval', 'gAdminClearRemoval']) {
+  for (const id of ['adminCopyRemoval', 'gAdminCopyRemoval', 'adminClearRemoval', 'gAdminClearRemoval', 'adminRemovalCount', 'gAdminRemovalCount']) {
     const b = document.getElementById(id);
-    if (b) b.disabled = n === 0;
+    b.classList.toggle('adminBar0', n === 0);
+    if (id.endsWith('CopyRemoval')) b.textContent = siteModelsOn ? '🗑 מחק אותם מהאתר' : '📋 העתק רשימת הסרה';
   }
 }
 function siteName(en) {
   const m = NAMED_MODELS.get(nameKey(en));
   return m ? m.origName : en.name;
-}
-function queueRemoval(en) {
-  const k = entryKey(en);
-  if (!k || removalQueue.some(q => q.key === k)) return;
-  removalQueue.push({ key: k, name: siteName(en), group: en.group, wasHidden: hiddenKeys.has(k) });
-  saveRemovalQueue();
-  hiddenKeys.add(k);
-  saveHiddenKeys();
-  updateAdminBar();
-  renderGallery();
 }
 function unqueueRemoval(en) {
   const k = entryKey(en);
@@ -66110,7 +66308,21 @@ function isQueued(en) {
   const k = entryKey(en);
   return !!k && removalQueue.some(q => q.key === k);
 }
+// keeps the edit of a deleted model beside the mark, for putting it back
+const removedRow = k => Object.assign({}, siteEdits.get(k), { removed: true });
+function removeFromSite(keys, doneText) {
+  if (!siteModelsOn) { showToast('אין חיבור לשירות, והדגם לא נמחק. נסו שוב מאוחר יותר.'); return; }
+  saveModelsForAll(Object.fromEntries(keys.map(k => [k, removedRow(k)])), doneText, true);
+}
+// lessons and text designs share ids: the group tells them apart
+const queuedModel = q => q.group === GALLERY_GROUPS[1] ? q.key.replace('design:', 'lesson:') : q.key;
 function copyRemovalList() {
+  if (siteModelsOn) {
+    const keys = removalQueue.map(queuedModel);
+    pAsk('למחוק מהאתר ' + keys.length + ' דגמים?', removalQueue.map(q => q.name).join(', ') + '. הם ייעלמו אצל כולם, ואפשר להחזיר אותם בתחתית הגלריה.',
+      'למחוק מהאתר', () => removeFromSite(keys, 'הדגמים נמחקו מהאתר ✓'));
+    return;
+  }
   const text = removalQueue.map(q => q.name + ' (' + q.group + ')').join('\n');
   if (text) copyText(text, 'רשימת ההסרה הועתקה ✓');
 }
@@ -66134,7 +66346,7 @@ let pendingRemoval = null;
 function askRemoveFromSite(en) {
   pendingRemoval = en;
   document.getElementById('removeModalText').textContent =
-    'לסמן את "' + en.name + '" להסרה מהאתר?';
+    'למחוק את "' + en.name + '" מהאתר?';
   removeModalEl.classList.add('open');
 }
 document.getElementById('removeCancelBtn').addEventListener('click', () => {
@@ -66142,7 +66354,7 @@ document.getElementById('removeCancelBtn').addEventListener('click', () => {
   removeModalEl.classList.remove('open');
 });
 document.getElementById('removeOkBtn').addEventListener('click', () => {
-  if (pendingRemoval) queueRemoval(pendingRemoval);
+  if (pendingRemoval) removeFromSite([nameKey(pendingRemoval)], '"' + pendingRemoval.name + '" נמחק מהאתר ✓');
   pendingRemoval = null;
   removeModalEl.classList.remove('open');
 });
@@ -66299,19 +66511,22 @@ function renderGallery() {
   updateCheckedUi();
   if (galleryEl.classList.contains('picking')) return progRenderPick();
   const q = gallerySearchEl.value.trim();
-  const allEntries = galleryEntries();
+  const every = everyEntry(), allEntries = every.filter(en => !isRemoved(en));
+  const passes = en => (!checkedOnly || isChecked(en)) && (!q || en.name.includes(q)) &&
+    (galleryLevelFilter === 'parts' ? hasParts(en) : !galleryLevelFilter || !en.level || en.level === galleryLevelFilter);
+  const removedEntries = adminOn ? every.filter(en => isRemoved(en) && passes(en)) : [];
   const hiddenEntries = allEntries.filter(en => {
     const k = entryKey(en);
     return k && hiddenKeys.has(k) && (!checkedOnly || isChecked(en));
   });
   const entries = allEntries
     .filter(en => { const k = entryKey(en); return !(k && hiddenKeys.has(k)); })
-    .filter(en => !checkedOnly || isChecked(en))
-    .filter(en => !q || en.name.includes(q))
-    .filter(en => !galleryLevelFilter || !en.level || en.level === galleryLevelFilter);
+    .filter(passes);
+  coverSeen.disconnect();
+  coverWaiting.clear();
   gallerySectionsEl.innerHTML = '';
   let shown = 0;
-  for (const g of [GALLERY_GROUPS[5], ...GALLERY_GROUPS.slice(0, 5)]) {
+  for (const g of [GALLERY_GROUPS[6], GALLERY_GROUPS[5], ...GALLERY_GROUPS.slice(0, 5)]) {
     const inGroup = entries.filter(en => en.group === g);
     if (!inGroup.length) continue;
     const title = document.createElement('div');
@@ -66331,7 +66546,7 @@ function renderGallery() {
       if (en.level) card.dataset.level = en.level;
       const img = document.createElement('img');
       img.alt = '';
-      img.src = galleryEntryThumb(en);
+      setCover(img, en);
       if (en.level) {
         const badge = document.createElement('div');
         badge.className = 'gLevel l' + en.level;
@@ -66376,7 +66591,7 @@ function renderGallery() {
         bAdd.addEventListener('click', e => { e.stopPropagation(); addEntryToBoard(en); });
         btns.appendChild(bAdd);
       }
-      if (en.kind === 'saved' && progSetOfEntry(en)?.comps.length) {   // only a model with parts can be programmed
+      if (hasParts(en)) {   // only a model with parts can be programmed
         const bProg = document.createElement('button');
         bProg.className = 'gBtn gProg';
         bProg.textContent = '🧩 תכנות אלפא';
@@ -66410,7 +66625,7 @@ function renderGallery() {
         });
         btns.appendChild(bRen);
       }
-      const edited = en.ready || (en.home && HOME_EXAMPLES[en.home].edit);
+      const edited = (en.ready && editOf(en.ready)) || (en.home && HOME_EXAMPLES[en.home].edit);
       if (adminOn && edited) card.appendChild(pEl('div', { cls: 'gEdited' }, 'נערך'));
       if (adminOn && !letter) {        // a letter has its own editor, above
         btns.append(pBtn('🛠️ ערוך את הדגם', e => { e.stopPropagation(); modelEditStart(en); }, 'gBtn gEditHome'));
@@ -66431,19 +66646,18 @@ function renderGallery() {
         }
         btns.appendChild(bAdmin);
         if (!isMine(en)) {
-          // session 26: mark for REAL removal from the site (the
-          // two-step flow — see the admin section). Saved models
-          // live only on this device, so for them מחק above is
-          // already a real removal.
+          // for everyone; a saved model lives only on this device,
+          // so for it מחק above is already a real removal
           const bRemove = document.createElement('button');
           bRemove.className = 'gBtn gRemove';
-          bRemove.textContent = '🗑 הסר מהאתר';
+          bRemove.textContent = '🗑 מחק מהאתר';
           bRemove.addEventListener('click', e => { e.stopPropagation(); askRemoveFromSite(en); });
           btns.appendChild(bRemove);
         }
       }
       card.appendChild(img);
       card.appendChild(nm);
+      if (hasParts(en)) card.appendChild(pEl('div', { cls: 'gParts' }, '🔌 עם רכיבים'));
       card.appendChild(btns);
       card.addEventListener('click', () =>
         galleryEl.classList.contains('adding') ? addEntryToBoard(en) : galleryActivate(en));
@@ -66468,7 +66682,7 @@ function renderGallery() {
       if (en.level) card.dataset.level = en.level;
       const img = document.createElement('img');
       img.alt = '';
-      img.src = galleryEntryThumb(en);
+      setCover(img, en);
       const nm = document.createElement('div');
       nm.className = 'gname';
       nm.textContent = en.name;
@@ -66498,6 +66712,17 @@ function renderGallery() {
     gallerySectionsEl.appendChild(title);
     gallerySectionsEl.appendChild(grid);
     shown += hiddenEntries.length;
+  }
+  if (removedEntries.length) {
+    gallerySectionsEl.append(pEl('div', { cls: 'gSectionTitle' }, 'נמחקו מהאתר'), pEl('div', { cls: 'gGrid' }, ...removedEntries.map(en =>
+      pEl('div', { cls: 'gcard gHiddenCard', 'data-name': en.name, 'data-key': nameKey(en), 'data-group': 'נמחקו מהאתר' },
+        setCover(pEl('img', { alt: '' }), en), pEl('div', { cls: 'gname' }, en.name),
+        pEl('div', { cls: 'gBtns' }, pBtn('↩ החזר לאתר', () => {
+          if (!siteModelsOn) { showToast('אין חיבור לשירות. נסו שוב מאוחר יותר.'); return; }
+          const k = nameKey(en);
+          saveModelsForAll({ [k]: siteEdits.get(k) || null }, '"' + en.name + '" חזר לאתר ✓', true);
+        }, 'gBtn gUnhide'))))));
+    shown += removedEntries.length;
   }
   galleryEmptyEl.textContent = checkedOnly && !allEntries.some(isChecked)
     ? 'עוד לא סומנו דגמים. לחצו על "סמן כנבדק" בכרטיס של דגם.' : 'לא נמצאו דגמים';
@@ -67219,7 +67444,7 @@ const modelPageEl = document.getElementById('modelPage');
 function openModelPage(en) {
   modelPageEntry = en;
   document.getElementById('mpName').textContent = en.name;
-  document.getElementById('mpImg').src = galleryEntryThumb(en);
+  document.getElementById('mpImg').src = entryCover(en);
   if (LOGO && LOGO.logo) document.getElementById('mpLogo').src = LOGO.logo;
   modelPageEl.classList.add('open');
 }
@@ -67245,6 +67470,7 @@ function viewSharedEntry(en) {
   board3dEdits = false;
   layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
+  openModel = null;
   bindActive();
   saveBoard();
   renderBoard();
@@ -70134,7 +70360,6 @@ const progHeading = turn => { const y = progYaw() + (turn || 0); return new THRE
 // end that leads.
 let progAimRoot = null;
 const PROG_ARMS_ART = 'data:image/webp;base64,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';
-const PROG_PRACTICE = 'רובוט לתרגול', PROG_PRACTICE_ARMS = 'רובוט עם זרועות תפיסה';
 const progMayAim = () => progAimRoot === paintRoot;
 // turn: how far the driving direction is from the model's own front, before a run knows it
 const progLooksAside = (m, turn) => progEye(m).dir.dot(progHeading(turn)) < 0.8;
@@ -71020,10 +71245,11 @@ function progPracticeSet(arms) {
 // shown in 3D only: the drawing on the board stays as it is
 function progBuildPractice(program) {        // with arms for a program that grabs
   const arms = !!program && progUses(program.blocks).grips;
-  buildPaintModelFromSet(progPracticeSet(arms));
-  paintModelName = arms ? PROG_PRACTICE_ARMS : PROG_PRACTICE;
+  const en = robotEntry(arms ? 'arms' : 'practice');     // the admin's version, if there is one
+  buildPaintModelFromSet(progSetOfEntry(en));
+  paintModelName = en.name;
   model3dStale = true;   // the 3D view no longer shows the board's drawing
-  progModel = { root: paintRoot, name: paintModelName };
+  progModel = { root: paintRoot, name: paintModelName, of: nameKey(en) };
   updatePaintInfo();
 }
 
@@ -71042,24 +71268,35 @@ function progSetOfEntry(en) {
   const n = entryLayers(JSON.parse(JSON.stringify(en.entry)));
   return n && Object.assign(setFromLayers(n.layers), { ropes: n.ropes || [] });
 }
-const progSavedModel = en => ({ name: en.name, thumb: galleryEntryThumb(en), set: progSetOfEntry(en) });
-function progReadyModels() {
-  return Object.entries(HOME_EXAMPLES).filter(([, ex]) => ex.run !== 'word').map(([id, ex]) => {
-    return { name: ex.name, thumb: homeThumb(id), set: progSetOfEntry(homeEntry(id)) };
-  }).concat(galleryEntries().filter(en => en.ready).map(progSavedModel).filter(m => m.set && m.set.comps.length),
-    { name: PROG_PRACTICE, thumb: HOME_ART.robot, set: progPracticeSet() },
-    { name: PROG_PRACTICE_ARMS, thumb: PROG_ARMS_ART, set: progPracticeSet(true) });
+const progSavedModel = en => ({ name: en.name, en: en, get thumb() { return entryCover(en); }, set: progSetOfEntry(en) });
+// The example robots are in the gallery too (Baruch, 30.12: "אני לא רואה
+// את כל הדגמים שמוצגים בתכנות אלפא בגלריית קליקסים"): drawings that are
+// already 'saved' ones, with the model as it came in base.
+const robotBases = {};
+function robotEntry(id) {
+  const m = ROBOTS.find(x => x.id === id), key = 'robot:' + id, ed = editOf(key);
+  if (!robotBases[id]) {
+    const set = progPracticeSet(id === 'arms');
+    robotBases[id] = { kind: 'robot', id: id, thumb: id === 'arms' ? PROG_ARMS_ART : HOME_ART.robot, own: { board: progBoardOf(set), model3d: set } };
+  }
+  const from = ed || robotBases[id].own;
+  return { name: m.name, group: GALLERY_GROUPS[6], kind: 'saved', ready: key, base: robotBases[id], entryId: null,
+    entry: { name: m.name, board: from.board, model3d: from.model3d } };
 }
+robotGallery = () => ROBOTS.map(m => robotEntry(m.id));
+function progReadyModels() { return galleryEntries().filter(en => !isMine(en) && hasParts(en)).map(progSavedModel); }
 function progRenderPick() {
   const q = gallerySearchEl.value.trim();
   const saved = galleryEntries().filter(isMine).map(progSavedModel).filter(m => m.set && m.set.comps.length);
   let shown = 0;
+  coverSeen.disconnect();
+  coverWaiting.clear();
   gallerySectionsEl.replaceChildren(...[['הדגמים שלי', saved], ['דגמים מוכנים עם רכיבים', progReadyModels()]].flatMap(([title, list]) => {
     list = list.filter(m => m.name.includes(q));
     shown += list.length;
     return list.length ? [pEl('div', { cls: 'gSectionTitle' }, title), pEl('div', { cls: 'gGrid' }, ...list.map(m =>
       pEl('div', { cls: 'gcard', 'data-name': m.name, on: { click: () => progUseModel(m) } },
-        pEl('img', { src: m.thumb, alt: '' }), pEl('div', { cls: 'gname' }, m.name),
+        setCover(pEl('img', { alt: '' }), m.en), pEl('div', { cls: 'gname' }, m.name),
         pEl('div', { cls: 'gBtns' }, pBtn('🧩 לתכנת את הדגם', e => { e.stopPropagation(); progUseModel(m); }, 'gBtn gProg')))))] : [];
   }));
   galleryEmptyEl.textContent = 'אין דגם עם רכיבים בשם הזה';
@@ -71075,7 +71312,7 @@ function progUseModel(m) {
     buildPaintModelFromSet(m.set);
     paintModelName = m.name;
     model3dStale = true;             // the 3D view does not show the board's drawing
-    progModel = { root: paintRoot, name: m.name, thumb: m.thumb };
+    progModel = { root: paintRoot, name: m.name, thumb: m.thumb, of: m.en ? checkKey(m.en) : null };
     updatePaintInfo();
     openProg();
   }, 'לתכנת דגם אחר?', 'לבחור את הדגם');
@@ -71089,7 +71326,7 @@ function progAddParts() {
     return;
   }
   // a chosen model is only in the 3D view: put its drawing on the board
-  const st = progBoardOf(serializePaintModel());
+  const st = progBoardOf(serializePaintModel()), of = progModelNow().of;
   homeAskFirst(true, () => {
     closeProg();
     const snap = snapshotState();
@@ -71098,6 +71335,7 @@ function progAddParts() {
     activeLayer = Math.max(0, layers.findIndex(L => L.comps.length));
     ropes = st.ropes;
     chosenSize = null;
+    openModel = of || null;
     bindActive();
     saveBoard();
     renderBoard();
@@ -72009,7 +72247,7 @@ function homeShowModelOnly() {
 }
 let homeLiftTimer = 0;
 // the model's drawing on the board, as one undo step
-function homeToBoard(ex, st = homeExampleState(ex)) {
+function homeToBoard(ex, st = homeExampleState(ex), of = null) {
   homeLeaveTools();
   const snap = snapshotState();
   layers = st.layers;
@@ -72018,6 +72256,7 @@ function homeToBoard(ex, st = homeExampleState(ex)) {
   activeLayer = Math.max(0, layers.findIndex(L => L.comps.length));   // open on the parts
   ropes = st.ropes || [];
   chosenSize = st.size || null;
+  openModel = of;
   bindActive();
   saveBoard();
   renderBoard();
@@ -72038,7 +72277,7 @@ function openHomeExample(id) {
   const ex = HOME_EXAMPLES[id];
   homeAskFirst(true, () => {
     homeEditEnd();
-    homeToBoard(ex);
+    homeToBoard(ex, undefined, 'home:' + id);
     // an edited model does what its parts can do
     const run = !ex.edit ? ex.run : ropes.length ? 'lift' : layers.some(L => L.comps.some(cp => cp.type === 'motor')) ? 'motors' : 'lamps';
     if (run === 'word') { wordInput.value = ex.word; wordShownColor = wordColor(); }   // the word screen knows it
@@ -72125,9 +72364,12 @@ function homeRefreshCards() {
     const src = ex.edit ? homeThumb(b.dataset.example) : (homeStill ? HOME_ART : HOME_ANIM)[b.dataset.example];
     if (img.src !== src) img.src = src;
     b.querySelector('b').textContent = ex.name;
+    b.style.display = siteRemoved.has('home:' + b.dataset.example) ? 'none' : '';
   });
   document.querySelectorAll('#homeModels button').forEach(b => {
     const en = homeTaste(b.dataset.pixel);
+    b.style.display = en ? '' : 'none';
+    if (!en) return;
     b.querySelector('img').src = galleryEntryThumb(en);
     b.querySelector('span').textContent = en.name;
   });
@@ -72174,7 +72416,7 @@ function modelEditStart(en) {
     hideHome();
     const st = drawingOf(en), own = en.kind === 'saved' ? en.entry.model3d : null;
     const hand = hasHandWork(own, st.layers);
-    homeToBoard(null, st);
+    homeToBoard(null, st, checkKey(en));
     if (own) homeBuild3d({ name: en.name, edit: { model3d: own } });
     if (hand) showToast('בדגם הזה יש שינויים שנעשו בתלת־ממד, ולכן הוא נפתח שם');
     else openPaintPanel();
@@ -72201,19 +72443,21 @@ function modelEditSave(sure) {
   homeLeaveTools();
   syncActive();
   // the board changed after the work in 3D: saving builds from the board
-  if (model3dStale && (homeEditing.hand || board3dEdits) && sure !== true) {
-    pAsk('לשמור לפי הלוח?', 'הלוח השתנה אחרי השינויים שנעשו בתלת־ממד. הדגם ייבנה מהלוח, והשינויים מהתלת־ממד יימחקו.',
-      'לשמור לפי הלוח', () => modelEditSave(true));
+  if (sure !== true) {
+    const lost = model3dStale && (homeEditing.hand || board3dEdits);
+    askReplace(en.name, (isMine(en) ? replaceNote(en.entry, true) : siteNote(en)) +
+      (lost ? ' הלוח השתנה אחרי השינויים שנעשו בתלת־ממד: הדגם ייבנה מהלוח, והשינויים מהתלת־ממד יימחקו.' : ''),
+      () => modelEditSave(true), paintPanel.classList.contains('open') ? 'paint' : 'edit');
     return;
   }
   const in3d = !model3dStale && paintRoot && currentId === 'paint_model';
   const was3d = en.kind === 'saved' && en.entry.model3d;
-  const edit = { board: JSON.parse(boardStateJSON()), thumb: '',
-    model3d: in3d && (undoStack3d.length > 0 || isRotated(paintRoot) || was3d) ? serializePaintModel() : null };
+  const edit = { board: Object.assign(JSON.parse(boardStateJSON()), { of: undefined }), thumb: '',
+    model3d: in3d && (undoStack3d.length > 0 || isRotated(paintRoot) || was3d || homeEditing.in3d) ? serializePaintModel() : null };
   homeBuild3d({ name: en.name, edit: edit });
   // a model of the user that opened in 3D goes on opening there
   if (isMine(en) && was3d && !edit.model3d) edit.model3d = serializePaintModel();
-  if (en.home || (!isMine(en) && (edit.model3d || (en.base || en).kind === 'model3d'))) {
+  if (en.home || (!isMine(en) && (edit.model3d || ['model3d', 'robot'].includes((en.base || en).kind)))) {
     const lit = lampsLit;
     setLampsLit(true);
     edit.thumb = homePicture();
@@ -72288,7 +72532,7 @@ document.getElementById('homeEditCancel').addEventListener('click', () => {
 });
 document.querySelectorAll('.adminCopyHome').forEach(b => b.addEventListener('click', () =>
 {
-  const list = [...homeEdited().map(homeEntry), ...galleryEntries().filter(en => readyEdits.has(en.ready))];
+  const list = [...homeEdited().map(homeEntry), ...everyEntry().filter(en => readyEdits.has(en.ready))];
   if (siteModelsOn) {
     saveModelsForAll(Object.fromEntries(list.map(en => [nameKey(en), en.home ? HOME_EXAMPLES[en.home].own : readyEdits.get(en.ready)])),
       'הדגמים נשמרו לכולם ✓');
@@ -72662,14 +72906,17 @@ function useSiteModels(models) {
   siteModelsOn = true;
   if (same) { updateAdminBar(); return; }
   siteEdits = editsFrom(models);
+  siteRemoved = removedFrom(models);
   modelsChanged();
 }
 clicsRpc('models_get').then(useSiteModels).catch(() => { });
 let modelsBusy = false;
 // models: {nameKey: edit, or null for the site's own model}
-async function saveModelsForAll(models, doneText) {
+// or an edit with removed: true for a model deleted from the site.
+// keep: edits that are only on this device stay there
+async function saveModelsForAll(models, doneText, keep) {
   if (modelsBusy) return;
-  lettersWaiting = () => saveModelsForAll(models, doneText);
+  lettersWaiting = () => saveModelsForAll(models, doneText, keep);
   if (!lettersPassword) {
     if (!entryState) await entryLoad();   // is there a password yet
     askLettersPass();
@@ -72684,19 +72931,27 @@ async function saveModelsForAll(models, doneText) {
     lettersPassEl.classList.remove('open');
     if (entryState) entryState.hasAdmin = true;
     // the device's copy goes, unless it was edited again meanwhile
-    for (const [k, v] of Object.entries(models)) {
+    if (!keep) for (const [k, v] of Object.entries(models)) {
       if (k.startsWith('home:')) { const ex = HOME_EXAMPLES[k.slice(5)]; if (!v || ex.own === v) ex.own = null; }
       else if (!v || readyEdits.get(k) === v) readyEdits.delete(k);
     }
     homeStore();
     try { localStorage.setItem(LS_EDITS_KEY, JSON.stringify(Object.fromEntries(readyEdits))); } catch (e) { /* ignore */ }
     useSiteModels(r.models);
+    // models that waited in the old list to be deleted
+    const done = removalQueue.filter(q => siteRemoved.has(queuedModel(q)));
+    if (done.length) {
+      for (const q of done) if (!q.wasHidden) hiddenKeys.delete(q.key);
+      removalQueue = removalQueue.filter(q => !done.includes(q));
+      saveRemovalQueue();
+      saveHiddenKeys();
+    }
     modelsChanged();
     showToast(doneText);
     return;
   }
   if (r && lettersErrors[r.state]) { lettersPassword = ''; askLettersPass(lettersErrors[r.state]); return; }
-  const kept = Object.values(models).some(v => v) ? ' העריכה שמורה במכשיר הזה.' : '';
+  const kept = !keep && Object.values(models).some(v => v) ? ' העריכה שמורה במכשיר הזה.' : '';
   const err = (r ? 'השמירה לכולם לא הצליחה.' : 'אין חיבור לשירות.') + kept;
   if (lettersPassEl.classList.contains('open')) lettersPassErr.textContent = err;
   else showToast(err);
