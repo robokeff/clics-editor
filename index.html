@@ -279,6 +279,10 @@
   .leCell { aspect-ratio: 1; border-radius: 7px; border: 2px solid #b9c6d2; background: #f4f7fa;
     cursor: pointer; padding: 0; }
   .leCell.on { background: #263238; border-color: #263238; }
+  .leMove { display: flex; gap: 8px; }
+  .leMove button { font-family: inherit; font-size: 15px; font-weight: 700; min-height: 40px; padding: 0 14px;
+    border-radius: 12px; border: 2px solid #8fa5ba; background: #fff; color: #0b3f74; cursor: pointer; }
+  .leMove button:disabled { opacity: 0.4; cursor: default; }
   .leHint { font-size: 14px; color: #6b7d8f; text-align: center; }
   .leCard .modalBtns { width: 100%; }
   /* a phone on its side: the whole letter and its buttons stay reachable */
@@ -58348,6 +58352,7 @@ export {
   <div class="leCard">
     <div class="leTitle">✏️ עריכת <span id="leName"></span></div>
     <div id="leGrid"></div>
+    <div class="leMove"><button id="leUp">⬆ הזז למעלה</button><button id="leDown">⬇ הזז למטה</button></div>
     <div class="leHint">הקש על תא כדי לצבוע או למחוק · <span id="leWhere"></span></div>
     <div id="leErr" class="modalErr" aria-live="polite"></div>
     <div class="modalBtns">
@@ -66999,7 +67004,19 @@ function renderLetterGrid() {
       grid.appendChild(d);
     });
   });
+  document.getElementById('leUp').disabled = leRows[0].includes('#');
+  document.getElementById('leDown').disabled = leRows[leRows.length - 1].includes('#');
 }
+// the whole letter one row up or down, so that its line can match the
+// other letters' without drawing it again; never past the edge
+function moveLetter(up) {
+  if (leRows[up ? 0 : leRows.length - 1].includes('#')) return;
+  if (up) leRows.push(leRows.shift());
+  else leRows.unshift(leRows.pop());
+  renderLetterGrid();
+}
+document.getElementById('leUp').addEventListener('click', () => moveLetter(true));
+document.getElementById('leDown').addEventListener('click', () => moveLetter(false));
 function openLetterEditor(ch) {
   if (!BASE_GLYPHS.has(ch)) return;
   leLetter = ch;
