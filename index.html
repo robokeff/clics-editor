@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="46">
+<meta name="site-version" content="47">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -59425,6 +59425,7 @@ function resetToSingleLayer(cols = baseSize().cols, rows = baseSize().rows) {
   layers = [emptyLayer(cols, rows)];
   activeLayer = 0;
   ropes = [];
+  board3dEdits = false;
   layerHidden = [];
   bindActive();
 }
@@ -59448,6 +59449,7 @@ let compType = null;               // selected component type when paintTool==='
 let painting = false;
 let erasing = false;               // a right-button erase stroke is in progress
 let boardMode = 'paint';           // 'paint' | 'scroll' — scroll lets the page scroll
+let board3dEdits = false;          // the open drawing's 3D set was changed by hand in the 3D view
 let model3dStale = true;           // board changed since the 3D set was built/edited
 
 // ----- board UI -----
@@ -61191,7 +61193,17 @@ function exitPaintPanel() {
 }
 paintBtn.addEventListener('click', openPaintPanel);
 document.getElementById('backToPaint').addEventListener('click', openPaintPanel);
-document.getElementById('exitPaintBtn').addEventListener('click', exitPaintPanel);
+// The 3D view opened from the board shows what is on the board (Baruch,
+// 30.12: the first robot came up instead of the model that was opened).
+// Only an empty board goes back to the model that was there before.
+document.getElementById('exitPaintBtn').addEventListener('click', () => {
+  cancelPlacing();
+  if (countBoard() === 0 && totalComps() === 0) { exitPaintPanel(); return; }
+  if (!paintRoot || (model3dStale && !board3dEdits)) { generateFromBoard(); return; }
+  // cubes or faces changed by hand in 3D would be lost in a new build
+  if (model3dStale) showToast('יש שינויים שנעשו בתלת־ממד. ״צור דגם תלת־ממדי״ יבנה מחדש מהלוח');
+  showPaintModel();
+});
 document.getElementById('moreBtn').addEventListener('click', showMore);
 document.getElementById('moreBackBtn').addEventListener('click', hideMore);
 document.getElementById('galleryBtnPaint').addEventListener('click', () => openGallery());
@@ -62956,7 +62968,10 @@ function exportGalleryEntry(en) {
   swapGalleryEntryIntoViewer(en);
   composeExportPNG(en.name);
   if (prevId === 'paint_model' && prevSet) buildPaintModelFromSet(prevSet);
-  else if (prevId && prevId !== 'paint_model') showModel(prevId);
+  else if (prevId && prevId !== 'paint_model') {
+    model3dStale = true;      // the picture's model took the place of the one built from the board
+    showModel(prevId);
+  }
   editBar.classList.toggle('open', prevEditOpen);
   barEl.classList.toggle('barHidden', prevBarHidden);
   paintModelName = prevName;
@@ -64235,6 +64250,7 @@ function refreshUndoBtns3d() {
 }
 function pushUndo3d(preSnap) {
   if (preSnap === snapshot3d()) return;
+  if (!model3dStale) board3dEdits = true;
   undoStack3d.push(preSnap);
   while (undoStack3d.length > UNDO_CAP) undoStack3d.shift();
   redoStack3d = [];
@@ -64278,6 +64294,7 @@ function redo3d() {
   refreshUndoBtns3d();
 }
 function resetHistory3d() {
+  board3dEdits = false;
   undoStack3d = [];
   redoStack3d = [];
   refreshUndoBtns3d();
@@ -64476,6 +64493,7 @@ function loadModel(id) {
   const snap = snapshotState();
   const norm = entryLayers(JSON.parse(JSON.stringify(entry)));
   layers = norm ? norm.layers : [emptyLayer()];
+  board3dEdits = false;
   layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   ropes = norm && norm.ropes ? norm.ropes : [];
@@ -66118,6 +66136,7 @@ function viewSharedEntry(en) {
   hideHome();
   const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
   layers = norm ? norm.layers : [emptyLayer()];
+  board3dEdits = false;
   layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   bindActive();
@@ -69121,6 +69140,7 @@ function homeToBoard(ex) {
   homeLeaveTools();
   const snap = snapshotState(), st = homeExampleState(ex);
   layers = st.layers;
+  board3dEdits = false;
   layerHidden = [];
   activeLayer = Math.max(0, layers.findIndex(L => L.comps.length));   // open on the parts
   ropes = st.ropes || [];
