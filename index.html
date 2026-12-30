@@ -58046,6 +58046,7 @@ export {
       <button data-comp="tilt"><img class="compIcon" data-comp-icon="tilt" alt=""><span>חיישן הטיה 1×1</span></button>
       <button data-comp="mic"><img class="compIcon" data-comp-icon="mic" alt=""><span>חיישן קול 1×1</span></button>
       <button data-comp="buttonmod"><img class="compIcon" data-comp-icon="buttonmod" alt=""><span>מודול כפתור 1×1</span></button>
+      <button data-comp="gripper"><img class="compIcon" data-comp-icon="gripper" alt=""><span>זרועות תפיסה 2×1</span></button>
       <button data-comp="lamp"><img class="compIcon" data-comp-icon="lamp" alt=""><span>מנורה 1×1</span></button>
       <button data-comp="turntable"><img class="compIcon" data-comp-icon="turntable" alt=""><span>חלק מסובב 1×1</span></button>
       <button data-comp="spring"><img class="compIcon" data-comp-icon="spring" alt=""><span>קפיץ ספירלה</span></button>
@@ -59215,8 +59216,13 @@ const COMP_DEFS = {
   colorsensor: { name: 'חיישן צבע', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '◐' },
   tilt:        { name: 'חיישן הטיה', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '✕' },
   mic:         { name: 'חיישן קול', w: 1, h: 1, bg: '#eceff1', fg: '#37474f', mark: '♫' },
-  buttonmod:   { name: 'מודול כפתור', w: 1, h: 1, bg: '#eceff1', fg: '#b71c1c', mark: '●' }
+  buttonmod:   { name: 'מודול כפתור', w: 1, h: 1, bg: '#eceff1', fg: '#b71c1c', mark: '●' },
+  // two arms that close on an object and let go of it (ברוך, 30.12:
+  // "להוסיף זרועות של תפיסה ושחרור"); Alpha programs move them
+  gripper:     { name: 'זרועות תפיסה', w: 2, h: 1, bg: '#ffe0b2', fg: '#7a3d00', mark: '🦾' }
 };
+// parts of two cells in a row that keep how they lie in `orient`
+const LIES = new Set(['dist', 'gripper']);
 // Session 15: a motor's footprint depends on its orientation —
 // On screen the words describe the shape: 'v' is shown as מאוזן (lying
 // wide) and 'h' as מאונך (standing tall), like the parts below. The
@@ -59242,7 +59248,7 @@ const standDefault = { dist: false };
 // turn.
 const TURNABLE = new Set(['controller', 'dist', 'colorsensor', 'mic', 'buttonmod']);
 function turnsByOrient(cp) {
-  return cp.type === 'motor' || (cp.type === 'dist' && !!cp.orient);
+  return cp.type === 'motor' || cp.type === 'gripper' || (cp.type === 'dist' && !!cp.orient);
 }
 function compRot(cp) {
   return TURNABLE.has(cp.type) && !turnsByOrient(cp) &&
@@ -59254,7 +59260,7 @@ function setCompRot(cp, rot) {
 // parts that mount on a motor's output axle and may share its cell
 const AXLE_PARTS = ['wheel', 'bigwheel', 'turntable'];
 function compDims(cp) {
-  if (cp.type === 'motor')
+  if (cp.type === 'motor' || cp.type === 'gripper')
     return cp.orient === 'h' ? { w: 1, h: 2 } : { w: 2, h: 1 };
   // The distance sensor is two cells wide ('v'; 'h' = turned by a
   // board rotation, 1 wide × 2 tall). A sensor saved before this
@@ -59724,6 +59730,15 @@ function compPicture(cp, at = {}) {
       fill(picBox(15.5, 7.5, 9, 15, 4.5), '#ffffff');
       line('M11.5 17v2.5a8.5 8.5 0 0 0 17 0V17M20 28v4M15 32.3h10', '#ffffff', 2.4);
       break;
+    case 'gripper':                  // the block, and the two arms that open to its sides
+      fill(picBox(14, 5, 52, 30, 5), '#8b9aa8');
+      fill(picBox(15, 6, 50, 28, 4), '#f7f9fb');
+      fill(picBox(32, 11, 16, 18, 3), '#12c4e2');
+      line('M22 20L7 7M22 20L7 33M58 20L73 7M58 20L73 33', '#c25700', 8);
+      line('M22 20L7 7M22 20L7 33M58 20L73 7M58 20L73 33', '#fb8c00', 5.5);
+      fill(picDot(22, 20, 6) + picDot(58, 20, 6), '#2b2b31');
+      fill(picDot(22, 20, 2.4) + picDot(58, 20, 2.4), '#c3ccd4');
+      break;
     case 'buttonmod':
       plate();
       line('M14.2 9.2A12.3 12.3 0 1 0 25.8 9.2M20 6.5v4', '#ffffff', 2);
@@ -60117,7 +60132,7 @@ function placeComp(type, r, c) {
   // session 33: re-placing a turned part on its own cell keeps its turn
   const same = components.find(cp => cp.type === type && cp.r === r && cp.c === c);
   const orient = type === 'motor' ? motorOrientDefault
-               : type === 'dist' ? (standDefault.dist ? 'h' : 'v') : undefined;
+               : type === 'dist' ? (standDefault.dist ? 'h' : 'v') : type === 'gripper' ? 'v' : undefined;
   const dims = compDims({ type: type, orient: orient });
   const ar = Math.max(0, Math.min(r, ROWS - dims.h));
   const ac = Math.max(0, Math.min(c, COLS - dims.w));
@@ -62754,6 +62769,37 @@ function turntableParts() {
   for (const g of parts) g.applyMatrix4(m);
   return parts;
 }
+// ----- the arms of the gripper -----
+// The block sits on the cube like a sensor; each arm turns on a pin at
+// its front, about the part's own up axis. GRIP.open/shut are the turns
+// in radians, 0 = the arms are straight and hold an object of GRIP.r.
+const GRIP = { pin: PITCH * 0.72, y: PITCH * 0.9, z: PITCH * 0.46, len: PITCH * 2.6, at: PITCH * 2.95, r: PITCH * 0.56,
+  open: 0.52, shut: -0.2 };
+function gripperArms(orient) {
+  const P = PITCH, claw = new THREE.Group();
+  claw.userData.claw = true;
+  if (orient === 'h') { claw.rotation.y = Math.PI / 2; claw.position.set(-P * 0.46, 0, P * 0.96); }
+  for (const s of [-1, 1]) {
+    const parts = [], orange = [0.98, 0.42, 0.03], dark = [0.13, 0.13, 0.16];
+    const box = (w, d, h, x, y, rgb) => { const g = colored(new THREE.BoxGeometry(w, d, h), rgb); g.translate(s * x, y, 0); parts.push(g); };
+    const pin = colored(new THREE.CylinderGeometry(P * 0.24, P * 0.24, P * 0.62, 20), dark);
+    pin.rotateX(Math.PI / 2);
+    parts.push(pin);
+    box(P * 0.2, GRIP.len, P * 0.42, 0.06 * P, GRIP.len / 2, orange);                       // the arm
+    box(P * 0.14, P * 1.15, P * 0.62, -P * 0.09, GRIP.at - GRIP.y, dark);                    // the rubber pad
+    box(P * 0.34, P * 0.2, P * 0.42, -P * 0.06, GRIP.len, orange);                           // the fingertip
+    const arm = new THREE.Mesh(mergeGeometries(parts, false), tileMaterial);
+    arm.position.set(s * GRIP.pin, GRIP.y, GRIP.z);
+    arm.castShadow = arm.receiveShadow = true;
+    arm.userData.arm = s;
+    claw.add(arm);
+  }
+  return claw;
+}
+function setGrip(mesh, turn) {
+  mesh.userData.grip = turn;
+  for (const a of mesh.children.find(o => o.userData.claw).children) a.rotation.z = -a.userData.arm * turn;
+}
 // opts (motor only): outEnd -1 | 1 = which end carries the output,
 // noAxle = a mounted part brings the axle that turns with it;
 // opts.rot = quarter turns of a turnable part (session 33)
@@ -62887,6 +62933,10 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
       btn.translate(0, P * 0.62, P * 1.0);
       parts.push(btn);
     }
+  } else if (type === 'gripper') {
+    box(2 * P * 0.96, P * 0.4, P * 0.8, 0, P * 0.56, P * 0.46, [0.95, 0.96, 0.97]);
+    box(P * 0.7, P * 0.16, P * 0.6, 0, P * 0.82, P * 0.46, [0.08, 0.65, 0.82]);
+    for (const x of [-GRIP.pin, GRIP.pin]) box(P * 0.4, P * 0.2, P * 0.8, x, P * 0.72, P * 0.46, [0.13, 0.13, 0.16]);
   } else if (type === 'turntable') {
     // the real part: a regular Clics tile, blue insert, plus hole
     parts.push(...turntableParts());
@@ -62944,6 +62994,15 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
     mesh.geometry.rotateY(Math.PI / 2);
     mesh.geometry.translate(-P * 0.46, 0, P * 0.96);
     mesh.geometry.computeBoundingBox();
+  }
+  if (type === 'gripper') {
+    if (orient === 'h') {
+      mesh.geometry.rotateY(Math.PI / 2);
+      mesh.geometry.translate(-P * 0.46, 0, P * 0.96);
+      mesh.geometry.computeBoundingBox();
+    }
+    mesh.add(gripperArms(orient));
+    setGrip(mesh, GRIP.open);
   }
   mesh.outLocal = outLocal;
   if (type === 'lamp') {
@@ -63255,7 +63314,7 @@ function currentPaintSet() {
       if (m.userData.comp === 'lamp') o.color = m.userData.lampColor || 'yellow';
       if (m.userData.comp === 'motor') o.orient = m.userData.orient || 'v';
       if (m.userData.rot) o.rot = m.userData.rot;
-      if (m.userData.comp === 'dist' && m.userData.orient) o.orient = m.userData.orient;
+      if (LIES.has(m.userData.comp) && m.userData.orient) o.orient = m.userData.orient;
       if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
       copySeqs(m.userData, o);
       return o;
@@ -63747,7 +63806,7 @@ function mountComps(set) {
     if (cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq)) mesh.userData.lampSeq = normalizeLampSeq(cp.lampSeq);
     if (springLenOf(cp)) mesh.userData.spring = springLenOf(cp);
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
-    if (cp.type === 'dist' && cp.orient) mesh.userData.orient = cp.orient;
+    if (LIES.has(cp.type) && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
     if (compRot(cp)) mesh.userData.rot = compRot(cp);
     const motor = AXLE_PARTS.includes(cp.type) ? pairedMotorFor(set, cp) : null;
@@ -64201,7 +64260,7 @@ function serializePaintModel() {
     if (m.userData.comp === 'lamp') o.color = m.userData.lampColor || 'yellow';
     if (m.userData.comp === 'motor') o.orient = m.userData.orient || 'v';
     if (m.userData.rot) o.rot = m.userData.rot;
-    if (m.userData.comp === 'dist' && m.userData.orient) o.orient = m.userData.orient;
+    if (LIES.has(m.userData.comp) && m.userData.orient) o.orient = m.userData.orient;
     if (m.userData.comp === 'controller' && m.userData.led) o.led = JSON.parse(JSON.stringify(m.userData.led));
     copySeqs(m.userData, o);
     return o;
@@ -64231,7 +64290,7 @@ function setFromLayers(ls) {
       if (cp.type === 'lamp') o.color = lampColorId(cp);
       if (cp.type === 'motor') o.orient = cp.orient === 'h' ? 'h' : 'v';
       if (compRot(cp)) o.rot = compRot(cp);
-      if (cp.type === 'dist' && cp.orient) o.orient = cp.orient;
+      if (LIES.has(cp.type) && cp.orient) o.orient = cp.orient;
       if (cp.type === 'controller' && cp.led) o.led = JSON.parse(JSON.stringify(cp.led));
       copySeqs(cp, o);
       comps.push(o);
@@ -64781,14 +64840,14 @@ function removePart(mesh) {
   const i = paintCompMeshes.indexOf(mesh);
   if (i < 0) return;
   const name = COMP_DEFS[mesh.userData.comp].name;
-  editParts(set => { set.comps.splice(i, 1); }, name + (FEMALE_PARTS.has(mesh.userData.comp) ? ' הוסרה' : ' הוסר'));
+  editParts(set => { set.comps.splice(i, 1); }, name + (mesh.userData.comp === 'gripper' ? ' הוסרו' : FEMALE_PARTS.has(mesh.userData.comp) ? ' הוסרה' : ' הוסר'));
 }
 function newPartExtras(type) {
-  return type === 'motor' ? { orient: 'v' } : type === 'dist' ? { orient: 'v' }
+  return type === 'motor' || LIES.has(type) ? { orient: 'v' }
     : type === 'lamp' ? { color: DATA.colors[selectedColor] ? selectedColor : 'yellow' } : {};
 }
 function addPart(cp) {
-  editParts(set => { set.comps.push(cp); return cp; }, COMP_DEFS[cp.type].name + (FEMALE_PARTS.has(cp.type) ? ' נוספה' : ' נוסף') + ' בפאה ה' + FACE_NAMES[partFace(cp)]);
+  editParts(set => { set.comps.push(cp); return cp; }, COMP_DEFS[cp.type].name + (cp.type === 'gripper' ? ' נוספו' : FEMALE_PARTS.has(cp.type) ? ' נוספה' : ' נוסף') + ' בפאה ה' + FACE_NAMES[partFace(cp)]);
 }
 function handlePartTap(hits) {
   const hit = hits[0], u = hit.object.userData;
@@ -66627,7 +66686,7 @@ function mirrorPainting(axis) {
       if (cp.type === 'lamp') { m.color = cp.color; copySeqs(cp, m); }
       if (cp.type === 'turntable') copySeqs(cp, m);
       if (cp.type === 'motor') m.orient = cp.orient;
-      if (cp.type === 'dist' && cp.orient) m.orient = cp.orient;
+      if (LIES.has(cp.type) && cp.orient) m.orient = cp.orient;
       // session 33: left/right trade places in a ↔ mirror; a ↕ mirror
       // keeps parts as they are (nothing is hung upside down)
       setCompRot(m, axis === 'v' ? 4 - compRot(cp) : compRot(cp));
@@ -66691,7 +66750,7 @@ function rotatePainting(dir) {
       const out = { type: cp.type, r: minR, c: minC };
       if (cp.type === 'lamp') out.color = cp.color;
       if (cp.type === 'motor') out.orient = cp.orient === 'h' ? 'v' : 'h';
-      if (cp.type === 'dist' && cp.orient) out.orient = cp.orient === 'h' ? 'v' : 'h';
+      if (LIES.has(cp.type) && cp.orient) out.orient = cp.orient === 'h' ? 'v' : 'h';
       setCompRot(out, compRot(cp) + (dir > 0 ? 1 : 3));   // session 33: parts turn with the painting
       if (cp.led) out.led = cp.led;                       // …and a controller keeps its drawing
       copySeqs(cp, out);
@@ -67215,7 +67274,7 @@ function instrParts(data) {
       d.name + (cc.type === 'lamp' && !cc.seqText ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
       (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
-      (cc.type === 'dist' && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
+      (LIES.has(cc.type) && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
       (cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
       (cc.seqText ? ' · ' + (cc.type === 'turntable' ? '' : cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
         : cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
@@ -68682,9 +68741,10 @@ const PROG_ACTIONS = {
 };
 const PROG_COLORS = { action: '#2457f5', motorOn: '#2457f5', stop: '#2457f5', turnDeg: '#1d4ed8', driveCm: '#1d4ed8',
   driveSync: '#1d4ed8', motorDeg: '#1d4ed8', waitVoice: '#db2777', ifVoice: '#db2777', led: '#f08a00', beep: '#f08a00',
-  wait: '#0891b2', waitUntil: '#0891b2', repeat: '#7c3aed', forever: '#7c3aed', ifSensor: '#1f8a5b',
+  grip: '#c2410c', wait: '#0891b2', waitUntil: '#0891b2', repeat: '#7c3aed', forever: '#7c3aed', ifSensor: '#1f8a5b',
   drawing: '#c0306a', melody: '#c0306a', text: '#c0306a', seqScreen: '#c0306a', seqLamp: '#f08a00' };
 const PROG_MOTORS = { forward: 'נסיעה קדימה', backward: 'נסיעה אחורה', turnLeft: 'פנייה שמאלה', turnRight: 'פנייה ימינה' };
+const PROG_GRIP = { close: '🦾 תפיסה: לסגור את הזרועות', open: '👐 שחרור: לפתוח את הזרועות' };
 // the app's lamp codes -> the editor's own colours
 const PROG_LED = { 0: ['כבוי', null], 1: ['אדום', 'red'], 2: ['ירוק', 'green'], 3: ['כחול', 'blue'], 4: ['צהוב', 'yellow'],
   7: ['לבן', 'white'], 6: ['תכלת', 'lightblue'], 5: ['סגול', 'purple'] };
@@ -68776,6 +68836,7 @@ function progClean(j, depth) {
   if (t === 'driveCm') { b.m = j.m === 'backward' ? 'backward' : 'forward'; b.v = progNum(Math.abs(j.v), 5, 200, 30); }
   if (t === 'driveSync') { b.m = j.m === 'backward' ? 'backward' : 'forward'; b.s = progNum(j.s, 0.5, 10, 2); }
   if (t === 'motorDeg') { b.n = j.n === 2 ? 2 : 1; b.v = progNum(j.v, -1080, 1080, 180); }
+  if (t === 'grip') b.g = pick(PROG_GRIP, j.g, 'close');
   if (t === 'led') b.l = pick(PROG_LED, j.l, 2);
   if (t === 'wait') b.s = progNum(j.s, 0.1, 60, 1);
   if (t === 'repeat') b.n = Math.round(progNum(j.n, 1, 100, 3));
@@ -68813,6 +68874,7 @@ function progDescribe(b) {
     case 'driveCm': return '🎯 ' + (b.m === 'backward' ? 'אחורה' : 'קדימה') + ' ישר ' + b.v + ' ס״מ';
     case 'driveSync': return '🎯 ' + (b.m === 'backward' ? 'אחורה' : 'קדימה') + ' ישר ' + progSec(b.s);
     case 'motorDeg': return '⚙️ מנוע M' + b.n + ' \u2066' + b.v + '°\u2069';
+    case 'grip': return PROG_GRIP[b.g];
     case 'waitVoice': return '🎤 חכה עד שאומרים "' + b.tx + '"';
     case 'ifVoice': return '🎤 אם שומעים "' + b.tx + '"';
     case 'stop': return '■ עצור';
@@ -68848,7 +68910,7 @@ function progLines(list, depth) {
 // ----- the app's course: 30 lessons -----
 const PB = {
   a: a => ({ t: 'action', a: a }), w: s => ({ t: 'wait', s: s }), led: l => ({ t: 'led', l: l }), on: m => ({ t: 'motorOn', m: m }),
-  stop: () => ({ t: 'stop' }), beep: () => ({ t: 'beep' }), tx: (s, ds, sc) => ({ t: 'text', tx: s, ds: ds || 0.6, sc: !!sc }),
+  stop: () => ({ t: 'stop' }), grip: g => ({ t: 'grip', g: g }), beep: () => ({ t: 'beep' }), tx: (s, ds, sc) => ({ t: 'text', tx: s, ds: ds || 0.6, sc: !!sc }),
   d: (i, ds) => ({ t: 'drawing', d: LED_PRESETS[i], ds: ds }), ml: i => ({ t: 'melody', ml: progMelody(i) }),
   rep: (n, ...b) => ({ t: 'repeat', n: n, b: b }), ever: (...b) => ({ t: 'forever', b: b }),
   iff: (sn, c, v, b, e) => ({ t: 'ifSensor', sn: sn, c: c, v: v, b: b, e: e || [] }),
@@ -69199,6 +69261,7 @@ function progPalette(into) {
     ['תנועה', [...Object.keys(PROG_ACTIONS).filter(a => a !== 'beep').map(PB.a), PB.on('forward'), PB.on('backward'), PB.stop()]],
     ['תנועה מדויקת', [PB.turn('turnRight', 90), PB.turn('turnLeft', 90), PB.turn('turnRight', 45), PB.turn('turnLeft', 45), PB.cm(30),
       { t: 'driveCm', m: 'backward', v: 20 }, { t: 'driveSync', m: 'forward', s: 2 }, { t: 'motorDeg', n: 1, v: 180 }, { t: 'motorDeg', n: 2, v: 360 }]],
+    ['זרועות תפיסה', [PB.grip('close'), PB.grip('open')]],
     ['אור וצליל', [...[2, 1, 3, 4, 7, 0].map(PB.led), PB.beep(), { t: 'seqLamp' }]],
     ['לולאות והמתנה', [PB.rep(3), PB.ever(), PB.w(1)]],
     ['חיישנים', [PB.iff('distance', 'less', 15, []), PB.until('distance', 'less', 15), PB.iff('touchLeft', 'less', 1, []), PB.until('touchRight', 'less', 1),
@@ -69254,6 +69317,8 @@ function progEdit(b) {
     else if (b.t === 'motorDeg') s.append(chips([[1, 'מנוע M1'], [2, 'מנוע M2']], 'n'), pEl('h4', {}, 'כמה מעלות?'),
       chips([45, 90, 180, 360, 720, -90, -180, -360].map(d => [d, '\u2066' + d + '°\u2069']), 'v'), slide('v', -1080, 1080, 15, '°'),
       p('מספר שלילי = הכיוון ההפוך. M1 הוא המנוע השמאלי בלוח, ו־M2 הבא אחריו.'));
+    else if (b.t === 'grip') s.append(chips(Object.entries(PROG_GRIP), 'g'),
+      p('נוסעים עד שהחפץ נמצא בין הזרועות, ואז סוגרים אותן. הרובוט נושא את החפץ עד שפותחים אותן.'));
     else if (b.t === 'led') s.append(chips(PROG_LED_ORDER.map(c => [String(c), [pEl('span', { cls: 'pDot',
       css: { background: c ? rgbCss(PROG_LED[c][1]) : '#3a3f4b' } }), PROG_LED[c][0]]]), 'l'));
     else if (b.t === 'wait') s.append(slide('s', 0.2, 10, 0.2, ' שניות'));
@@ -69315,13 +69380,14 @@ class ProgStop extends Error {}
 // What the model on screen can do: its motors (left to right on the
 // board, so M1 is the leftmost) with everything each one turns.
 function progRig() {
-  const rig = { motors: [], drive: [], rolling: [], stuck: false, turn: 0, lamps: [], screens: [], has: new Set() };
+  const rig = { motors: [], drive: [], rolling: [], stuck: false, turn: 0, lamps: [], screens: [], grips: [], has: new Set() };
   if (currentId !== 'paint_model' || !paintRoot) return rig;
   const alive = m => { for (let o = m; o; o = o.parent) if (o === paintRoot) return true; return false; };
   const parts = paintCompMeshes.filter(alive);
   for (const m of parts) rig.has.add(m.userData.comp);
   rig.lamps = parts.filter(m => m.userData.comp === 'lamp');
   rig.screens = parts.filter(m => m.userData.comp === 'controller' && m.ledScreen);
+  rig.grips = parts.filter(m => m.userData.comp === 'gripper');
   const wheels = motorWheels();
   rig.turn = wheels.turn;
   rig.stuck = wheels.drive.length > 0 && !onItsWheels();
@@ -69354,6 +69420,7 @@ function progMissing(blocks, rig) {
     if (moves && !rig.motors.some(m => m.drive.length || m.wheels.length || m.tables.length || m.ropes.length)) miss.add('מנוע עם גלגל');
     if (b.t === 'motorDeg' && !rig.motors[b.n - 1]) miss.add(b.n === 2 ? 'מנוע שני (M2)' : 'מנוע');
     if (b.t === 'led') lack('lamp');
+    if (b.t === 'grip') lack('gripper');
     if (b.t === 'text' || b.t === 'drawing') lack('controller');
     if (b.t === 'seqScreen' && !rig.screens.some(m => m.userData.ledSeq)) miss.add('רצף ציורים על הבקר');
     if (b.t === 'seqLamp' && !rig.lamps.some(m => m.userData.lampSeq)) miss.add('רצף צבעים על המנורה');
@@ -69363,16 +69430,17 @@ function progMissing(blocks, rig) {
 }
 
 // ----- the arena: walls to stop at, and the pen's line -----
-const progArena = { group: null, half: 0, body: 0, box: null, scene: 'none', props: [], viz: {}, trail: null, pen: '#e11d48', last: null };
+const progArena = { group: null, half: 0, body: 0, box: null, full: null, scene: 'none', props: [], viz: {}, trail: null, pen: '#e11d48', last: null };
 const PROG_PENS = ['#e11d48', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed', '#111827'];
 const PROG_TRAIL_MAX = 6000;
 // What stands in the arena. Baruch (30.12): "תשפר עם מכשולים וקיר".
 // props: { k: 'wall' | 'box' | 'mat' | 'paper', x, z, w, d, c, mesh }
-const PROG_SCENES = { none: '⬜ ריק', wall: '🧱 קיר', boxes: '📦 מכשולים', mats: '🎨 משטחי צבע' };
+const PROG_SCENES = { none: '⬜ ריק', wall: '🧱 קיר', boxes: '📦 מכשולים', mats: '🎨 משטחי צבע', things: '🦾 חפצים לאיסוף' };
 function progUses(blocks) {
-  const u = { sensors: new Set(), turns: false, moves: false };
+  const u = { sensors: new Set(), turns: false, moves: false, grips: false };
   progWalk(blocks, b => {
     if (b.t === 'ifSensor' || b.t === 'waitUntil') u.sensors.add(b.sn);
+    if (b.t === 'grip') u.grips = true;
     const way = b.m || (b.t === 'action' ? b.a : '');
     if (/left|right|spin|dance/i.test(way)) u.turns = true;
     if (['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a))) u.moves = true;
@@ -69381,9 +69449,10 @@ function progUses(blocks) {
 }
 function progBuildArena(run) {
   progClearArena();
-  const drives = run.rig.drive.length > 0, box = new THREE.Box3().setFromObject(paintTilt), size = box.getSize(new THREE.Vector3());
+  const drives = run.rig.drive.length > 0, [box, full] = progBoxes();
   progArena.box = box;
-  progArena.body = Math.max(size.x, size.z) / 2;
+  progArena.full = full;
+  progArena.body = Math.max(-full.min.x, full.max.x, -full.min.z, full.max.z);
   progArena.half = drives ? progArena.body + (run.scene === 'none' ? 65 : 130) : 0;
   const g = progArena.group = new THREE.Group(), h = progArena.half, mat = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.9 });
   scene.add(g);
@@ -69421,6 +69490,7 @@ function progBricks() {
   return progBrickTex;
 }
 function progAddProp(k, x, z, w, d, c) {
+  if (k === 'thing') { progAddThing(x, z, c); return; }
   const flat = k === 'mat' || k === 'paper';
   const high = flat ? 0.02 : Math.max(20, Math.min(46, progArena.box.max.y * 0.8));
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, high, d), k === 'wall' ? new THREE.MeshStandardMaterial({ map: progBricks(), roughness: 0.9 })
@@ -69460,11 +69530,20 @@ function progSetScene(k) {
     const r = progArena.body + 8;
     for (const [x, z] of [[n.far + 58, n.mid], [20, r + 55], [-back - 50, -12], [35, -r - 62], [-r - 20, r + 40], [r + 50, -r - 45]]) put('box', x, z, 18, 18);
   }
+  if (k === 'things') {
+    const g = progRun.rig.grips.length ? progGripAt(progRun.rig.grips[0]).at : null;
+    const px = g ? g.x - paintRoot.position.x : 0, pz = g ? g.z - paintRoot.position.z : 0;
+    const ahead = g ? px * c + pz * s : n.far + 15, side = g ? pz * c - px * s : n.mid;
+    put('mat', ahead - 6, side + 58, 26, 26, 2);
+    put('thing', ahead + 40, side, 0, 0, 1);
+    put('thing', ahead + 6, side - 58, 0, 0, 3);
+    put('thing', ahead + 40, side - 58, 0, 0, 4);
+  }
   if (k === 'mats') [2, 4, 3, 1].forEach((col, i) => put('mat', n.far + 24 + i * 24, n.mid, 14, Math.max(60, n.half * 2 + 30), col));
 }
 // ----- the model's ground outline against the boxes and walls -----
-function progHits(p, x, z) {
-  const yaw = paintRoot.rotation.y, b = progArena.box, L = (b.max.x - b.min.x) / 2, W = (b.max.z - b.min.z) / 2, ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2;
+function progHits(p, x, z, body) {        // body: without the arms
+  const yaw = paintRoot.rotation.y, b = body ? progArena.box : progArena.full, L = (b.max.x - b.min.x) / 2, W = (b.max.z - b.min.z) / 2, ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2;
   const c = Math.cos(yaw), s = Math.sin(yaw), cx = x + ox * c + oz * s, cz = z - ox * s + oz * c;
   const dx = p.x - cx, dz = p.z - cz, w = p.w / 2, d = p.d / 2, C = Math.abs(c), S = Math.abs(s);
   return Math.abs(dx) < w + L * C + W * S && Math.abs(dz) < d + L * S + W * C &&
@@ -69517,10 +69596,10 @@ const PROG_PRACTICE = 'רובוט לתרגול';
 const progMayAim = () => progAimRoot === paintRoot || (progModelNow() && progModelNow().name === PROG_PRACTICE);
 // turn: how far the driving direction is from the model's own front, before a run knows it
 const progLooksAside = (m, turn) => progEye(m).dir.dot(progHeading(turn)) < 0.8;
-function progAim(m) {
+function progAim(m, dz = 0) {                 // dz: this much higher or lower than it was
   if (m.parent !== paintTilt) return null;
   const old = { mesh: m, pos: m.position.clone(), q: m.quaternion.clone() };
-  const b = (m.geometry.computeBoundingBox(), m.geometry.boundingBox), zMid = m.position.z + (b.max.z + b.min.z) / 2;
+  const b = (m.geometry.computeBoundingBox(), m.geometry.boundingBox), zMid = m.position.z + dz + (b.max.z + b.min.z) / 2;
   paintTilt.updateWorldMatrix(true, false);                            // which end leads, in the model's own axes
   const to = progHeading().transformDirection(paintTilt.matrixWorld.clone().invert()).x, s = Math.sign(to);
   if (Math.abs(to) < 0.5) return null;
@@ -69528,9 +69607,135 @@ function progAim(m) {
   for (const c of paintCubes.values()) if (c.parent === paintTilt && Math.abs(c.position.z - zMid) < PITCH * 0.75 && (!end || c.position.x * s > end.x * s)) end = c.position;
   if (!end) return null;
   m.rotation.set(0, 0, -s * Math.PI / 2);                              // the front turns to the leading end, up stays up
-  m.position.set(end.x, end.y + s * (b.max.x + b.min.x) / 2, old.pos.z);
+  m.position.set(end.x, end.y + s * (b.max.x + b.min.x) / 2, old.pos.z + dz);
   m.updateMatrixWorld(true);
   return old;
+}
+// the arms go to the leading end too, below or above eyes that are there
+function progAimArms(m) {
+  const eyes = paintCompMeshes.find(o => o.userData.comp === 'dist' && o.parent === paintTilt && !progLooksAside(o));
+  const free = dz => !eyes || Math.abs(eyes.position.z - m.position.z - dz) > PITCH * 0.9;
+  for (const dz of [0, -PITCH, PITCH]) if (free(dz)) { const old = progAim(m, dz); if (old) return old; }
+  return progAim(m);
+}
+
+// ----- arms that grab and release (ברוך, 30.12: "להוסיף זרועות של
+// תפיסה ושחרור") -----
+// A thing (progAddProp('thing', x, z, 0, 0, colour)) stands on the floor.
+// The model and its arms push it; arms that close around it hold it, and
+// it travels with them until they open.
+function progGripAt(m) {
+  const claw = m.children.find(o => o.userData.claw);
+  claw.updateWorldMatrix(true, true);
+  return { claw: claw, at: claw.localToWorld(new THREE.Vector3(0, GRIP.at, GRIP.z)),
+    dir: new THREE.Vector3(0, 1, 0).transformDirection(claw.matrixWorld), side: new THREE.Vector3(1, 0, 0).transformDirection(claw.matrixWorld) };
+}
+function progGripTrouble(m) {
+  const g = progGripAt(m);
+  return Math.abs(g.dir.y) > 0.4 ? 'הזרועות פונות למעלה או למטה, ולכן הן לא יכולות לתפוס חפץ מהרצפה.'
+    : Math.abs(g.side.y) > 0.4 ? 'הזרועות מאונכות, ולכן הן לא יכולות לתפוס חפץ מהרצפה. סובבו אותן למצב מאוזן.' : '';
+}
+// [the body without the arms, everything]
+function progBoxes() {
+  const full = new THREE.Box3().setFromObject(paintTilt), claws = [];
+  paintTilt.traverse(o => { if (o.userData.claw) claws.push([o, o.parent]); });
+  for (const [o] of claws) o.removeFromParent();
+  const box = claws.length ? new THREE.Box3().setFromObject(paintTilt) : full.clone();
+  for (const [o, p] of claws) p.add(o);
+  return [box, full];
+}
+function progAddThing(x, z, c) {
+  const r = GRIP.r, grips = progRun ? progRun.rig.grips : [];
+  const high = Math.max(12, ...grips.map(m => progGripAt(m).at.y + 5));     // the arms meet it at any height
+  const mesh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, high, 28), new THREE.MeshStandardMaterial({ color: new THREE.Color(...DATA.colors[PROG_LED[c || 1][1]]), roughness: 0.6 }));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(r + 0.08, r + 0.08, high * 0.2, 28), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6 }));
+  mesh.add(band);
+  mesh.castShadow = mesh.receiveShadow = true;
+  mesh.position.set(x, high / 2, z);
+  progArena.group.add(mesh);
+  progArena.props.push({ k: 'thing', x: x, z: z, w: 2 * r, d: 2 * r, c: c, mesh: mesh, high: high, held: null });
+}
+const progThings = () => progArena.props.filter(p => p.k === 'thing' && !p.held);
+function progPutThing(t, x, z, lift) { t.x = x; t.z = z; t.mesh.position.set(x, t.high / 2 + (lift || 0), z); }
+// may this thing stand there?
+function progThingFits(t, x, z) {
+  const lim = progArena.half - 1 - GRIP.r;
+  return Math.abs(x) <= lim && Math.abs(z) <= lim && !progArena.props.some(p => p !== t && (progSolid(p)
+    ? Math.hypot(Math.max(0, Math.abs(p.x - x) - p.w / 2), Math.max(0, Math.abs(p.z - z) - p.d / 2)) < GRIP.r
+    : p.k === 'thing' && !p.held && Math.hypot(p.x - x, p.z - z) < 2 * GRIP.r));
+}
+// Things in the model's way are pushed aside or along (vx, vz = the way
+// it moves, 0 while it turns). false = one of them is stuck, and nothing
+// has moved.
+function progPush(vx, vz) {
+  const things = progThings(), was = things.map(t => [t.x, t.z]), at = paintRoot.position, arms = [];
+  if (!things.length) return true;
+  for (const m of progRun.rig.grips) for (const a of progGripAt(m).claw.children)
+    arms.push([a.localToWorld(new THREE.Vector3()), a.localToWorld(new THREE.Vector3(0, GRIP.len, 0))]);
+  for (const t of things) for (let i = 0; i < 40; i++) {
+    let nx = 0, nz = 0;
+    if (progHits({ x: t.x, z: t.z, w: 1.7 * GRIP.r, d: 1.7 * GRIP.r }, at.x, at.z, true)) {
+      nx = vx || vz ? vx : t.x - at.x;
+      nz = vx || vz ? vz : t.z - at.z;
+    }
+    for (const [a, b] of arms) {
+      const ex = b.x - a.x, ez = b.z - a.z, k = Math.max(0, Math.min(1, ((t.x - a.x) * ex + (t.z - a.z) * ez) / (ex * ex + ez * ez)));
+      const dx = t.x - a.x - ex * k, dz = t.z - a.z - ez * k, d = Math.hypot(dx, dz);
+      if (d < GRIP.r * 0.96 && d > 1e-6) { nx += dx / d; nz += dz / d; }
+    }
+    const len = Math.hypot(nx, nz);
+    if (len < 1e-6) break;
+    const x = t.x + nx / len * 0.4, z = t.z + nz / len * 0.4;
+    if (!progThingFits(t, x, z)) { things.forEach((q, j) => progPutThing(q, ...was[j])); return false; }
+    progPutThing(t, x, z);
+  }
+  return true;
+}
+function progGrip(run, shut) {
+  let got = 0, tried = 0, why = '', home = 0;
+  for (const m of run.rig.grips) {
+    const g = progGripAt(m), u = m.userData;
+    let to = GRIP.open;
+    if (!shut && u.holds) {
+      const t = u.holds;
+      u.holds = t.held = null;
+      progPutThing(t, t.x, t.z);
+      if (progArena.props.some(p => p.goal && Math.abs(p.x - t.x) < p.w / 2 && Math.abs(p.z - t.z) < p.d / 2)) home++;
+      got++;
+    }
+    if (shut && !u.holds) {
+      tried++;
+      why = why || progGripTrouble(m);
+      // in the arms' own directions: how far ahead of the pins, how far to the side
+      const spot = t => { const dx = t.x - g.at.x, dz = t.z - g.at.z; return [dx * g.dir.x + dz * g.dir.z, dx * g.side.x + dz * g.side.z]; };
+      const t = why ? null : progThings().map(q => [q, ...spot(q)]).filter(([, a, b]) => a > -PITCH * 1.7 && a < PITCH * 0.75 && Math.abs(b) < PITCH * 1.4)
+        .sort((p, q) => Math.hypot(p[1], p[2]) - Math.hypot(q[1], q[2])).map(q => q[0])[0];
+      if (t) { u.holds = t; t.held = m; u.from = [t.x, t.z]; got++; }
+    }
+    if (shut) to = u.holds ? 0 : GRIP.shut;
+    u.gripMove = { from: u.grip, to: to, k: 0 };
+  }
+  if (!run.rig.grips.length) return;
+  progFlash(!shut ? (home ? '🎉 החפץ במקום!' : got ? '👐 שוחרר' : '👐 פתוח') : got ? '🦾 נתפס!' : tried ? why || 'אין חפץ בין הזרועות' : '🦾 כבר מחזיק חפץ');
+}
+const PROG_GRIP_SEC = 0.6;
+function progTickGrips(run, dt) {
+  for (const m of run.rig.grips) {
+    const u = m.userData, mv = u.gripMove;
+    if (mv) {
+      mv.k = Math.min(1, mv.k + dt / PROG_GRIP_SEC);
+      setGrip(m, mv.from + (mv.to - mv.from) * mv.k);
+      if (mv.k === 1) u.gripMove = null;
+    }
+    if (u.holds) {
+      const p = progGripAt(m).at, k = mv ? mv.k : 1;
+      progPutThing(u.holds, u.from[0] + (p.x - u.from[0]) * k, u.from[1] + (p.z - u.from[1]) * k, k);
+      u.holds.mesh.rotation.y = paintRoot.rotation.y;
+    }
+  }
+}
+function progGripsOpen(rig) {
+  for (const m of rig.grips) { setGrip(m, GRIP.open); m.userData.gripMove = m.userData.holds = null; }
 }
 // the lowest corner of a leaning model stays on the ground
 function progTilt() {
@@ -69556,7 +69761,7 @@ function progColor() {
   const at = progSpot();
   for (let i = progArena.props.length - 1; i >= 0; i--) {
     const p = progArena.props[i];
-    if (!progSolid(p) && Math.abs(at.x - p.x) <= p.w / 2 && Math.abs(at.z - p.z) <= p.d / 2) return p.c;
+    if ((p.k === 'mat' || p.k === 'paper') && Math.abs(at.x - p.x) <= p.w / 2 && Math.abs(at.z - p.z) <= p.d / 2) return p.c;
   }
   return 0;
 }
@@ -69693,7 +69898,7 @@ function progClearArena() {
   if (!progArena.group) return;
   scene.remove(progArena.group);
   progArena.group.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
-  progArena.group = progArena.trail = progArena.last = progArena.box = null;
+  progArena.group = progArena.trail = progArena.last = progArena.box = progArena.full = null;
   progArena.props = [];
   progArena.viz = {};
 }
@@ -69729,7 +69934,8 @@ function progDistance() {
   if (flat > 0.2 && progArena.trail) {
     const h = progArena.half - 1, len = Math.hypot(e.side.x, e.side.z) || 1;
     const walls = [[-h - 50, 0, 100, 1e4], [h + 50, 0, 100, 1e4], [0, -h - 50, 1e4, 100], [0, h + 50, 1e4, 100]]
-      .concat(progArena.props.filter(progSolid).map(p => [p.x, p.z, p.w, p.d]));
+      
+      .concat(progArena.props.filter(p => progSolid(p) || (p.k === 'thing' && !p.held)).map(p => [p.x, p.z, p.w, p.d]));
     for (const off of [-3, 0, 3]) for (const [bx, bz, w, dp] of walls) {     // a beam as wide as the eyes
       const o = [e.at.x + e.side.x / len * off, e.at.z + e.side.z / len * off], dir = [e.dir.x, e.dir.z];
       let t0 = 0, t1 = d;
@@ -69763,12 +69969,21 @@ function progHalt(run) {
 const progGo = (run, speed, sec) => progMove(run, { v: speed * PROG_CM_S, w: 0, p: Math.abs(speed), t: sec });
 const progTurn = (run, right, sec, power) => progMove(run, { v: 0, w: -right * PROG_RAD_S * (power || 1), p: power || 1, t: sec });
 function progDriveBy(rig, dx, dYaw) {
+  // small steps while things stand around, so that none is jumped over
+  const n = progThings().length ? Math.max(1, Math.ceil(Math.max(Math.abs(dx) / 1.5, Math.abs(dYaw) / 0.05))) : 1;
+  for (let i = 0; i < n; i++) progStepBy(rig, dx / n, dYaw / n);
+}
+function progStepBy(rig, dx, dYaw) {
   const pos = paintRoot.position, lim = progArena.half - progArena.body;
   const x0 = pos.x, z0 = pos.z;
   paintRoot.rotation.y += dYaw;
+  if (dYaw && !progPush(0, 0)) paintRoot.rotation.y -= dYaw;
   const yaw = progYaw(), hx = Math.cos(yaw), hz = -Math.sin(yaw);
   const x1 = Math.max(-lim, Math.min(lim, x0 + hx * dx)), z1 = Math.max(-lim, Math.min(lim, z0 + hz * dx));
-  if (!dx || !progBlocked(x0, z0, x1, z1)) { pos.x = x1; pos.z = z1; }
+  if (!dx || !progBlocked(x0, z0, x1, z1)) {
+    pos.x = x1; pos.z = z1;
+    if (dx && !progPush(Math.sign(dx) * hx, Math.sign(dx) * hz)) { pos.x = x0; pos.z = z0; }
+  }
   const mx = pos.x - x0, mz = pos.z - z0;
   for (const w of rig.rolling) rollWheel(w, mx * hx + mz * hz, dYaw);
   camera.position.x += mx; camera.position.z += mz;      // the view goes along
@@ -69809,6 +70024,7 @@ function tickProg(now) {
     m.t -= step;
     if (m.t <= 1e-9) progHalt(run);
   }
+  if (run.rig && dt > 0) progTickGrips(run, dt);
   if (run.rig && !run.ended) { progTilt(); progShowSensors(run, now); }
 }
 
@@ -69928,6 +70144,7 @@ async function progOne(run, b) {
       break;
     }
     case 'stop': progHalt(run); break;
+    case 'grip': progGrip(run, b.g === 'close'); await progSleep(run, PROG_GRIP_SEC + 0.15); break;
     case 'led': progLamps(run, b.l); break;
     case 'beep': progFlash('🔔 ביפ!'); progSound(run, [[1047, 0.2]]); await progSleep(run, 0.3); break;
     case 'wait': await progSleep(run, b.s); break;
@@ -70038,11 +70255,12 @@ function progRunControls(run) {
     pBtn('🧹', () => { if (progArena.trail) { progArena.trail.userData.n = 0; progArena.trail.geometry.setDrawRange(0, 0); progArena.last = null; } }, '', { 'aria-label': 'ניקוי המסלול' }));
   progRunControlsPens();
   const miss = progMissing(run.program.blocks, run.rig);
-  progMissingEl.hidden = !miss.length && !run.rig.stuck;
+  const grip = progUses(run.program.blocks).grips && run.rig.grips.map(progGripTrouble).find(Boolean);
+  progMissingEl.hidden = !miss.length && !run.rig.stuck && !grip;
   progMissingEl.replaceChildren(...(miss.length
     ? ['חסר בדגם הזה: ' + miss.join(', ') + '. פקודות שצריכות את זה לא יעשו כלום. אפשר להוסיף רכיבים בלוח הצביעה, או: ',
         pBtn('🤖 להריץ על רובוט לתרגול', () => { const p = run.program; progBuildPractice(); progShow(); progStart(p); })]
-    : run.rig.stuck ? ['הדגם מסובב ולא עומד על הגלגלים, ולכן הוא לא ייסע.'] : []));
+    : run.rig.stuck ? ['הדגם מסובב ולא עומד על הגלגלים, ולכן הוא לא ייסע.'] : grip ? [grip] : []));
 }
 function progRunControlsPens() {
   for (const b of progPensEl.querySelectorAll('[data-pen]')) b.setAttribute('aria-pressed', String(b.dataset.pen === (progArena.pen || '')));
@@ -70114,12 +70332,22 @@ async function progStart(program, anyway, scene0) {
       pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close))));
     return;
   }
+  const arms0 = uses.grips && uses.moves && rig0.drive.length ? rig0.grips.find(m => progLooksAside(m, rig0.turn) && !progGripTrouble(m)) : null;
+  if (!anyway && arms0 && !progMayAim()) {
+    if (!document.body.classList.contains('progOpen')) openProg();
+    pSheet((sh, close) => sh.append(pEl('h3', {}, '🦾 הזרועות פונות הצידה'),
+      pEl('p', {}, 'בדגם הזה הזרועות לא פונות לכיוון הנסיעה, ולכן הרובוט לא יוכל להתקרב לחפץ ולתפוס אותו.'),
+      pEl('div', { cls: 'pSheetBtns two' }, ...(arms0.parent === paintTilt ? [pBtn('🦾 לכוון קדימה ולהריץ', () => { close(); progAimRoot = paintRoot; progStart(program); }, 'pMain')] : []),
+        pBtn('▶ להריץ כמו שהוא', () => { close(); progStart(program, true); })),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close))));
+    return;
+  }
   setRotMode(false);
   setEditMode(null);
   setMotorsOn(false);
   if (!document.body.classList.contains('progOpen')) openProg();
   controls.autoRotate = false;
-  const run = progRun = { program: program, anyway: anyway, scene: 'none', sync: [], checks: [], aimed: null, rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
+  const run = progRun = { program: program, anyway: anyway, scene: 'none', sync: [], checks: [], aimed: [], rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
     why: '', heard: [], sounds: new Set(), nowEl: null, showsDistance: false,
     before: { lit: lampsLit, root: paintRoot, pos: paintRoot && paintRoot.position.clone(), yaw: paintRoot ? paintRoot.rotation.y : 0,
       order: paintRoot ? paintRoot.rotation.order : 'XYZ' } };
@@ -70128,9 +70356,11 @@ async function progStart(program, anyway, scene0) {
   for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
   resetSprings();
   const eyes = progPart(run, 'dist');
-  if (eyes && run.rig.drive.length && progMayAim() && progLooksAside(eyes)) run.aimed = progAim(eyes);
-  if (run.rig.drive.length || uses.sensors.size) {
-    const like = scene0 || (uses.sensors.has('color') ? 'mats' : uses.sensors.has('distance') && uses.moves ? (uses.turns ? 'boxes' : 'wall') : 'none');
+  if (eyes && run.rig.drive.length && progMayAim() && progLooksAside(eyes)) run.aimed.push(progAim(eyes));
+  progGripsOpen(run.rig);
+  if (run.rig.drive.length && progMayAim()) for (const m of run.rig.grips) if (progLooksAside(m)) run.aimed.push(progAimArms(m));
+  if (run.rig.drive.length || uses.sensors.size || (uses.grips && run.rig.grips.length)) {
+    const like = scene0 || (uses.grips ? 'things' : uses.sensors.has('color') ? 'mats' : uses.sensors.has('distance') && uses.moves ? (uses.turns ? 'boxes' : 'wall') : 'none');
     run.scene = run.rig.drive.length ? like : 'none';
     progBuildArena(run);
     if (run.rig.drive.length) progPenMove();
@@ -70174,11 +70404,12 @@ function progEnd(again) {
   for (const m of run.rig.lamps) delete m.userData.progHold;      // setLampsLit gives them their own colour
   setLampsLit(run.before.lit);
   progClearArena();
+  progGripsOpen(run.rig);
   resetSprings();
   if (run.before.root === paintRoot && paintRoot) {
     paintRoot.position.copy(run.before.pos);
     paintRoot.rotation.set(0, run.before.yaw, 0, run.before.order);
-    if (run.aimed) { run.aimed.mesh.position.copy(run.aimed.pos); run.aimed.mesh.quaternion.copy(run.aimed.q); }
+    for (const o of run.aimed) if (o) { o.mesh.position.copy(o.pos); o.mesh.quaternion.copy(o.q); }
     paintRoot.updateMatrixWorld(true);
     ropeLift = 0;
     for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
