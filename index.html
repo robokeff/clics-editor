@@ -1273,20 +1273,26 @@
   /* one single cube, added and moved in 3D ("single cube" in the script) */
   #sidePanel #editbar #addOne3d { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #3d8b4f; background: #e8f6ec; color: #1e5c2e; }
-  #soloBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
+  #soloBar, #dupBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
     background: rgba(255, 255, 255, .95); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
-  body.soloMode #soloBar { display: flex; }
-  body.soloMode #hint { display: none; }
-  body.soloMode #toast { bottom: auto; top: 76px; }      /* clear of the bar's buttons */
-  #soloMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
-  #soloBar .row { display: flex; gap: 6px; }
-  #soloBar .row.keys { direction: ltr; }
-  #soloBar button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700;
+  body.soloMode #soloBar, body.dupMode #dupBar { display: flex; }
+  body:is(.soloMode, .dupMode) #hint { display: none; }
+  body:is(.soloMode, .dupMode) #toast { bottom: auto; top: 76px; }      /* clear of the bar's buttons */
+  #soloMsg, #dupMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
+  :is(#soloBar, #dupBar) .row { display: flex; gap: 6px; }
+  :is(#soloBar, #dupBar) .row.keys { direction: ltr; }
+  :is(#soloBar, #dupBar) button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700;
     cursor: pointer; border-radius: 12px; border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); touch-action: manipulation; }
-  #soloBar #soloMore { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
-  #soloBar #soloRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
-  #soloBar #soloDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
-  @media (min-width: 600px) { #soloBar { inset: auto auto 14px 14px; width: 340px; } }
+  #soloBar #soloMore, #dupBar #dupMore { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
+  #soloBar #soloRemove, #dupBar #dupRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
+  #soloBar #soloDone, #dupBar :is(#dupDone, #dupGo) { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+  /* choosing cubes or faces and duplicating them ("duplicate" in the script) */
+  #dupBar.placing .pick, #dupBar:not(.placing) .place { display: none; }
+  #dupBar button[aria-pressed="true"] { background: #0b5cad; border-color: #0b5cad; color: #fff; }
+  #dupBar button:disabled { opacity: .4; cursor: default; }
+  #dupBar #dupGo { flex-grow: 2; }
+  #sidePanel #editModes #dupModeBtn { flex: 1 0 100%; }
+  @media (min-width: 600px) { #soloBar, #dupBar { inset: auto auto 14px 14px; width: 340px; } }
   #sidePanel #editModes #faceModeBtn { flex: 1 0 100%; }
   .instrOpen { margin: 8px auto 0; max-width: 420px; padding: 0; list-style: none; font-size: 15px; color: #33475c; }
   .instrOpen b { display: inline-block; min-width: 20px; margin-inline-end: 6px; padding: 0 4px; border-radius: 10px;
@@ -1636,7 +1642,7 @@
     font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; border: 2px solid #fff; border-radius: 999px;
     background: #7c3aed; color: #fff; box-shadow: 0 4px 14px rgba(16, 42, 67, .28); }
   @media (max-width: 1023px) { #view3d:not(.panelOpen) #progFab { display: block; } }
-  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .homeOpen) #progFab { display: none !important; }
+  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .dupMode, .homeOpen) #progFab { display: none !important; }
   .pHead { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #d3dee8; }
   .pHead h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pTabs { flex: 0 0 auto; display: flex; gap: 6px; padding: 10px 12px 0; }
@@ -57838,6 +57844,7 @@ export {
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
         <button id="faceModeBtn">הסר פאה מקובייה</button>
+        <button id="dupModeBtn">⧉ בחר ושכפל קוביות או פאות</button>
       </div>
       <div id="editHistory">
         <button id="undoBtn3d" disabled>↩ חזור</button>
@@ -57921,6 +57928,20 @@ export {
       <button data-solo="far">רחוק</button>
     </div>
     <div class="row"><button id="soloDone">✓ סיום</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
+  </div>
+  <div id="dupBar" role="group" aria-label="בחירה ושכפול של קוביות ופאות">
+    <div id="dupMsg" aria-live="polite"></div>
+    <div class="row pick"><button data-unit="cube" aria-pressed="true">קוביות</button><button data-unit="face" aria-pressed="false">פאות</button><button id="dupAll">בחר הכול</button><button id="dupClear">נקה</button></div>
+    <div class="row pick"><button id="dupGo">⧉ שכפל</button><button id="dupClose">סגור</button></div>
+    <div class="row keys place">
+      <button data-dup="left" aria-label="הזז שמאלה">◀</button>
+      <button data-dup="up" aria-label="הזז למעלה">▲</button>
+      <button data-dup="down" aria-label="הזז למטה">▼</button>
+      <button data-dup="right" aria-label="הזז ימינה">▶</button>
+      <button data-dup="near">קרוב</button>
+      <button data-dup="far">רחוק</button>
+    </div>
+    <div class="row place"><button id="dupDone">✓ סיום</button><button id="dupMore">➕ עוד עותק</button><button id="dupRemove">הסר</button></div>
   </div>
   <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
     <div id="faceMsg" aria-live="polite"></div>
@@ -59034,6 +59055,7 @@ renderer.setAnimationLoop(() => {
   tickSeqs(performance.now());
   tickRotate();
   tickSolo();
+  tickDup();
   renderer.render(scene, camera);
   if (videoRec) drawVideoFrame(videoRec.film);   // same task as the render: the WebGL buffer is still readable
 });
@@ -61173,7 +61195,7 @@ function hideMore() {
   requestAnimationFrame(fitGrid);
 }
 function openPaintPanel() {
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'dup') setEditMode(null);
   hideHome();
   barEl.classList.remove('barHidden');   // class state only — while the
                                           // paint screen is open the bar
@@ -61218,8 +61240,9 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
   off: [t.c[0], t.c[1], t.c[2] - CUBE_CZ], u: t.u, v: t.v, n: t.n
 }));
 let paintRoot = null, paintTilt = null;
-let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | null
+let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'dup' | null
 let solo = null;                   // the single cube being placed in 3D (addSolo)
+let dup = null;                    // the cubes and faces chosen to be duplicated, and their copy (setDup)
 let paintCubes = new Map();
 function key3(gx, gy, gz) { return gx + ',' + gy + ',' + gz; }
 
@@ -61246,7 +61269,14 @@ function cubeRecord(mesh) {
   if (u.open.length) o.open = u.open.slice();
   return o;
 }
+// each colour and set of open faces is built once and then copied
+const cubeGeometries = new Map();
 function buildCubeGeometry(colorId, open) {
+  const k = colorId + ':' + open.join();
+  if (!cubeGeometries.has(k)) cubeGeometries.set(k, makeCubeGeometry(colorId, open));
+  return cubeGeometries.get(k).clone();
+}
+function makeCubeGeometry(colorId, open) {
   const rgb = DATA.colors[colorId];
   const geos = [];
   const basis = new THREE.Matrix4();
@@ -61595,7 +61625,7 @@ function refreshMotorHint() {
   motorHintEl.classList.toggle('show', undriven);
 }
 function setMotorsOn(on) {
-  if (on && editMode === 'solo') setEditMode(null);   // a running model is not being built
+  if (on && (editMode === 'solo' || editMode === 'dup')) setEditMode(null);   // a running model is not being built
   if (on && window.__prog) window.__prog.leave();   // the motors button takes over from a program
   if (!on) { cruiseDir = 0; driveV = 0; driveLane = 0; laneView = 0; }
   else if (!motorsOn) {
@@ -61777,7 +61807,7 @@ function recordVideo(seconds) {
   if (videoRec) return videoRec.promise;
   if (window.__prog) window.__prog.leave(true);
   setRotMode(false);     // no rings in the video
-  if (editMode === 'face' || editMode === 'solo') setEditMode(null);     // no marks in the video
+  if (editMode === 'face' || editMode === 'solo' || editMode === 'dup') setEditMode(null);     // no marks in the video
   const name = currentModelName();
   const saved = {
     camPos: camera.position.clone(), target: controls.target.clone(),
@@ -62814,7 +62844,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function composeExportPNG(name) {
-  if (editMode === 'face' || editMode === 'solo') setEditMode(null);     // no marks in the picture
+  if (editMode === 'face' || editMode === 'solo' || editMode === 'dup') setEditMode(null);     // no marks in the picture
   const W = 2400, H = 1800;
   // Session 16: a DESIGNED download sheet. A blue header band
   // (inset from the edges, rounded) carries the RoboKeff logo on a
@@ -63662,7 +63692,7 @@ function buildPaintModelFromSet(set) {
   freeWheels = [];
   turntableSpinners = [];
   springs = [];
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'dup') setEditMode(null);
   resetHistory3d();          // a freshly built model starts a new history
   clearFaceMarks();
   paintTilt = new THREE.Group();
@@ -63867,12 +63897,14 @@ document.getElementById('generateBtn').addEventListener('click', generateFromBoa
 function setEditMode(m) {
   editMode = (editMode === m) ? null : m;
   if (editMode !== 'solo') endSolo();
+  if (editMode !== 'dup') endDup();
   if (editMode) setRotMode(false);           // the two bars share the same place, and so do the taps
   document.getElementById('addModeBtn').classList.toggle('active', editMode === 'add');
   document.getElementById('delModeBtn').classList.toggle('active', editMode === 'delete');
   const face = editMode === 'face';
   document.getElementById('faceModeBtn').classList.toggle('active', face);
   document.body.classList.toggle('faceMode', face);
+  document.getElementById('dupModeBtn').classList.toggle('active', editMode === 'dup');
   for (const mesh of paintCubes.values()) for (const h of mesh.userData.holes) h.visible = face;
   clearFaceMarks();
   // on a phone the open panel leaves the model a thin strip: close it,
@@ -64040,9 +64072,9 @@ soloLine.renderOrder = 11;
 let soloViewKey = '';
 const soloBarEl = document.getElementById('soloBar');
 // the space the rest of the model takes, in cells
-function soloRoom() {
-  const own = solo && solo.mesh;
-  const cells = [...paintCubes.values()].filter(m => m !== own).map(m => [m.userData.gx, m.userData.gy, m.userData.gz]);
+function soloRoom() { return modelRoom(m => m === (solo && solo.mesh)); }
+function modelRoom(skip) {
+  const cells = [...paintCubes.values()].filter(m => !skip(m)).map(m => [m.userData.gx, m.userData.gy, m.userData.gz]);
   for (const m of paintCompMeshes) {
     const c = m.userData.cell, d = compDims(Object.assign({ type: m.userData.comp }, m.userData));
     cells.push([c.col, c.row, c.layer], [c.col + d.w - 1, c.row + d.h - 1, c.layer]);
@@ -64150,9 +64182,9 @@ function handleSoloTap(hits) {
 }
 // the whole model with its new cube, in the part of the canvas that the
 // bar leaves free; onlyOut = never come closer while it is being moved
-function fitSolo(onlyOut) {
-  if (!solo) return;
-  const s = paintRoot.userData.sphere, f = rotFreeArea(soloBarEl);
+function fitSolo(onlyOut) { if (solo) fitAbove(soloBarEl, onlyOut); }
+function fitAbove(barEl, onlyOut) {
+  const s = paintRoot.userData.sphere, f = rotFreeArea(barEl);
   if (!f.w || !f.h) return;
   const half = Math.min(f.w - f.side, f.h - f.bar) / f.h * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const dist = s.radius / Math.sin(Math.atan(half)) * 1.02;
@@ -64163,9 +64195,9 @@ function fitSolo(onlyOut) {
   camera.position.copy(controls.target).addScaledVector(off.normalize(), dist);
   controls.update();
 }
-function tickSolo() {
-  if (!solo) return;
-  const f = rotFreeArea(soloBarEl), k = [f.w, f.h, f.bar, f.side].join('x');
+function tickSolo() { if (solo) centerAbove(soloBarEl); }
+function centerAbove(barEl) {
+  const f = rotFreeArea(barEl), k = [f.w, f.h, f.bar, f.side].join('x');
   if (k === soloViewKey || !f.w || !f.h) return;
   soloViewKey = k;
   camera.setViewOffset(f.w, f.h, -f.side / 2, f.bar / 2, f.w, f.h);
@@ -64182,6 +64214,270 @@ window.addEventListener('keydown', e => {
   e.preventDefault();
   if (dir) moveSolo(dir); else setEditMode(null);
 });
+
+// ----- duplicate (ברוך, 30.12: "לבחור מספר קוביות או פאות ולשכפל אותם") -----
+// First cubes, single faces, or both are marked by tapping them. Then
+// "שכפל" adds a copy of all of them, which moves as one piece with the
+// arrows or sticks to the cube face that is tapped. The copy is part of
+// the model from the start, one undo step, and always stands in a free
+// place. Copied faces are a cube with only those faces, or join an open
+// cube of the same colour that misses them.
+// dup: { unit, marks: [{ mesh, face (null = the whole cube), plate }], copy }
+// copy: { items: [{ at, color, open, faces (null = whole), lines, joined }],
+//         off, step, pre, radius }
+const dupBarEl = document.getElementById('dupBar');
+const dupMsgEl = document.getElementById('dupMsg');
+const dupShell = new THREE.MeshBasicMaterial({ color: 0xff7a00, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
+function setDup() {
+  if (currentId !== 'paint_model' || !paintRoot) return;
+  if (editMode === 'dup') { setEditMode(null); return; }
+  if (!paintCubes.size) { showToast('אין עדיין קוביות לשכפל'); return; }
+  if (motorsOn) setMotorsOn(false);          // cubes are chosen on a model that stands still
+  setEditMode('dup');
+  dup = { unit: 'cube', marks: [], copy: null };
+  document.body.classList.add('dupMode');
+  if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) {   // give the model the whole width
+    view3dEl.classList.remove('panelOpen');
+    panelToggleBtn.textContent = '☰';
+  }
+  refreshDupBar();
+  showDupBar();
+}
+// the bar has another height now: the model goes back above it
+function showDupBar() {
+  soloViewKey = '';
+  requestAnimationFrame(() => { if (!dup) return; resize(); tickDup(); fitAbove(dupBarEl, true); });
+}
+function tickDup() { if (dup) centerAbove(dupBarEl); }
+function endDup() {
+  if (!dup) return;
+  clearDupMarks();
+  if (dup.copy) clearDupLines();
+  dup = null;
+  document.body.classList.remove('dupMode');
+  camera.clearViewOffset();
+}
+function dropDupMark(m) { m.mesh.remove(m.plate); m.plate.geometry.dispose(); }
+function clearDupMarks() {
+  if (!dup) return;
+  dup.marks.forEach(dropDupMark);
+  dup.marks = [];
+  refreshDupBar();
+}
+function addDupMark(mesh, face) {
+  const plate = face ? facePlate(face, 5.5, 0.62, markMaterials[0])
+    : new THREE.Mesh(new THREE.BoxGeometry(PITCH * 1.04, PITCH * 1.04, PITCH * 1.04), dupShell);
+  mesh.add(plate);
+  dup.marks.push({ mesh: mesh, face: face, plate: plate });
+}
+function toggleDupMark(mesh, face) {
+  const same = m => m.mesh === mesh && m.face === face;
+  const was = dup.marks.some(same);
+  // a whole cube and its single faces are not marked together
+  const off = m => same(m) || (m.mesh === mesh && (!face || !m.face));
+  dup.marks.filter(off).forEach(dropDupMark);
+  dup.marks = dup.marks.filter(m => !off(m));
+  if (!was) addDupMark(mesh, face);
+  refreshDupBar();
+}
+function markAllDup() {
+  clearDupMarks();
+  for (const mesh of paintCubes.values()) addDupMark(mesh, null);
+  refreshDupBar();
+}
+function dupCountText(cubes, faces) {
+  const c = cubes === 1 ? 'קובייה אחת' : cubes + ' קוביות', f = faces === 1 ? 'פאה אחת' : faces + ' פאות';
+  return cubes && faces ? c + ' ו־' + f : cubes ? c : f;
+}
+function refreshDupBar() {
+  const cubes = dup.marks.filter(m => !m.face).length, faces = dup.marks.length - cubes;
+  dupBarEl.classList.toggle('placing', !!dup.copy);
+  dupBarEl.querySelectorAll('[data-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === dup.unit)));
+  document.getElementById('dupGo').disabled = document.getElementById('dupClear').disabled = !dup.marks.length;
+  dupMsgEl.textContent = dup.copy ? 'הזיזו את העותק בחצים, או לחצו על הדגם כדי להצמיד'
+    : dup.marks.length ? 'נבחרו: ' + dupCountText(cubes, faces)
+    : dup.unit === 'face' ? 'לחצו על הפאות שרוצים לשכפל' : 'לחצו על הקוביות שרוצים לשכפל';
+}
+// what was marked, as cubes to add: marked faces of one cube stay together
+function dupItems() {
+  const byMesh = new Map();
+  for (const m of dup.marks) {
+    if (!byMesh.has(m.mesh)) byMesh.set(m.mesh, []);
+    if (m.face) byMesh.get(m.mesh).push(m.face);
+  }
+  return [...byMesh].map(([mesh, faces]) => {
+    const u = mesh.userData;
+    return { at: [u.gx, u.gy, u.gz], color: u.color, faces: faces.length ? faces : null, joined: null, lines: null,
+      open: faces.length ? CUBE_FACES.filter(f => !faces.includes(f)) : u.open.slice() };
+  });
+}
+function dupCell(it, off) { return it.at.map((v, i) => v + off[i]); }
+function dupFits(items, off) {
+  return items.every(it => {
+    const at = dupCell(it, off), m = paintCubes.get(key3(...at));
+    if (at[1] < 0) return false;
+    return !m || (!!it.faces && m.userData.color === it.color && it.faces.every(f => m.userData.open.includes(f)));
+  });
+}
+// the first free place from `off` on, going by `step`; null when the
+// way ends (too far from the model, or under the ground)
+function dupPlace(items, off, step) {
+  const room = modelRoom(() => false), at = off.slice();
+  const lo = [0, 1, 2].map(i => Math.min(...items.map(it => it.at[i]))), hi = [0, 1, 2].map(i => Math.max(...items.map(it => it.at[i])));
+  for (;;) {
+    const out = [0, 1, 2].some(i => lo[i] + at[i] < room.lo[i] - (i === 1 ? 0 : 8 + hi[i] - lo[i]) ||
+      hi[i] + at[i] > room.hi[i] + 8 + hi[i] - lo[i]);
+    if (out) return null;
+    if (dupFits(items, at)) return at;
+    if (!step.some(v => v)) return null;
+    at.forEach((v, i) => { at[i] = v + step[i]; });
+  }
+}
+function clearDupLines() {
+  for (const it of dup.copy.items) if (it.lines) { it.lines.removeFromParent(); it.lines.geometry.dispose(); it.lines = null; }
+}
+// takes the copy out of the model, and closes nothing it did not open
+function liftDup() {
+  clearDupLines();
+  for (const it of dup.copy.items) {
+    const m = paintCubes.get(key3(...dupCell(it, dup.copy.off)));
+    if (it.joined) setCubeOpen(m, it.joined); else removeCubeMesh(m);
+    it.joined = null;
+  }
+}
+function settleDup() {
+  if (turntableSpinners.length) reseat3d();
+  if (isRotated(paintRoot)) applyModelRot(paintRoot, modelRot(paintRoot));   // keep it on the ground
+  updatePaintInfo();
+}
+function putDup(off) {
+  const c = dup.copy;
+  c.off = off;
+  for (const it of c.items) {
+    const at = dupCell(it, off), m = paintCubes.get(key3(...at));
+    if (m) {
+      it.joined = m.userData.open.slice();
+      setCubeOpen(m, it.joined.filter(f => !it.faces.includes(f)));
+    } else addCubeMesh(...at, it.color, it.open);
+  }
+  settleDup();
+  const s = paintRoot.userData.sphere;
+  s.radius = c.radius;
+  for (const it of c.items) {
+    const mesh = paintCubes.get(key3(...dupCell(it, off)));
+    const geos = it.faces ? it.faces.map(f => { const p = facePlate(f, 5.6, 0.7); p.updateMatrix(); return p.geometry.applyMatrix4(p.matrix); })
+      : [new THREE.BoxGeometry(PITCH * 1.06, PITCH * 1.06, PITCH * 1.06)];
+    const edges = geos.map(g => new THREE.EdgesGeometry(g));
+    it.lines = new THREE.LineSegments(mergeGeometries(edges, false), soloLine.material);
+    geos.concat(edges).forEach(g => g.dispose());
+    it.lines.renderOrder = 11;
+    mesh.add(it.lines);
+    // the view has to hold the copy too
+    const p = paintRoot.worldToLocal(mesh.getWorldPosition(new THREE.Vector3()));
+    s.radius = Math.max(s.radius, p.distanceTo(s.center) + PITCH * 0.9);
+  }
+}
+// "שכפל": the copy goes to the nearest free place on the right, the
+// left or above, as seen now
+function startDup() {
+  if (!dup || dup.copy || !dup.marks.length) return;
+  const items = dupItems();
+  let best = null;
+  for (const dir of ['right', 'left', 'up']) {
+    const step = soloStep(dir), off = dupPlace(items, step, step);
+    const far = off && Math.abs(off[0] + off[1] + off[2]);
+    if (off && (!best || far < best.far)) best = { off: off, far: far };
+  }
+  if (!best) { showToast('אין כאן מקום פנוי לעותק'); return; }
+  addDupCopy(items, best.off, best.off);
+}
+// from: how far this copy is from the one before it; "עוד עותק" goes on by it
+function addDupCopy(items, off, from) {
+  const pre = snapshot3d();
+  clearDupMarks();
+  dup.copy = { items: items, off: null, start: off.map((v, i) => v - from[i]), pre: pre, radius: paintRoot.userData.sphere.radius };
+  putDup(off);
+  pushUndo3d(pre);
+  refreshDupBar();
+  showDupBar();
+}
+// one more copy, as far from this one as this one is from the one before
+function moreDup() {
+  if (!dup || !dup.copy) return;
+  const c = dup.copy, last = c.off.map((v, i) => v - c.start[i]);
+  const next = step => dupPlace(c.items, c.off.map((v, i) => v + step[i]), step);
+  const off = next(last) || next([last[0], 0, last[2]]);       // on the ground it goes on along it
+  if (!off) { showToast('אין מקום לעוד עותק בכיוון הזה'); return; }
+  clearDupLines();
+  addDupCopy(c.items.map(it => Object.assign({}, it, { joined: null, lines: null })), off, off.map((v, i) => v - c.off[i]));
+}
+function shiftDup(off, step) {
+  const was = dup.copy.off;
+  liftDup();
+  const to = dupPlace(dup.copy.items, off, step);
+  putDup(to || was);
+  if (to) fitAbove(dupBarEl, true);
+  return !!to;
+}
+function moveDup(dir) {
+  if (!dup || !dup.copy) return;
+  const d = soloStep(dir);
+  if (!shiftDup(dup.copy.off.map((v, i) => v + d[i]), d)) showToast('אי אפשר להזיז רחוק יותר');
+}
+function removeDup() {
+  if (!dup || !dup.copy) return;
+  const c = dup.copy;
+  liftDup();
+  dup.copy = null;
+  settleDup();
+  paintRoot.userData.sphere.radius = c.radius;
+  if (undoStack3d[undoStack3d.length - 1] === c.pre) undoStack3d.pop();   // as if it was never added
+  refreshUndoBtns3d();
+  // back to choosing, with the same ones marked
+  for (const it of c.items) {
+    const mesh = paintCubes.get(key3(...it.at));
+    if (mesh) for (const f of it.faces || [null]) addDupMark(mesh, f);
+  }
+  refreshDupBar();
+  showDupBar();
+}
+function handleDupTap(hits) {
+  const c = dup.copy;
+  const own = c ? new Set(c.items.map(it => paintCubes.get(key3(...dupCell(it, c.off))))) : null;
+  const hit = hits.find(h => c ? !own.has(h.object) && !own.has(h.object.parent) : !h.object.userData.hole);
+  if (!hit) return;
+  const u = hit.object.userData;
+  if (u.comp || u.spring) {
+    showToast(c ? 'יש כאן רכיב. לחצו על פאה של קובייה' : 'רכיבים לא משתכפלים כאן. לחצו על קובייה');
+    return;
+  }
+  if (!c) { toggleDupMark(hit.object, dup.unit === 'face' ? hitFace(hit) : null); return; }
+  // the side of the copy that faces the tapped cube goes next to it
+  const at = cellNextTo(hit), base = hit.object.userData.hole ? hit.object.parent.userData : u;
+  const step = [at[0] - base.gx, at[1] - base.gy, at[2] - base.gz], i = step.findIndex(v => v);
+  const edge = Math[step[i] > 0 ? 'min' : 'max'](...c.items.map(it => it.at[i]));
+  const side = c.items.filter(it => it.at[i] === edge);
+  const mid = [0, 1, 2].map(k => side.reduce((n, it) => n + it.at[k], 0) / side.length);
+  const gap = it => it.at.reduce((n, v, k) => n + Math.abs(v - mid[k]), 0);
+  const anchor = side.reduce((a, b) => gap(b) < gap(a) ? b : a);
+  if (!shiftDup(at.map((v, k) => v - anchor.at[k]), step)) showToast('אין כאן מקום פנוי');
+}
+document.getElementById('dupModeBtn').addEventListener('click', setDup);
+document.getElementById('dupAll').addEventListener('click', markAllDup);
+document.getElementById('dupClear').addEventListener('click', clearDupMarks);
+document.getElementById('dupGo').addEventListener('click', startDup);
+document.getElementById('dupMore').addEventListener('click', moreDup);
+document.getElementById('dupRemove').addEventListener('click', removeDup);
+['dupDone', 'dupClose'].forEach(id => document.getElementById(id).addEventListener('click', () => { if (dup) setEditMode(null); }));
+dupBarEl.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => { dup.unit = b.dataset.unit; refreshDupBar(); }));
+dupBarEl.querySelectorAll('[data-dup]').forEach(b => b.addEventListener('click', () => moveDup(b.dataset.dup)));
+window.addEventListener('keydown', e => {
+  if (!dup || e.ctrlKey || e.metaKey || e.altKey || e.target.tagName === 'INPUT') return;
+  const dir = /^Arrow(Up|Down|Left|Right)$/.test(e.key) ? e.key.slice(5).toLowerCase() : null;
+  if (e.key !== 'Escape' && !(dir && dup.copy)) return;
+  e.preventDefault();
+  if (dir) moveDup(dir); else setEditMode(null);
+});
 function handleEditTap(e) {
   const rect = renderer.domElement.getBoundingClientRect();
   const nd = new THREE.Vector2(
@@ -64195,6 +64491,7 @@ function handleEditTap(e) {
   if (!hits.length) return;
   if (editMode === 'face') { handleFaceTap(hits); return; }
   if (editMode === 'solo') { handleSoloTap(hits); return; }
+  if (editMode === 'dup') { handleDupTap(hits); return; }
   const hit = hits[0];
   if (hit.object.userData.spring || (editMode === 'add' && springLenOf(hit.object.userData))) { editSpring(hit); return; }
   const hole = hit.object.userData.hole;       // adding on the open side of a cube
@@ -64263,6 +64560,7 @@ function pushUndo3d(preSnap) {
 function applySnapshot3d(snap, force) {
   const set = JSON.parse(snap);
   clearFaceMarks();
+  clearDupMarks();
   // a step that only turned the model: turn it back and leave the
   // parts (paired wheels, spinners, ropes) as they are
   const now = JSON.parse(snapshot3d());
@@ -64282,7 +64580,7 @@ function applySnapshot3d(snap, force) {
 }
 function undo3d() {
   if (!undoStack3d.length) return;
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'dup') setEditMode(null);
   redoStack3d.push(snapshot3d());
   applySnapshot3d(undoStack3d.pop());
   faceLikeBoard();
@@ -64290,7 +64588,7 @@ function undo3d() {
 }
 function redo3d() {
   if (!redoStack3d.length) return;
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'dup') setEditMode(null);
   undoStack3d.push(snapshot3d());
   while (undoStack3d.length > UNDO_CAP) undoStack3d.shift();
   applySnapshot3d(redoStack3d.pop());
@@ -67344,6 +67642,8 @@ window.__paintTest = {
     const rect = renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height };
   },
+  dupState: () => dup && { unit: dup.unit, marks: dup.marks.map(m => key3(m.mesh.userData.gx, m.mesh.userData.gy, m.mesh.userData.gz) + ':' + (m.face || 'cube')),
+    off: dup.copy && dup.copy.off.slice() },
   cubeScreenPos(k) {
     const mesh = paintCubes.get(k);
     if (!mesh) return null;
