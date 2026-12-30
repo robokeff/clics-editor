@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="44">
+<meta name="site-version" content="45">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -66092,7 +66092,14 @@ document.getElementById('instrBtn').addEventListener('click', () => {
 // built-in font in the site file never changes — same honest scope
 // as the admin hidden list (session 21).
 // 30.12: A-Z and 0-9 are edited the same way, on their gallery cards.
-function sameGlyph(a, b) { return a.join('/') === b.join('/'); }
+// a shape without the empty columns at its sides, so that the wide
+// editing grid leaves no extra gaps between the letters of a word
+function trimGlyph(g) {
+  const used = [...g[0]].map((_, c) => g.some(r => r[c] === '#'));
+  const a = used.indexOf(true), b = used.lastIndexOf(true);
+  return a < 0 ? g : g.map(r => r.slice(a, b + 1));
+}
+function sameGlyph(a, b) { return trimGlyph(a).join('/') === trimGlyph(b).join('/'); }
 const FONT_OVERRIDES_KEY = 'clicsFontOverridesV1';
 let fontOverrides = {};
 try {
@@ -66193,6 +66200,7 @@ function applyFontOverridesToPixelModels() {
     PIXEL_MODELS.splice(zero + 1, 0, pm);
   }
 }
+const LETTER_COLS = 6;
 let leLetter = null, leRows = null;
 const letterEditorEl = document.getElementById('letterEditor');
 function renderLetterGrid() {
@@ -66217,8 +66225,9 @@ function openLetterEditor(ch) {
   if (!BASE_GLYPHS.has(ch)) return;
   leLetter = ch;
   const g = effectiveGlyph(ch);
-  const w = Math.max(...g.map(r => r.length));
-  leRows = g.map(r => (r + '.'.repeat(w - r.length)).split(''));
+  // every letter is edited on 6 by 6 cells, itself in the middle
+  const w = Math.max(...g.map(r => r.length)), free = Math.max(0, LETTER_COLS - w), left = Math.ceil(free / 2);
+  leRows = g.map(r => ('.'.repeat(left) + r.padEnd(w, '.') + '.'.repeat(free - left)).split(''));
   const kind = glyphKind(ch);
   document.getElementById('leName').textContent =
     'ה' + kind + ' ' + (FONT6.heNames[ch] ? FONT6.heNames[ch] + ' (' + ch + ')' : ch);
@@ -66233,7 +66242,8 @@ function closeLetterEditor() { letterEditorEl.classList.remove('open'); leLetter
 document.getElementById('leClose').addEventListener('click', closeLetterEditor);
 document.getElementById('leSave').addEventListener('click', () => {
   if (!leLetter) return;
-  const rows = leRows.map(r => r.join(''));
+  const rows = trimGlyph(leRows.map(r => r.join('')));
+  if (!rows.some(r => r.includes('#'))) { showToast('צריך לצבוע לפחות תא אחד'); return; }
   if (adminOn) { saveLettersForAll({ [leLetter]: rows }, 'ה' + glyphKind(leLetter) + ' נשמרה לכולם ✓'); return; }
   if (sameGlyph(rows, BASE_GLYPHS.get(leLetter))) delete fontOverrides[leLetter];
   else fontOverrides[leLetter] = rows;
