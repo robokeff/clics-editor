@@ -1,11 +1,14 @@
 -- צורות האותיות והספרות של עורך קליקס, שהמנהל שומר לכולם.
 -- מריצים אחרי clics_entry.sql: שם נמצאת clics_admin_check, שבודקת את סיסמת הניהול המשותפת.
--- שורה לכל אות ששונתה (לכל היותר 63). shape: שש שורות מלמעלה למטה, 1 = קובייה, / בין השורות.
+-- שורה לכל אות ששונתה (לכל היותר 63). shape: שש או שבע שורות מלמעלה למטה, 1 = קובייה, / בין השורות.
+-- אפשר להריץ שוב: האותיות שכבר נשמרו נשארות.
 
 create table if not exists public.clics_letters (
   ch text primary key check (ch ~ '^[א-תA-Z0-9]$'),
-  shape text not null check (shape ~ '^[01]{1,8}(/[01]{1,8}){5}$')
+  shape text not null
 );
+alter table public.clics_letters drop constraint if exists clics_letters_shape_check;
+alter table public.clics_letters add constraint clics_letters_shape_check check (shape ~ '^[01]{1,8}(/[01]{1,8}){5,6}$');
 alter table public.clics_letters enable row level security;   -- אין הרשאות ישירות: רק דרך הפונקציות
 revoke all on public.clics_letters from public, anon, authenticated;
 
@@ -23,7 +26,7 @@ begin
   if p_letters is null or jsonb_typeof(p_letters) <> 'object' or exists (
     select 1 from jsonb_each(p_letters) e where e.key !~ '^[א-תA-Z0-9]$' or not (
       e.value = 'null'::jsonb or
-      (jsonb_typeof(e.value) = 'string' and (e.value #>> '{}') ~ '^[01]{1,8}(/[01]{1,8}){5}$'))
+      (jsonb_typeof(e.value) = 'string' and (e.value #>> '{}') ~ '^[01]{1,8}(/[01]{1,8}){5,6}$'))
   ) then return jsonb_build_object('state', 'bad_letters'); end if;
   s := public.clics_admin_check(p_admin);
   if s <> 'ok' then return jsonb_build_object('state', s); end if;
