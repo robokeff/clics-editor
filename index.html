@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="49">
+<meta name="site-version" content="50">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -1609,8 +1609,8 @@
      "לקחת את התכנות אלפא עם פקודות כמו באפליקציה ולהוסיף לי לכאן" —
      the blocks of the Aikeff app, with its names, emojis and block
      colours, running the model in the 3D view.
-       1024px and up  a panel beside the 3D view, always together
-       below that     writing fills the screen; running shows the
+       a computer, a tablet  a panel beside the 3D view, always together
+       a phone               writing fills the screen; running shows the
                       model with a small control bar */
   #prog { display: none; background: #f4f6fb; color: #14213d; min-height: 0; min-width: 0; }
   body.progOpen #prog { display: flex; flex-direction: column; }
@@ -1726,20 +1726,40 @@
   #progHud .show { display: block; }
   body.progRun #hint, body.progRun #wordBack { display: none !important; }
 
-  @media (min-width: 1024px) {
-    body.progOpen #prog { order: 3; flex: 0 0 392px; border-inline-start: 1px solid #d3dee8; }
+  /* Baruch (30.12): "העמוד של תכנות אלפא לא נפתח טוב רספונסיבי, החלונות
+     בצדדים מוסתרים". With room for two columns the program and the
+     model are always both in full view. The 3D tools step aside: they
+     are for building, and come back when programming closes.
+     PROG_WIDE in the script is the same query: change them together. */
+  @media (min-width: 1024px), (min-width: 700px) and (min-height: 481px) {
+    body.progOpen #view3d { flex-direction: row; }
+    body.progOpen #sidePanel { display: none; }
+    body.progOpen #prog { order: 3; flex: 0 0 clamp(320px, 34vw, 480px); border-inline-start: 1px solid #d3dee8; }
+    body.progOpen #scene { min-width: 0; }
+    body.progOpen #scene > .goHome { display: none; }
+    body.progRun #scene > .goHome { display: block; }   /* the panel is locked while a program runs */
     #progRun { max-height: 62%; }
     .pShade { align-items: center; }
     .pSheet { border-radius: 20px; }
-    body.progRun #sidePanel[inert] { opacity: .5; }
   }
-  @media (max-width: 1023px) {
+  /* a low window: the room goes to the blocks */
+  @media (min-width: 1024px) and (max-height: 620px), (min-width: 700px) and (min-height: 481px) and (max-height: 620px) {
+    .pHead { padding: 5px 12px; }
+    .pModel { padding: 5px 12px; }
+    .pTabs { padding-top: 6px; }
+    .pBody { padding: 8px 12px; }
+    #prog .pFoot, #progRun { padding: 6px 12px; }
+    #prog .pFoot button, #prog .pRunBtns button { min-height: 44px !important; }
+    #prog .pRunBtns, #progPens { margin-top: 6px; }
+    body.progRun :is(.pModel, .pTabs) { display: none; }
+  }
+  @media (max-width: 699.98px), (max-width: 1023.98px) and (max-height: 480.98px) {
     body.progOpen:not(.progRun) #prog { position: fixed; inset: 0; z-index: 29; }
     body.progRun #sidePanel, body.progRun #prog > :not(#progRun) { display: none; }
     body.progRun #prog { flex: 0 0 300px; order: 3; }
     body.progRun #progRun { flex: 1 1 auto; }
   }
-  @media (max-width: 599px), (max-width: 1023px) and (orientation: portrait) {
+  @media (max-width: 599.98px), (max-width: 699.98px) and (orientation: portrait) {
     /* #view3d is column-reverse here: the first item is the bottom one */
     body.progRun #prog { flex: 0 1 auto; order: -1; width: 100%; max-height: 52dvh; }
   }
@@ -69063,6 +69083,15 @@ function progBusy(on) {        // while a program runs, nothing else changes it 
   progMain.querySelectorAll(':scope > *').forEach(el => { el.inert = on; });
 }
 function progRefit() { requestAnimationFrame(() => { if (videoRec) return; resize(); if (progRun) progFrame(progRun); else frameModel(); }); }
+// the window changed size: show the whole model again. A phone's own
+// bars change only the height, and that keeps the view as it is.
+let progSeenWidth = innerWidth;
+window.addEventListener('resize', () => {
+  const wide = matchMedia('(min-width: 1024px), (min-width: 700px) and (min-height: 481px)').matches;   // PROG_WIDE
+  if (innerWidth === progSeenWidth && !wide) return;
+  progSeenWidth = innerWidth;
+  if (document.body.classList.contains('progOpen')) progRefit();
+});
 function progFrame(run) {
   frameModel();
   if (!run.rig.drive.length) return;
