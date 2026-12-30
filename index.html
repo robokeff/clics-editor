@@ -30,7 +30,7 @@
   #placeBar button:disabled { opacity: 0.4; cursor: default; }
   #placeBar #placeOk { flex-grow: 2; min-height: 52px; font-size: 19px; background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
   #placeBar #placeCancel { min-height: 52px; background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
-  #paintMain #paintActions > #addModelBtn { flex-basis: 100%; background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
+  #paintMain #paintActions > #addModelBtn { flex: 1 1 54%; white-space: normal; line-height: 1.15; background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
   #galleryAddNote { display: none; padding: 10px 14px; margin-bottom: 8px; border-radius: 12px; font-size: 16px; font-weight: 700;
     background: #e8f6ec; color: #1e5c2e; }
   #gallery.adding #galleryAddNote { display: block; }
@@ -1450,6 +1450,7 @@
   #prog button.pIcon, .pSheet button.pIcon { min-width: 44px; padding: 4px; font-size: 18px; }
   #sidePanel header #progBtn { grid-column: 1 / -1; font-family: inherit; font-weight: 700; font-size: 17px; cursor: pointer;
     min-height: 46px; border-radius: 12px; border: 1.5px solid #7c3aed; background: #f1eafe; color: #4c1d95; }
+  #paintMain #paintActions > #progBtnPaint { flex: 1 1 38%; border-color: #7c3aed; background: #f1eafe; color: #4c1d95; }
   #progMain { display: contents; }
   .pHead { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #d3dee8; }
   .pHead h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -57491,7 +57492,7 @@ export {
       <div id="info">טוען…</div>
       <button id="homeBtn">🏠 דף הבית</button>
       <button id="exportBtn">📷 הורד תמונה</button>
-      <button id="progBtn">🧩 תכנות הדגם</button>
+      <button id="progBtn">🧩 תכנות אלפא</button>
       <button id="wordBtn3d">✍️ כתיבת מילה</button>
       <button id="rotateModelBtn">🔄 סובב דגם</button>
     </header>
@@ -57670,6 +57671,7 @@ export {
     </div>
     <div id="paintActions">
       <button id="addModelBtn">➕ הוסף דגם מהגלריה לציור</button>
+      <button id="progBtnPaint">🧩 תכנות אלפא</button>
       <button id="generateBtn">צור דגם תלת־ממדי</button>
       <button id="saveBtnPaint">שמור דגם</button>
       <button id="clearBtn">נקה הכל</button>
@@ -67268,6 +67270,7 @@ function progLoad() {
   } catch (e) { return []; }
 }
 const progState = { programs: progLoad(), view: 'home', tab: 'mine', program: null };
+if (!progState.programs.length) progState.tab = 'course';   // nothing of their own yet: show the examples
 let progUnsaved = false;             // holds the automatic update (window.siteUpdate)
 function progSave() {
   try { localStorage.setItem(PROG_KEY, JSON.stringify(progState.programs)); progUnsaved = false; }
@@ -67357,7 +67360,7 @@ function progHomeView() {
         pBtn([pEl('span', { cls: 'pNum' }, String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal))], () => progLesson(l))));
     });
   }
-  return [progHead('🧩 מתכנתים בבלוקים'),
+  return [progHead('🧩 תכנות אלפא'),
     pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · 30 דוגמאות')),
     body,
     pEl('div', { cls: 'pFoot' }, pBtn('＋ תוכנית חדשה', () => {
@@ -68139,6 +68142,7 @@ function progPracticeSet() {
 function progBuildPractice() {
   buildPaintModelFromSet(progPracticeSet());
   paintModelName = 'רובוט לתרגול';
+  model3dStale = true;   // the 3D view no longer shows the board's drawing
   updatePaintInfo();
 }
 
@@ -68159,6 +68163,13 @@ function closeProg() {
   progRefit();
 }
 document.getElementById('progBtn').addEventListener('click', openProg);
+document.getElementById('progBtnPaint').addEventListener('click', () => {
+  // the drawing on the board is what gets programmed; with an empty board, the practice robot
+  if (countBoard() === 0 && totalComps() === 0) progBuildPractice();
+  else if (model3dStale || !paintRoot) generateFromBoard();
+  else showPaintModel();
+  openProg();
+});
 document.getElementById('homeProgBtn').addEventListener('click', () => {
   // from the landing there is no chosen model yet: start with the practice robot
   hideHome();
