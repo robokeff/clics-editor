@@ -57945,7 +57945,7 @@ export {
     <label class="entryField">קוד חדש, 4 ספרות
       <input id="entryNewCode" class="entryDigits" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label>
     <label class="entryField"><span id="entryPassLabel">סיסמת ניהול</span>
-      <input id="entryPass" type="password" dir="ltr" autocomplete="current-password"></label>
+      <input id="entryPass" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password"></label>
     <div id="entrySetErr" class="modalErr" aria-live="polite"></div>
     <div class="modalBtns">
       <button id="entrySaveBtn">שמירת הקוד</button>
@@ -68845,7 +68845,7 @@ function entryShowState() {
   document.getElementById('entrySetState').textContent = !s ? 'אין חיבור לשירות הקוד כרגע.' :
     s.on ? 'יש קוד פעיל. קוד חדש יחליף אותו בכל המכשירים.' : 'אין קוד. הכניסה לעורך פתוחה לכולם.';
   const first = !!s && !s.hasAdmin;
-  document.getElementById('entryPassLabel').textContent = first ? 'בחרו סיסמת ניהול, לפחות 8 תווים. היא תידרש בכל שינוי של הקוד.' : 'סיסמת ניהול';
+  document.getElementById('entryPassLabel').textContent = first ? 'בחרו סיסמת ניהול, לפחות 4 ספרות. היא תידרש בכל שינוי של הקוד.' : 'סיסמת ניהול';
   entryPass.autocomplete = first ? 'new-password' : 'current-password';
   entryActs.forEach(b => { b.disabled = !s; });
   entryActs[1].hidden = !s || !s.on;
@@ -68861,9 +68861,13 @@ document.querySelectorAll('.entrySetBtn').forEach(b => b.addEventListener('click
   entryShowState();
 }));
 document.getElementById('entrySetClose').addEventListener('click', () => entrySetEl.classList.remove('open'));
+const ADMIN_PASS_WEAK = 'קל מדי לנחש את הסיסמה הזו. בחרו אחרת.',
+  ADMIN_PASS_SAME = 'הקוד לתלמידים וסיסמת הניהול צריכים להיות שונים, כי התלמידים יודעים את הקוד.',
+  ADMIN_PASS_PUBLIC = 'זה קוד המנהל, ואפשר למצוא אותו בקוד של האתר. בחרו סיסמת ניהול אחרת.';
 async function entrySave(code) {
   if (code !== null && !/^\d{4}$/.test(code)) { entrySetErr.textContent = 'הקוד צריך להיות 4 ספרות'; entryNewCode.focus(); return; }
   if (!entryPass.value) { entrySetErr.textContent = 'חסרה סיסמת ניהול'; entryPass.focus(); return; }
+  if (entryState && !entryState.hasAdmin && entryPass.value === ADMIN_CODE) { entrySetErr.textContent = ADMIN_PASS_PUBLIC; entryPass.focus(); return; }
   entryActs.forEach(b => { b.disabled = true; });
   entrySetErr.textContent = '';
   let r = null;
@@ -68879,8 +68883,8 @@ async function entrySave(code) {
     return;
   }
   entrySetErr.textContent = !r ? 'אין חיבור. הקוד לא נשמר.' : {
-    wrong: 'סיסמת הניהול שגויה', bad_admin: 'הסיסמה צריכה להיות לפחות 8 תווים',
-    locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד רבע שעה.' }[r.state] || 'הקוד לא נשמר';
+    wrong: 'סיסמת הניהול שגויה', bad_admin: 'סיסמת הניהול צריכה להיות לפחות 4 ספרות', weak: ADMIN_PASS_WEAK, same_code: ADMIN_PASS_SAME,
+    locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' }[r.state] || 'הקוד לא נשמר';
 }
 entryActs[0].addEventListener('click', () => entrySave(entryNewCode.value));
 entryActs[1].addEventListener('click', () => entrySave(null));
