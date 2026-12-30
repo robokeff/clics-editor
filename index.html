@@ -103,9 +103,9 @@
   #wordLetters span { flex: 1 0 100%; text-align: center; }
   #wordLetters button { min-width: 46px; min-height: 46px; font-size: 21px; border: 1.5px solid #c9920e; background: #fdf6e3; color: #7a5200; }
   #wordLetters button.edited { background: #7a2e0e; border-color: #7a2e0e; color: #fff; }
-  .copyLetters { font-family: inherit; font-weight: 700; font-size: 16px; min-height: 48px; padding: 6px 14px; cursor: pointer;
+  .shareLetters { font-family: inherit; font-weight: 700; font-size: 16px; min-height: 48px; padding: 6px 14px; cursor: pointer;
     border-radius: 12px; border: 1.5px solid #0b5cad; background: #fff; color: #0b3f74; }
-  .copyLetters[hidden] { display: none; }
+  .shareLetters[hidden] { display: none; }
   #wordView button:disabled { opacity: 0.45; cursor: default; }
   #sidePanel header #wordBtn3d { font-family: inherit; font-weight: 700; cursor: pointer;
     margin: 0; padding: 6px 4px; border-radius: 12px; border: 1.5px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
@@ -193,7 +193,7 @@
   .modalBtns button:last-child { background: #fff; color: #33475c; border-color: #8fa5ba; }
   #delOkBtn { background: #b03a3a; border-color: #b03a3a; }
   /* the students' entry code: over the landing and the shared-model page */
-  #entryModal, #entrySetModal { z-index: 200; }
+  #entryModal, #entrySetModal, #lettersPassModal { z-index: 200; }
   #adminModal { z-index: 210; }
   .modalCard .entryDigits { font-size: 32px; font-weight: 800; letter-spacing: .35em; direction: ltr; width: 100%; box-sizing: border-box; padding-inline-start: calc(10px + .35em); }
   .entryField { display: flex; flex-direction: column; gap: 6px; font-size: 16px; font-weight: 700; color: #33475c; }
@@ -57640,7 +57640,7 @@ export {
   <canvas id="wordCanvas" role="img"></canvas>
   <div id="wordMsg" aria-live="polite"></div>
   <div id="wordLetters" role="group" aria-label="עריכת צורת האותיות" hidden></div>
-  <button class="copyLetters" hidden></button>
+  <button class="shareLetters" hidden></button>
   <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
   <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
 </div>
@@ -57920,7 +57920,7 @@ export {
     <button class="gLvlBtn" data-lvl="2">רמה 2</button>
     <button id="gCheckedFilter" aria-pressed="false"></button>
   </div>
-  <button class="copyLetters" hidden></button>
+  <button class="shareLetters" hidden></button>
   <div id="gallerySections"></div>
   <div id="galleryEmpty">לא נמצאו דגמים</div>
 </div>
@@ -57952,6 +57952,18 @@ export {
       <button id="entrySetClose">סגירה</button>
     </div>
     <button id="entryOffBtn" type="button">סגירת הכניסה לתלמידים</button>
+  </div>
+</div>
+<div id="lettersPassModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="lettersPassTitle">
+  <div class="modalCard">
+    <div id="lettersPassTitle" class="modalTitle">📤 שמירה לכולם</div>
+    <label class="entryField"><span id="lettersPassLabel">סיסמת ניהול</span>
+      <input id="lettersPass" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password"></label>
+    <div id="lettersPassErr" class="modalErr" aria-live="polite"></div>
+    <div class="modalBtns">
+      <button id="lettersPassOk">שמור לכולם</button>
+      <button id="lettersPassCancel">ביטול</button>
+    </div>
   </div>
 </div>
 <div id="adminModal" class="modalShade">
@@ -58112,7 +58124,8 @@ export {
   <div class="leCard">
     <div class="leTitle">✏️ עריכת <span id="leName"></span></div>
     <div id="leGrid"></div>
-    <div class="leHint">הקש על תא כדי לצבוע או למחוק · העריכה נשמרת במכשיר הזה בלבד</div>
+    <div class="leHint">הקש על תא כדי לצבוע או למחוק · <span id="leWhere"></span></div>
+    <div id="leErr" class="modalErr" aria-live="polite"></div>
     <div class="modalBtns">
       <button id="leSave">💾 שמור אות</button>
       <button id="leReset">↩ אפס אות</button>
@@ -60589,24 +60602,28 @@ const FONT6_DIGITS = {
   '8': ['.##.', '#..#', '.##.', '#..#', '#..#', '.##.'],
   '9': ['.##.', '#..#', '#..#', '.###', '...#', '.##.']
 };
-// shapes Baruch edited on his device and sent to be everyone's: the
-// list the "העתק צורות" button copies, one "<character> <rows>" a line
-// (1 = cube, rows from the top, / between rows). They win over the
-// drawings above.
-const SITE_LETTERS = ``;
-function parseLetters(text) {
+// shapes the admin saved for everyone, as the service sends them:
+// {character: "0110/1001/..."} (1 = cube, rows from the top)
+function lettersFrom(shapes) {
   const out = [];
-  for (const line of text.split('\n')) {
-    const m = line.trim().match(/^(\S) ([01]+(?:\/[01]+){5})$/);
-    if (!m) continue;
-    const rows = m[2].split('/').map(r => r.replace(/0/g, '.').replace(/1/g, '#'));
-    if (rows.every(r => r.length === rows[0].length)) out.push([m[1], rows]);
+  for (const [ch, shape] of Object.entries(shapes || {})) {
+    if (typeof shape !== 'string' || !/^[01]{1,8}(\/[01]{1,8}){5}$/.test(shape)) continue;
+    const rows = shape.replace(/0/g, '.').replace(/1/g, '#').split('/');
+    if (rows.every(r => r.length === rows[0].length)) out.push([ch, rows]);
   }
   return out;
 }
 // the site's own drawing of a character: Hebrew, A-Z or a digit
-const BASE_GLYPHS = new Map([...[FONT6.he, FONT6.en, FONT6_DIGITS].flatMap(f => Object.entries(f)),
-  ...parseLetters(SITE_LETTERS)]);
+const BUILT_GLYPHS = new Map([FONT6.he, FONT6.en, FONT6_DIGITS].flatMap(f => Object.entries(f)));
+// ...with the admin's shapes on top. The last ones received are kept on
+// the device, so they show at once and without internet too.
+const LS_SITE_LETTERS = 'clicsSiteLettersV1';
+const BASE_GLYPHS = new Map(BUILT_GLYPHS);
+function setSiteLetters(shapes) {
+  for (const [ch, g] of BUILT_GLYPHS) BASE_GLYPHS.set(ch, g);
+  for (const [ch, g] of lettersFrom(shapes)) if (BUILT_GLYPHS.has(ch)) BASE_GLYPHS.set(ch, g);
+}
+try { setSiteLetters(JSON.parse(localStorage.getItem(LS_SITE_LETTERS))); } catch (e) { /* the built-in shapes */ }
 // ----- word builder (session 20, Baruch 29.12) -----
 // "אפשרות לרשום מילים ויוצרו תלת מימד": when the text is a pure
 // word of letters and digits (no keyword design matched — keywords win first, so
@@ -64442,6 +64459,7 @@ function setAdmin(on) {
   document.body.classList.toggle('adminOn', on);
   entryPaint();
   updateAdminBar();
+  updateShareLetters();
   if (galleryEl.classList.contains('open')) renderGallery();
 }
 const adminModalEl = document.getElementById('adminModal');
@@ -66003,31 +66021,29 @@ try {
 function saveFontOverrides() {
   try { localStorage.setItem(FONT_OVERRIDES_KEY, JSON.stringify(fontOverrides)); return true; } catch (e) { return false; }
 }
-function lettersText() {
-  return ['צורות אותיות מעורך הקליקס:', ...Object.keys(fontOverrides).map(ch =>
-    ch + ' ' + fontOverrides[ch].map(r => r.replace(/\./g, '0').replace(/#/g, '1')).join('/'))].join('\n');
-}
-// the copy buttons (gallery and word screen) show once a shape was edited
-function updateCopyLetters() {
+// the admin's button (gallery and word screen) that gives everyone the
+// shapes edited on this device
+function updateShareLetters() {
   const n = Object.keys(fontOverrides).length;
-  for (const b of document.querySelectorAll('.copyLetters')) {
-    b.hidden = !n;
-    b.textContent = '📋 העתק את הצורות שערכתי (' + n + ')';
+  for (const b of document.querySelectorAll('.shareLetters')) {
+    b.hidden = !n || !adminOn;
+    b.textContent = '📤 שמור לכולם את הצורות שערכתי (' + n + ')';
   }
 }
-for (const b of document.querySelectorAll('.copyLetters'))
-  b.addEventListener('click', () => copyText(lettersText(), 'הצורות הועתקו ✓ אפשר להדביק אותן בהודעה'));
-updateCopyLetters();
+updateShareLetters();
 // after a shape was saved or reset, everything that shows it follows
 function lettersChanged(doneText) {
   const kept = saveFontOverrides();
+  refreshLetterViews();
+  showToast(kept ? doneText : 'השינוי פועל עכשיו, אבל המכשיר לא הצליח לשמור אותו');
+  closeLetterEditor();
+}
+function refreshLetterViews() {
   applyFontOverridesToPixelModels();
-  updateCopyLetters();
+  updateShareLetters();
   if (galleryEl.classList.contains('open')) renderGallery();
   wordShownColor = null;   // the word standing in 3D is redrawn with the new shape
   if (wordView.classList.contains('open')) refreshWordView();
-  showToast(kept ? doneText : 'השינוי פועל עכשיו, אבל המכשיר לא הצליח לשמור אותו');
-  closeLetterEditor();
 }
 function effectiveGlyph(ch) { return fontOverrides[ch] || BASE_GLYPHS.get(ch) || null; }
 function hebrewLetterOf(pm) {
@@ -66116,7 +66132,9 @@ function openLetterEditor(ch) {
   const kind = glyphKind(ch);
   document.getElementById('leName').textContent =
     'ה' + kind + ' ' + (FONT6.heNames[ch] ? FONT6.heNames[ch] + ' (' + ch + ')' : ch);
-  document.getElementById('leSave').textContent = '💾 שמור ' + kind;
+  document.getElementById('leWhere').textContent = adminOn ? 'השמירה היא לכל מי שנכנס לאתר' : 'העריכה נשמרת במכשיר הזה בלבד';
+  document.getElementById('leErr').textContent = '';
+  document.getElementById('leSave').textContent = adminOn ? '💾 שמור לכולם' : '💾 שמור ' + kind;
   document.getElementById('leReset').textContent = '↩ אפס ' + kind;
   renderLetterGrid();
   letterEditorEl.classList.add('open');
@@ -66126,12 +66144,14 @@ document.getElementById('leClose').addEventListener('click', closeLetterEditor);
 document.getElementById('leSave').addEventListener('click', () => {
   if (!leLetter) return;
   const rows = leRows.map(r => r.join(''));
+  if (adminOn) { saveLettersForAll({ [leLetter]: rows }, 'ה' + glyphKind(leLetter) + ' נשמרה לכולם ✓'); return; }
   if (sameGlyph(rows, BASE_GLYPHS.get(leLetter))) delete fontOverrides[leLetter];
   else fontOverrides[leLetter] = rows;
   lettersChanged('ה' + glyphKind(leLetter) + ' נשמרה ✓');
 });
 document.getElementById('leReset').addEventListener('click', () => {
   if (!leLetter) return;
+  if (adminOn) { saveLettersForAll({ [leLetter]: null }, 'ה' + glyphKind(leLetter) + ' חזרה לצורה המקורית אצל כולם ✓'); return; }
   delete fontOverrides[leLetter];
   lettersChanged('ה' + glyphKind(leLetter) + ' אופסה למקורית');
 });
@@ -68719,7 +68739,7 @@ for (const id of ['rocket', 'goldfish', 'butterfly', 'cat-face', 'fruit-tree', '
 // because the admin code above can be read in this file.
 // A button of the landing page that opens nothing (it plays an example
 // in place) carries data-free, and the lock leaves it alone.
-const ENTRY_URL = 'https://jgyoclrqkcblnjosxihu.supabase.co/rest/v1/rpc/clics_entry_';
+const ENTRY_URL = 'https://jgyoclrqkcblnjosxihu.supabase.co/rest/v1/rpc/clics_';
 const ENTRY_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpneW9jbHJxa2NibG5qb3N4aWh1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjczNTIxOTIsImV4cCI6MjA4MjkyODE5Mn0.TsyA61mtoL_361AT4L6-8tX9dhEmwrPKtfyHqRnQ0hc';   // the public (anon) key
 const LS_ENTRY_STATE = 'clicsEntryStateV1', LS_ENTRY_OK = 'clicsEntryOkV1';
 const entryStore = {
@@ -68730,10 +68750,11 @@ let entryState = null;        // what the server said in this visit
 let entryPassed = false;      // entered in this visit
 let entryTarget = null;       // what waits for the code: a function
 let entryReplay = false;
-async function entryRpc(fn, body, ms) {
+const entryRpc = (fn, body, ms) => clicsRpc('entry_' + fn, body, ms);
+async function clicsRpc(fn, body, ms) {
   const res = await fetch(ENTRY_URL + fn, { method: 'POST', cache: 'no-store', signal: AbortSignal.timeout(ms || 10000),
     headers: { apikey: ENTRY_KEY, Authorization: 'Bearer ' + ENTRY_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
-  if (!res.ok) throw new Error('entry ' + res.status);
+  if (!res.ok) throw new Error(fn + ' ' + res.status);
   return res.json();
 }
 let entryLoading = null;
@@ -68810,7 +68831,7 @@ async function entrySubmit() {
     entryGo();
     return;
   }
-  if (r && r.state === 'closed') { entryState = { on: false }; entryShowAsk(); return; }
+  if (r && r.state === 'closed') { entryState = Object.assign({}, entryState, { on: false }); entryShowAsk(); return; }
   entryErrEl.textContent = !r ? 'אין חיבור לאינטרנט. נסו שוב.' :
     r.state === 'busy' ? 'היו יותר מדי ניסיונות. נסו שוב בעוד דקה.' : 'קוד שגוי, נסו שוב';
   if (r) entryInput.value = '';
@@ -68887,6 +68908,92 @@ entryActs[1].addEventListener('click', () => entrySave(null));
 entryPaint();
 entryLoad();
 if (sharedEntry) entryRun(() => openModelPage(sharedEntry));
+
+// ----- letter shapes for everyone (Baruch, 30.12) -----
+// A letter the admin saves goes to Supabase (supabase/clics_letters.sql)
+// and every visit reads the shapes from there. Saving takes the same
+// management password as the students' code; it is asked once a visit.
+let lettersPassword = '';     // kept for this visit only, never stored
+function useSiteLetters(shapes) {
+  if (!shapes || typeof shapes !== 'object') return;
+  const text = JSON.stringify(shapes);
+  try {
+    if (localStorage.getItem(LS_SITE_LETTERS) === text) return;
+    localStorage.setItem(LS_SITE_LETTERS, text);
+  } catch (e) { /* shown in this visit anyway */ }
+  setSiteLetters(shapes);
+  // a device's edit that everyone now has is no longer an edit
+  for (const ch of Object.keys(fontOverrides))
+    if (sameGlyph(fontOverrides[ch], BASE_GLYPHS.get(ch))) delete fontOverrides[ch];
+  refreshLetterViews();
+}
+clicsRpc('letters_get').then(useSiteLetters).catch(() => { });
+
+const lettersPassEl = document.getElementById('lettersPassModal'), lettersPass = document.getElementById('lettersPass'),
+  lettersPassErr = document.getElementById('lettersPassErr'), lettersPassOk = document.getElementById('lettersPassOk');
+let lettersWaiting = null;    // what waits for the password: [letters, doneText]
+let lettersBusy = false;
+const lettersErrors = { wrong: 'סיסמת הניהול שגויה', bad_admin: 'סיסמת הניהול צריכה להיות לפחות 4 ספרות',
+  weak: ADMIN_PASS_WEAK, locked: 'היו יותר מדי ניסיונות. נסו שוב בעוד שעה.' };
+function askLettersPass(err) {
+  const first = !!entryState && !entryState.hasAdmin;
+  document.getElementById('lettersPassLabel').textContent = first ?
+    'בחרו סיסמת ניהול, לפחות 4 ספרות. היא תשמש גם לשינוי קוד התלמידים.' : 'סיסמת הניהול, אותה סיסמה של קוד התלמידים';
+  lettersPass.autocomplete = first ? 'new-password' : 'current-password';
+  lettersPass.value = '';
+  lettersPassErr.textContent = err || '';
+  lettersPassEl.classList.add('open');
+  lettersPass.focus();
+}
+// letters: {character: rows, or null for the original drawing}
+async function saveLettersForAll(letters, doneText) {
+  if (lettersBusy) return;
+  lettersWaiting = [letters, doneText];
+  if (!lettersPassword) {
+    if (!entryState) await entryLoad();   // is there a password yet
+    askLettersPass();
+    return;
+  }
+  lettersBusy = lettersPassOk.disabled = true;
+  document.getElementById('leErr').textContent = '';
+  const shapes = {};
+  for (const ch of Object.keys(letters))
+    shapes[ch] = letters[ch] && letters[ch].map(r => r.replace(/\./g, '0').replace(/#/g, '1')).join('/');
+  let r = null;
+  try { r = await clicsRpc('letters_set', { p_admin: lettersPassword, p_letters: shapes }); } catch (e) { /* told below */ }
+  lettersBusy = lettersPassOk.disabled = false;
+  if (r && r.state === 'ok') {
+    lettersWaiting = null;
+    lettersPassEl.classList.remove('open');
+    if (entryState) entryState.hasAdmin = true;
+    for (const ch of Object.keys(letters)) delete fontOverrides[ch];
+    useSiteLetters(r.letters);
+    if (leLetter && leLetter in letters) closeLetterEditor();
+    saveFontOverrides();
+    refreshLetterViews();
+    showToast(doneText);
+    return;
+  }
+  if (r && lettersErrors[r.state]) { lettersPassword = ''; askLettersPass(lettersErrors[r.state]); return; }
+  const err = r ? 'השמירה לכולם לא הצליחה' : 'אין חיבור לשירות. הצורה לא נשמרה, נסו שוב.';
+  if (lettersPassEl.classList.contains('open')) lettersPassErr.textContent = err;
+  else if (leLetter) document.getElementById('leErr').textContent = err;
+  else showToast(err);
+}
+function lettersPassGo() {
+  if (!lettersPass.value) { lettersPassErr.textContent = 'חסרה סיסמת ניהול'; lettersPass.focus(); return; }
+  if (entryState && !entryState.hasAdmin && lettersPass.value === ADMIN_CODE) { lettersPassErr.textContent = ADMIN_PASS_PUBLIC; lettersPass.focus(); return; }
+  lettersPassword = lettersPass.value;
+  if (lettersWaiting) saveLettersForAll(...lettersWaiting);
+}
+lettersPassOk.addEventListener('click', lettersPassGo);
+lettersPass.addEventListener('keydown', e => { if (e.key === 'Enter') lettersPassGo(); });
+document.getElementById('lettersPassCancel').addEventListener('click', () => {
+  lettersPassEl.classList.remove('open');
+  lettersWaiting = null;
+});
+for (const b of document.querySelectorAll('.shareLetters'))
+  b.addEventListener('click', () => saveLettersForAll({ ...fontOverrides }, 'הצורות נשמרו לכולם ✓'));
 
 window.__paintTest.home = { open: openHomeExample, lesson: openHomeLesson, ids: Object.keys(HOME_EXAMPLES), state: id => homeExampleState(HOME_EXAMPLES[id]) };
 
