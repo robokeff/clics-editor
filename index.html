@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="54">
+<meta name="site-version" content="55">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -1664,6 +1664,9 @@
   .pModel small { display: block; font-size: 13.5px; font-weight: 400; color: #4a5578; }
   #prog .pModel button { font-size: 15px; min-height: 44px; border-color: #7c3aed; color: #4c1d95; }
   .pModel p { flex: 1 0 100%; font-size: 14.5px; line-height: 1.4; background: #fff1dc; border-radius: 10px; padding: 7px 10px; }
+  .pMiss, .pSheet p.pMiss { font-size: 14.5px; line-height: 1.4; font-weight: 700; color: #7a4300; background: #fff1dc; border-radius: 10px; padding: 7px 10px; }
+  .pBody > .pMiss { margin-bottom: 10px; }
+  .pCard small.miss { color: #a04a00; font-weight: 700; margin-top: 2px; }
   .pModel.none button { flex: 1 1 auto; }
   .gcard .gBtn.gProg { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px; background: #f1eafe; color: #4c1d95; }
   #gallery.adding .gProg { display: none; }
@@ -1758,6 +1761,17 @@
   #progHud canvas { width: 104px; height: 78px; border-radius: 8px; display: none; }
   #progHud span { display: none; background: rgba(11, 21, 48, .82); color: #fff; border-radius: 10px; padding: 5px 10px; font-size: 15px; font-weight: 700; }
   #progHud .show { display: block; }
+  #progHudSense { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; direction: rtl; }
+  .pRead { background: rgba(11, 21, 48, .85); color: #fff; border-radius: 10px; padding: 5px 10px; font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; white-space: pre; }
+  .pRead .pDot { border-color: #fff; }
+  #progHud .pRead .pBar { display: block; width: 70px; height: 9px; padding: 0; border-radius: 5px; background: #46506b; overflow: hidden; }
+  .pBar i { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); background-size: 70px 100%; }
+  .pRead .pTiltBar { width: 30px; height: 4px; border-radius: 2px; background: #ffd23f; }
+  #progHud .pTest { display: block; font-size: 13px; padding: 3px 9px; background: rgba(74, 85, 112, .92); }
+  #progHud .pTest.on { background: #15803d; }
+  .pTip { margin: 8px 0 0; font-size: 14px; color: #46586d; }
+  #prog .pScene button[aria-pressed="true"] { background: #14213d; border-color: #14213d; color: #fff; }
+  #prog .pPapers button { min-width: 0; padding: 2px; }
   body.progRun #hint, body.progRun #wordBack { display: none !important; }
 
   /* Baruch (30.12): "העמוד של תכנות אלפא לא נפתח טוב רספונסיבי, החלונות
@@ -57808,7 +57822,7 @@ export {
       <button type="button" class="hxLesson" data-lesson="3"></button>
       <button type="button" class="hxLesson" data-lesson="21"></button>
     </div>
-    <button type="button" id="homeCourseBtn" class="hxMore">🎓 לכל 30 תוכניות הקורס</button>
+    <button type="button" id="homeCourseBtn" class="hxMore">🎓 לכל 40 תוכניות הקורס</button>
   </section>
 
   <section class="homeSection">
@@ -57834,7 +57848,7 @@ export {
         <li>חלק מסובב, קפיץ ספירלה וחבל להרמה</li>
         <li>הזזה וסיבוב של כל רכיב על הלוח</li></ul></div>
       <div><h3>⚙️ מפעילים</h3><ul>
-        <li>תכנות בבלוקים וקורס של 30 תוכניות</li>
+        <li>תכנות בבלוקים וקורס של 40 תוכניות</li>
         <li>שלט לנסיעה ולהרמה</li>
         <li>רצפים עם זמנים למסך ולמנורות</li>
         <li>סיבוב הדגם בתלת־ממד לפי מעלות</li>
@@ -68659,10 +68673,12 @@ const PROG_LED = { 0: ['כבוי', null], 1: ['אדום', 'red'], 2: ['ירוק'
   7: ['לבן', 'white'], 6: ['תכלת', 'lightblue'], 5: ['סגול', 'purple'] };
 const PROG_LED_ORDER = [0, 1, 2, 3, 4, 7, 6, 5];
 const PROG_SENSORS = { distance: 'מרחק', tiltX: 'הטיה X', tiltY: 'הטיה Y', color: 'חיישן צבע',
-  touchLeft: 'מגע שמאל', touchRight: 'מגע ימין', touchExt: 'חיישן מגע' };
+  touchLeft: 'מגע שמאל', touchRight: 'מגע ימין', touchExt: 'חיישן מגע', sound: 'חיישן קול' };
 const PROG_SENSOR_PART = { distance: 'dist', tiltX: 'tilt', tiltY: 'tilt', color: 'colorsensor',
-  touchLeft: 'controller', touchRight: 'controller', touchExt: 'buttonmod' };
+  touchLeft: 'controller', touchRight: 'controller', touchExt: 'buttonmod', sound: 'mic' };
 const PROG_CMP = { less: 'קטן מ־', greater: 'גדול מ־', equal: 'שווה ל־' };
+const PROG_FLOOR = [1, 2, 3, 4, 7, 5];        // colours of the floor and the papers
+const progDot = c => pEl('span', { cls: 'pDot', css: { background: rgbCss(PROG_LED[c][1]) } });
 const progIsTouch = s => s.startsWith('touch');
 const progIsBox = b => b.t === 'repeat' || b.t === 'forever' || b.t === 'ifSensor' || b.t === 'ifVoice';
 const progNum = (v, lo, hi, def) => Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : def;
@@ -68766,6 +68782,9 @@ function progClean(j, depth) {
 const progCopy = b => progClean(JSON.parse(JSON.stringify(b)), 0);
 function progCondition(b) {
   if (progIsTouch(b.sn)) return PROG_SENSORS[b.sn] + (b.v > 0 ? ' לחוץ' : ' לא לחוץ');
+  // the colour sensor's codes are the lamp's codes; 0 = no colour
+  if (b.sn === 'color' && b.c === 'equal' && (b.v === 0 || PROG_LED[b.v])) return PROG_SENSORS.color + (b.v ? ' רואה ' + PROG_LED[b.v][0] : ' לא רואה צבע');
+  if (b.sn === 'color' && b.c === 'greater' && b.v === 0) return PROG_SENSORS.color + ' רואה צבע כלשהו';
   return PROG_SENSORS[b.sn] + ' ' + PROG_CMP[b.c] + '\u2066' + b.v + '\u2069';
 }
 const progSec = s => s === 1 ? 'שנייה אחת' : s + ' שניות';
@@ -68819,7 +68838,7 @@ const PB = {
   until: (sn, c, v) => ({ t: 'waitUntil', sn: sn, c: c, v: v }), cm: v => ({ t: 'driveCm', m: 'forward', v: v }),
   turn: (m, v) => ({ t: 'turnDeg', m: m, v: v }), hear: (tx, ...b) => ({ t: 'ifVoice', tx: tx, b: b })
 };
-const PROG_LEVELS = ['צעדים ראשונים', 'לולאות', 'אור, צליל ומסך', 'תנועה מדויקת', 'חיישנים ותנאים', 'רובוט שמקשיב', 'פרויקט סיום'];
+const PROG_LEVELS = ['צעדים ראשונים', 'לולאות', 'אור, צליל ומסך', 'תנועה מדויקת', 'חיישנים ותנאים', 'רובוט שמקשיב', 'פרויקט סיום', 'חיישן צבע', 'חיישן קול'];
 const PROG_COURSE = [
   [0, 'שלום רובוט', 'פקודה ראשונה: נופפים ומצפצפים.', () => [PB.a('wave'), PB.beep()]],
   [0, 'קדימה ואחורה', 'רצף: נוסעים קדימה, עוצרים, וחוזרים אחורה.', () => [PB.a('forward'), PB.w(0.5), PB.a('backward')]],
@@ -68860,7 +68879,28 @@ const PROG_COURSE = [
   [6, 'רובוט שומר', 'הכול יחד: מקשיב, מרגיש, מאיר ומצייר.', () => [PB.d(3, 1), PB.tx('שומר'), PB.ever(
     PB.iff('distance', 'less', 25, [PB.led(1), PB.beep(), PB.a('backward')], [PB.led(2)]),
     PB.hear('סיור', PB.rep(4, PB.cm(20), PB.a('right90'))),
-    PB.hear('שלום', PB.a('wave'), PB.d(0, 1)), PB.w(0.1))]]
+    PB.hear('שלום', PB.a('wave'), PB.d(0, 1)), PB.w(0.1))]],
+  // Baruch (30.12): "תשפר עם עוד שיעורים על חיישן צבע וחיישן קול".
+  // At the end, so that the first 30 keep the app's numbers.
+  [7, 'עוצר על אדום', 'נוסעים על משטחי הצבע ועוצרים כשהחיישן רואה אדום.', () => [PB.on('forward'), PB.until('color', 'equal', 1), PB.stop(), PB.led(1), PB.beep()]],
+  [7, 'הנורה מחקה את הרצפה', 'הנורה נדלקת בצבע שהחיישן רואה.', () => [PB.led(0), PB.on('forward'), PB.ever(
+    ...[1, 2, 3, 4].map(c => PB.iff('color', 'equal', c, [PB.led(c)])), PB.iff('color', 'equal', 0, [PB.led(0)]), PB.w(0.1))]],
+  [7, 'רמזור על הרצפה', 'ירוק — נוסעים, אדום — עוצרים. מניחים צבע לפני הרובוט ורואים.', () => [PB.ever(
+    PB.iff('color', 'equal', 2, [PB.led(2), PB.on('forward')]), PB.iff('color', 'equal', 1, [PB.led(1), PB.stop()]), PB.w(0.1))]],
+  [7, 'סופר פסים', 'מצפצפים על כל פס צבע, ועוצרים אחרי ארבעה.', () => [PB.on('forward'),
+    PB.rep(4, PB.until('color', 'greater', 0), PB.beep(), PB.until('color', 'equal', 0)), PB.stop()]],
+  [7, 'צבע נותן פקודה', 'אדום — סיבוב, כחול — ריקוד, צהוב — נופפים.', () => [PB.ever(PB.iff('color', 'equal', 1, [PB.a('spin')]),
+    PB.iff('color', 'equal', 3, [PB.a('dance')]), PB.iff('color', 'equal', 4, [PB.a('wave')]), PB.w(0.1))]],
+  [8, 'מחיאת כף מתחילה', 'הרובוט מחכה לקול חזק ורק אז נוסע.', () => [PB.led(1), PB.until('sound', 'greater', 60), PB.led(2), PB.a('forward')]],
+  [8, 'מד רעש', 'שקט — ירוק, דיבור — צהוב, רעש — אדום.', () => [PB.ever(PB.iff('sound', 'greater', 70, [PB.led(1)],
+    [PB.iff('sound', 'greater', 30, [PB.led(4)], [PB.led(2)])]), PB.w(0.1))]],
+  [8, 'שקט בכיתה', 'רועש מדי? הרובוט מצפצף וכותב "שקט".', () => [PB.ever(
+    PB.iff('sound', 'greater', 70, [PB.led(1), PB.beep(), PB.tx('שקט', 0.4)], [PB.led(2)]), PB.w(0.1))]],
+  [8, 'כף לנסיעה, כף לעצירה', 'מחיאה ראשונה מתחילה נסיעה, והבאה עוצרת.', () => [PB.ever(
+    PB.until('sound', 'greater', 60), PB.on('forward'), PB.until('sound', 'less', 30),
+    PB.until('sound', 'greater', 60), PB.stop(), PB.until('sound', 'less', 30))]],
+  [8, 'רוקד כשיש מוזיקה', 'כל עוד יש קול — אורות וריקוד. בשקט — עומדים.', () => [PB.ever(
+    PB.iff('sound', 'greater', 40, [PB.led(5), PB.a('dance')], [PB.led(0), PB.stop()]), PB.w(0.1))]]
 ].map((l, i) => ({ n: i + 1, level: l[0], title: l[1], goal: l[2],
   program: () => ({ name: (i + 1) + '. ' + l[1], blocks: l[3]().map(b => progClean(b, 0)) }) }));
 
@@ -68928,8 +68968,18 @@ function pLedThumb(pixels) {
 // ----- screens: the list, the course, the editor -----
 const progMain = document.getElementById('progMain');
 let progBlockEls = new Map();
+// what the model on screen lacks for these blocks, in words ('' = nothing)
+let progViewRig = null;
+function progLacks(blocks) {
+  return progViewRig && progViewRig.has.size ? progMissing(blocks, progViewRig).join(', ') : '';
+}
+function progLackLine(blocks) {
+  const t = progLacks(blocks);
+  return t && pEl('small', { cls: 'miss' }, '⚠️ חסר בדגם: ' + t);
+}
 function progShow() {
   progBlockEls = new Map();
+  progViewRig = progRig();
   progMain.replaceChildren(...(progState.view === 'edit' ? progEditorView() : progHomeView()));
 }
 function progHead(title, back) {
@@ -68949,7 +68999,7 @@ function progHomeView() {
       'עוד אין תוכניות. לוחצים "תוכנית חדשה" — או מתחילים מהקורס.'));
     else body.append(pEl('p', { cls: 'pNote' }, 'התוכניות נשמרות במכשיר הזה, ואפשר להריץ כל תוכנית על כל דגם.'));
     progState.programs.forEach(p => body.append(pEl('div', { cls: 'pCard' },
-      pBtn([pEl('span', { cls: 'pNum' }, '🧩'), pEl('span', {}, pEl('b', {}, p.name), pEl('small', {}, progCount(p.blocks) + ' בלוקים'))]
+      pBtn([pEl('span', { cls: 'pNum' }, '🧩'), pEl('span', {}, pEl('b', {}, p.name), pEl('small', {}, progCount(p.blocks) + ' בלוקים'), progLackLine(p.blocks))]
         , () => progOpen(p)),
       pBtn('🗑', () => pAsk('למחוק את "' + p.name + '"?', 'אי אפשר לבטל.', 'מחיקה', () => {
         progState.programs = progState.programs.filter(x => x !== p);
@@ -68957,15 +69007,15 @@ function progHomeView() {
         progShow();
       }), 'pIcon', { 'aria-label': 'מחיקת ' + p.name }))));
   } else {
-    body.append(pEl('p', { cls: 'pNote' }, '30 תוכניות לדוגמה — מהצעד הראשון ועד רובוט שמקשיב ומרגיש. פותחים, מריצים, ומעתיקים כדי לשנות.'));
+    body.append(pEl('p', { cls: 'pNote' }, PROG_COURSE.length + ' תוכניות לדוגמה — מהצעד הראשון ועד רובוט שמקשיב ומרגיש. פותחים, מריצים, ומעתיקים כדי לשנות.'));
     PROG_LEVELS.forEach((name, lv) => {
       body.append(pEl('div', { cls: 'pLevel' }, name));
       for (const l of PROG_COURSE.filter(x => x.level === lv)) body.append(pEl('div', { cls: 'pCard' },
-        pBtn([pEl('span', { cls: 'pNum' }, String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal))], () => progLesson(l))));
+        pBtn([pEl('span', { cls: 'pNum' }, String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal), progLackLine(l.program().blocks))], () => progLesson(l))));
     });
   }
   return [progHead('🧩 תכנות אלפא'), progModelBar(),
-    pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · 30 דוגמאות')),
+    pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · ' + PROG_COURSE.length + ' דוגמאות')),
     body,
     pEl('div', { cls: 'pFoot' }, pBtn('＋ תוכנית חדשה', () => {
       const p = { name: 'תוכנית ' + (progState.programs.length + 1), blocks: [] };
@@ -68977,9 +69027,10 @@ function progHomeView() {
 function progOpen(p) { progState.program = p; progState.view = 'edit'; progShow(); }
 function progLesson(l) {
   const p = l.program();
-  pSheet((s, close) => s.append(
+  pSheet((s, close) => s.append(...[
     pEl('p', {}, 'שיעור ' + l.n + ' · ' + PROG_LEVELS[l.level]), pEl('h3', {}, l.title), pEl('p', {}, l.goal),
     pEl('div', { cls: 'pLines' }, progLines(p.blocks, 0).map(([d, t]) => pEl('div', { css: { 'padding-inline-start': d * 18 + 'px' } }, t))),
+    progLacks(p.blocks) && pEl('p', { cls: 'pMiss' }, '⚠️ חסר בדגם: ' + progLacks(p.blocks) + '. בלי זה הדוגמה לא תעבוד.'),
     pEl('div', { cls: 'pSheetBtns' },
       pBtn('▶ הרצה על הדגם', () => { close(); progStart(p); }, 'pMain'),
       pBtn('להעתיק ולשנות', () => {
@@ -68989,7 +69040,7 @@ function progLesson(l) {
         else { mine = p; progState.programs.push(p); progSave(); }
         progState.tab = 'mine';
         progOpen(mine);
-      }))));
+      }))].filter(Boolean)));
 }
 function progRename() {
   const p = progState.program;
@@ -69016,6 +69067,7 @@ function progEditorView() {
     pEl('p', { cls: 'pNote' }, p.blocks.length
       ? '✋ גוררים בלוק מהידית הצבעונית, או בלחיצה ארוכה עליו, כדי לשנות סדר או להכניס ללולאה או לתנאי.'
       : 'התוכנית ריקה. לחצו "הוספת בלוק" כדי להתחיל.'),
+    progLacks(p.blocks) && pEl('p', { cls: 'pMiss' }, '⚠️ חסר בדגם: ' + progLacks(p.blocks) + '. הבלוקים המסומנים לא יעבדו.'),
     progListView(p.blocks, 0));
   return [progHead(p.name, () => { progState.view = 'home'; progShow(); }), progModelBar(), body,
     pEl('div', { cls: 'pFoot' }, pBtn('▶ הרצה על הדגם', () => progStart(p), 'pMain', { disabled: !p.blocks.length }))];
@@ -69031,7 +69083,7 @@ function progBlockView(list, i, depth) {
   const b = list[i], color = PROG_COLORS[b.t], text = progDescribe(b);
   const grip = pEl('div', { cls: 'pGrip', 'aria-hidden': 'true' }, '⠿');
   const tile = pEl('div', { cls: 'pBlock', css: { '--c': color } }, grip,
-    pBtn(text, () => progEdit(b), 'pName'),
+    pBtn((progLacks([Object.assign({}, b, { b: [], e: [] })]) ? '⚠️ ' : '') + text, () => progEdit(b), 'pName'),
     pBtn('⋮', () => pSheet((s, close) => {
       const act = (t, fn) => pBtn(t, () => { close(); fn(); progChanged(); });
       const move = d => () => { if (list[i + d]) { list.splice(i, 1); list.splice(i + d, 0, b); } };
@@ -69133,7 +69185,7 @@ function progPalette(into) {
     ['אור וצליל', [...[2, 1, 3, 4, 7, 0].map(PB.led), PB.beep(), { t: 'seqLamp' }]],
     ['לולאות והמתנה', [PB.rep(3), PB.ever(), PB.w(1)]],
     ['חיישנים', [PB.iff('distance', 'less', 15, []), PB.until('distance', 'less', 15), PB.iff('touchLeft', 'less', 1, []), PB.until('touchRight', 'less', 1),
-      PB.iff('touchExt', 'less', 1, []), PB.until('touchExt', 'less', 1), PB.iff('tiltX', 'greater', 30, []), PB.iff('color', 'equal', 1, [])]],
+      PB.iff('touchExt', 'less', 1, []), PB.until('touchExt', 'less', 1), PB.iff('tiltX', 'greater', 30, []), PB.iff('color', 'equal', 1, []), PB.until('color', 'equal', 1), PB.iff('sound', 'greater', 60, []), PB.until('sound', 'greater', 60)]],
     ['🎤 פקודות קוליות', [{ t: 'waitVoice', tx: 'קדימה' }, PB.hear('ימינה'), PB.hear('עצור')]],
     ['ציורים, טקסט ומנגינות', [PB.tx('שלום', 0.4), PB.tx('Hello', 0.4), { t: 'seqScreen' }, ...ds.map(d => ({ t: 'drawing', d: d, ds: 2 })),
       ...PROG_MELODIES.map((m, i) => PB.ml(i))]]
@@ -69194,13 +69246,18 @@ function progEdit(b) {
     else if (b.t === 'ifSensor' || b.t === 'waitUntil') {
       s.append(pEl('h4', {}, 'חיישן'), pEl('div', { cls: 'pChips' }, Object.entries(PROG_SENSORS).map(([k, name]) => pBtn(name, () => {
         b.sn = k;
-        b.v = progIsTouch(k) ? 1 : k === 'distance' ? 15 : k === 'color' ? 1 : 30;
+        b.v = progIsTouch(k) ? 1 : k === 'distance' ? 15 : k === 'color' ? 1 : k === 'sound' ? 60 : 30;
+        b.c = k === 'distance' ? 'less' : k === 'color' ? 'equal' : 'greater';
         redraw();
       }, '', { 'aria-pressed': String(b.sn === k) }))), pEl('h4', {}, 'מתי?'));
       if (progIsTouch(b.sn)) s.append(chips([[1, 'לחוץ'], [0, 'לא לחוץ']], 'v'));
-      else s.append(chips(Object.entries(PROG_CMP).map(([k, t]) => [k, t.replace('־', '')]), 'c'),
-        b.sn === 'distance' ? slide('v', 0, 200, 1, ' ס״מ') : b.sn === 'color' ? slide('v', 0, 10, 1, '') : slide('v', -90, 90, 1, '°'),
-        b.sn === 'color' && p('קוד הצבע שהחיישן מחזיר'));
+      else if (b.sn === 'color') {
+        const pick = (c, v, kids) => pBtn(kids, () => { b.c = c; b.v = v; redraw(); }, '', { 'aria-pressed': String(b.c === c && b.v === v) });
+        s.append(pEl('div', { cls: 'pChips' }, ...PROG_FLOOR.map(c => pick('equal', c, [progDot(c), 'רואה ' + PROG_LED[c][0]])),
+          pick('greater', 0, 'רואה צבע כלשהו'), pick('equal', 0, 'לא רואה צבע')));
+      } else s.append(chips(Object.entries(PROG_CMP).map(([k, t]) => [k, t.replace('־', '')]), 'c'),
+        b.sn === 'distance' ? slide('v', 0, 200, 1, ' ס״מ') : b.sn === 'sound' ? slide('v', 0, 100, 1, '') : slide('v', -90, 90, 1, '°'),
+        ...(b.sn === 'sound' ? [p('0 = שקט, 100 = רעש חזק מאוד.')] : []));
       s.append(p('החיישן שצריך על הדגם: ' + COMP_DEFS[PROG_SENSOR_PART[b.sn]].name));
     } else if (b.t === 'text') s.append(word('tx', 40, 'מה לכתוב על מסך הבקר'), p('אותיות בעברית או באנגלית, מספרים וסימני פיסוק.'),
       pEl('div', { cls: 'pChips' }, [[false, 'אות אחר אות', 0.4], [true, 'מילה נעה', 0.1]].map(([v, t, d]) =>
@@ -69235,7 +69292,7 @@ const PROG_MAX_STEPS = 5000, PROG_MAX_MS = 120000;
 const progSleepers = new Set();
 let progRun = null;      // the run on screen (also after it has ended)
 let progTickAt = 0;
-const progHand = { distance: 200, tiltX: 0, tiltY: 0, color: 0, touchLeft: 0, touchRight: 0, touchExt: 0 };
+const progHand = { distance: 200, tiltX: 0, tiltY: 0, touchLeft: 0, touchRight: 0, touchExt: 0, sound: 0, clap: 0 };
 class ProgStop extends Error {}
 
 // What the model on screen can do: its motors (left to right on the
@@ -69274,7 +69331,7 @@ function progRig() {
 // the parts a program needs and this model does not have
 function progMissing(blocks, rig) {
   const miss = new Set();
-  const lack = type => { if (!rig.has.has(type)) miss.add(COMP_DEFS[type].name); };
+  const lack = type => { if (COMP_DEFS[type] && !rig.has.has(type)) miss.add(COMP_DEFS[type].name); };
   progWalk(blocks, b => {
     const moves = ['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a));
     if (moves && !rig.motors.some(m => m.drive.length || m.wheels.length || m.tables.length || m.ropes.length)) miss.add('מנוע עם גלגל');
@@ -69289,20 +69346,39 @@ function progMissing(blocks, rig) {
 }
 
 // ----- the arena: walls to stop at, and the pen's line -----
-const progArena = { group: null, half: 0, body: 0, trail: null, pen: '#e11d48', last: null };
+const progArena = { group: null, half: 0, body: 0, box: null, scene: 'none', props: [], viz: {}, trail: null, pen: '#e11d48', last: null };
 const PROG_PENS = ['#e11d48', '#2563eb', '#16a34a', '#f59e0b', '#7c3aed', '#111827'];
 const PROG_TRAIL_MAX = 6000;
-function progBuildArena() {
+// What stands in the arena. Baruch (30.12): "תשפר עם מכשולים וקיר".
+// props: { k: 'wall' | 'box' | 'mat' | 'paper', x, z, w, d, c, mesh }
+const PROG_SCENES = { none: '⬜ ריק', wall: '🧱 קיר', boxes: '📦 מכשולים', mats: '🎨 משטחי צבע' };
+function progUses(blocks) {
+  const u = { sensors: new Set(), turns: false, moves: false };
+  progWalk(blocks, b => {
+    if (b.t === 'ifSensor' || b.t === 'waitUntil') u.sensors.add(b.sn);
+    const way = b.m || (b.t === 'action' ? b.a : '');
+    if (/left|right|spin|dance/i.test(way)) u.turns = true;
+    if (['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a))) u.moves = true;
+  });
+  return u;
+}
+function progBuildArena(run) {
   progClearArena();
-  const box = new THREE.Box3().setFromObject(paintTilt), size = box.getSize(new THREE.Vector3());
+  const drives = run.rig.drive.length > 0, box = new THREE.Box3().setFromObject(paintTilt), size = box.getSize(new THREE.Vector3());
+  progArena.box = box;
   progArena.body = Math.max(size.x, size.z) / 2;
-  progArena.half = progArena.body + 65;
-  const g = new THREE.Group(), h = progArena.half, mat = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.9 });
+  progArena.half = drives ? progArena.body + (run.scene === 'none' ? 65 : 130) : 0;
+  const g = progArena.group = new THREE.Group(), h = progArena.half, mat = new THREE.MeshStandardMaterial({ color: 0x8a6d4b, roughness: 0.9 });
+  scene.add(g);
+  progArena.last = null;
+  progBuildViz(run);
+  if (!drives) return;
   for (const [x, z, w, d] of [[0, h, 2 * h + 2, 2], [0, -h, 2 * h + 2, 2], [h, 0, 2, 2 * h + 2], [-h, 0, 2, 2 * h + 2]]) {
     const wall = new THREE.Mesh(new THREE.BoxGeometry(w, 4, d), mat);
     wall.position.set(x, 2, z);
     g.add(wall);
   }
+  progSetScene(run.scene);
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PROG_TRAIL_MAX * 18), 3));
   geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(PROG_TRAIL_MAX * 18), 3));
@@ -69311,15 +69387,298 @@ function progBuildArena() {
   progArena.trail.frustumCulled = false;
   progArena.trail.userData.n = 0;
   g.add(progArena.trail);
-  progArena.group = g;
-  progArena.last = null;
-  scene.add(g);
+}
+let progBrickTex = null;
+function progBricks() {
+  if (progBrickTex) return progBrickTex;
+  const cv = pEl('canvas', { width: 128, height: 64 }), x = cv.getContext('2d');
+  x.fillStyle = '#e8d9cc'; x.fillRect(0, 0, 128, 64);
+  for (let r = 0; r < 4; r++) for (let c = -1; c < 4; c++) {
+    x.fillStyle = ['#b8452f', '#c4523a', '#aa3e2a'][(r * 2 + c + 3) % 3];
+    x.fillRect(c * 32 + (r % 2) * 16 + 1, r * 16 + 1, 30, 14);
+  }
+  progBrickTex = new THREE.CanvasTexture(cv);
+  progBrickTex.colorSpace = THREE.SRGBColorSpace;
+  progBrickTex.wrapS = progBrickTex.wrapT = THREE.RepeatWrapping;
+  progBrickTex.repeat.set(3, 1.5);
+  return progBrickTex;
+}
+function progAddProp(k, x, z, w, d, c) {
+  const flat = k === 'mat' || k === 'paper';
+  const high = flat ? 0.02 : Math.max(20, Math.min(46, progArena.box.max.y * 0.8));
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, high, d), k === 'wall' ? new THREE.MeshStandardMaterial({ map: progBricks(), roughness: 0.9 })
+    : new THREE.MeshStandardMaterial({ color: k === 'box' ? 0xf08a00 : new THREE.Color(...DATA.colors[PROG_LED[c][1]]), roughness: 0.85 }));
+  if (k === 'box') {
+    const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.4, high * 0.18, d + 0.4), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 }));
+    mesh.add(band);
+  }
+  mesh.position.set(x, flat ? (k === 'paper' ? 0.1 : 0.04) : high / 2, z);
+  mesh.castShadow = !flat;
+  mesh.receiveShadow = true;
+  progArena.group.add(mesh);
+  progArena.props.push({ k: k, x: x, z: z, w: w, d: d, c: c, mesh: mesh });
+}
+function progDropProp(p) {
+  progArena.group.remove(p.mesh);
+  p.mesh.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
+  progArena.props.splice(progArena.props.indexOf(p), 1);
+}
+// How far the model reaches from its own spot towards the angle `to`
+// (as progYaw counts it), and the middle of its side to that way.
+function progReach(to) {
+  const b = progArena.box, a = to - paintRoot.rotation.y, c = Math.cos(a), s = -Math.sin(a);
+  return { far: Math.max(b.min.x * c, b.max.x * c) + Math.max(b.min.z * s, b.max.z * s),
+    mid: (b.min.z + b.max.z) / 2 * c - (b.min.x + b.max.x) / 2 * s,
+    half: ((b.max.x - b.min.x) * Math.abs(s) + (b.max.z - b.min.z) * Math.abs(c)) / 2 };
+}
+// a scene stands in front of the model, whichever way it drives
+function progSetScene(k) {
+  for (const p of [...progArena.props]) progDropProp(p);
+  progArena.scene = k;
+  const yaw = progYaw(), c = Math.cos(yaw), s = -Math.sin(yaw), n = progReach(yaw), back = progReach(yaw + Math.PI).far, across = Math.abs(s) > Math.abs(c);
+  const put = (kind, ahead, side, long, wide, color) => progAddProp(kind, paintRoot.position.x + ahead * c - side * s, paintRoot.position.z + ahead * s + side * c,
+    across ? wide : long, across ? long : wide, color);
+  if (k === 'wall') put('wall', n.far + 62, n.mid, 4, Math.max(70, n.half * 2 + 40));
+  if (k === 'boxes') {
+    const r = progArena.body + 8;
+    for (const [x, z] of [[n.far + 58, n.mid], [20, r + 55], [-back - 50, -12], [35, -r - 62], [-r - 20, r + 40], [r + 50, -r - 45]]) put('box', x, z, 18, 18);
+  }
+  if (k === 'mats') [2, 4, 3, 1].forEach((col, i) => put('mat', n.far + 24 + i * 24, n.mid, 14, Math.max(60, n.half * 2 + 30), col));
+}
+// ----- the model's ground outline against the boxes and walls -----
+function progHits(p, x, z) {
+  const yaw = paintRoot.rotation.y, b = progArena.box, L = (b.max.x - b.min.x) / 2, W = (b.max.z - b.min.z) / 2, ox = (b.max.x + b.min.x) / 2, oz = (b.max.z + b.min.z) / 2;
+  const c = Math.cos(yaw), s = Math.sin(yaw), cx = x + ox * c + oz * s, cz = z - ox * s + oz * c;
+  const dx = p.x - cx, dz = p.z - cz, w = p.w / 2, d = p.d / 2, C = Math.abs(c), S = Math.abs(s);
+  return Math.abs(dx) < w + L * C + W * S && Math.abs(dz) < d + L * S + W * C &&
+    Math.abs(dx * c - dz * s) < L + w * C + d * S && Math.abs(dx * s + dz * c) < W + w * S + d * C;
+}
+const progSolid = p => p.k === 'wall' || p.k === 'box';
+function progBlocked(x0, z0, x, z) {
+  return progArena.props.some(p => progSolid(p) && progHits(p, x, z) &&
+    // a model that already touches it (after a turn) may still back away
+    (!progHits(p, x0, z0) || Math.hypot(p.x - x, p.z - z) < Math.hypot(p.x - x0, p.z - z0)));
+}
+// a tap on the floor puts an obstacle there; a tap on an obstacle takes it away
+let progTapAt = null;
+renderer.domElement.addEventListener('pointerdown', e => { progTapAt = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+renderer.domElement.addEventListener('pointerup', e => {
+  const a = progTapAt;
+  progTapAt = null;
+  if (!a || !progRun || progRun.ended || !progRun.showsDistance || !progArena.trail) return;
+  if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 7 || performance.now() - a.t > 600) return;
+  const box = renderer.domElement.getBoundingClientRect();
+  raycaster.setFromCamera(new THREE.Vector2((e.clientX - box.left) / box.width * 2 - 1, 1 - (e.clientY - box.top) / box.height * 2), camera);
+  const solid = progArena.props.filter(progSolid), hit = raycaster.intersectObjects(solid.map(p => p.mesh), true)[0];
+  if (hit) { progDropProp(solid.find(p => p.mesh === hit.object || p.mesh === hit.object.parent)); return; }
+  if (raycaster.intersectObject(paintRoot, true).length) return;
+  const at = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3()), lim = progArena.half - 10;
+  if (!at || Math.abs(at.x) > lim || Math.abs(at.z) > lim) return;
+  if (progHits({ x: at.x, z: at.z, w: 18, d: 18 }, paintRoot.position.x, paintRoot.position.z)) { showToast('שם עומד הרובוט'); return; }
+  progAddProp('box', at.x, at.z, 18, 18);
+});
+
+// ----- where the sensors are and where they look -----
+// Baruch (30.12): "החיישן מרחק מזהה רק את המרחק מול העינים ולא מהצד".
+// A part's front is its mesh's own +Y, on whatever face it is mounted.
+function progEye(m) {
+  const g = m.geometry;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const b = g.boundingBox, at = b.getCenter(new THREE.Vector3());
+  at.y = b.max.y;
+  m.updateWorldMatrix(true, false);
+  return { at: at.applyMatrix4(m.matrixWorld), dir: new THREE.Vector3(0, 1, 0).transformDirection(m.matrixWorld),
+    side: new THREE.Vector3(1, 0, 0).transformDirection(m.matrixWorld) };
+}
+const progPart = (run, type) => paintCompMeshes.find(m => m.userData.comp === type && run.rig.has.has(type) && m.parent);
+const progHeading = turn => { const y = progYaw() + (turn || 0); return new THREE.Vector3(Math.cos(y), 0, -Math.sin(y)); };
+// A part drawn on the board sits on the model's wide face, so its eyes
+// look sideways while the model drives. For a run, it can be put on the
+// end that leads (the practice robot has it there from the start).
+let progAimRoot = null;
+const PROG_PRACTICE = 'רובוט לתרגול';
+const progMayAim = () => progAimRoot === paintRoot || (progModelNow() && progModelNow().name === PROG_PRACTICE);
+// turn: how far the driving direction is from the model's own front, before a run knows it
+const progLooksAside = (m, turn) => progEye(m).dir.dot(progHeading(turn)) < 0.8;
+function progAim(m) {
+  if (m.parent !== paintTilt) return null;
+  const old = { mesh: m, pos: m.position.clone(), q: m.quaternion.clone() };
+  const b = (m.geometry.computeBoundingBox(), m.geometry.boundingBox), zMid = m.position.z + (b.max.z + b.min.z) / 2;
+  paintTilt.updateWorldMatrix(true, false);                            // which end leads, in the model's own axes
+  const to = progHeading().transformDirection(paintTilt.matrixWorld.clone().invert()).x, s = Math.sign(to);
+  if (Math.abs(to) < 0.5) return null;
+  let end = null;
+  for (const c of paintCubes.values()) if (c.parent === paintTilt && Math.abs(c.position.z - zMid) < PITCH * 0.75 && (!end || c.position.x * s > end.x * s)) end = c.position;
+  if (!end) return null;
+  m.rotation.set(0, 0, -s * Math.PI / 2);                              // the front turns to the leading end, up stays up
+  m.position.set(end.x, end.y + s * (b.max.x + b.min.x) / 2, old.pos.z);
+  m.updateMatrixWorld(true);
+  return old;
+}
+// the lowest corner of a leaning model stays on the ground
+function progTilt() {
+  if (!progArena.box || !paintRoot) return;
+  const r = Math.PI / 180, x = progHand.tiltX * r, y = progHand.tiltY * r, b = progArena.box, v = new THREE.Vector3();
+  if (paintRoot.rotation.z === x && paintRoot.rotation.x === -y) return;
+  paintRoot.rotation.order = 'YXZ';
+  paintRoot.rotation.z = x;            // plus = to the right / towards the viewer, as the model stands on the screen
+  paintRoot.rotation.x = -y;
+  const e = new THREE.Euler(-y, 0, x, 'YXZ');
+  let low = Infinity;
+  for (const cx of [b.min.x, b.max.x]) for (const cy of [b.min.y, b.max.y]) for (const cz of [b.min.z, b.max.z]) low = Math.min(low, v.set(cx, cy, cz).applyEuler(e).y);
+  paintRoot.position.y = x || y ? b.min.y - low : 0;
+  paintRoot.updateMatrixWorld(true);
+}
+// the spot on the floor that the colour sensor reads: under the front end
+function progSpot() {
+  const yaw = progYaw(), c = Math.cos(yaw), s = -Math.sin(yaw), n = progReach(yaw), p = paintRoot.position;
+  return { x: p.x + (n.far - 1) * c - n.mid * s, z: p.z + (n.far - 1) * s + n.mid * c };
+}
+function progColor() {
+  if (!progArena.box) return 0;
+  const at = progSpot();
+  for (let i = progArena.props.length - 1; i >= 0; i--) {
+    const p = progArena.props[i];
+    if (!progSolid(p) && Math.abs(at.x - p.x) <= p.w / 2 && Math.abs(at.z - p.z) <= p.d / 2) return p.c;
+  }
+  return 0;
+}
+function progPaper(c) {
+  for (const p of progArena.props.filter(q => q.k === 'paper')) progDropProp(p);
+  const at = progSpot();
+  if (c) progAddProp('paper', at.x, at.z, 20, 20, c);
+}
+const progLoud = () => performance.now() < progHand.clap ? 95 : progHand.sound;
+const progRead = sn => sn === 'distance' ? progDistance() : sn === 'color' ? progColor() : sn === 'sound' ? progLoud() : progHand[sn];
+
+// ----- showing what each sensor feels -----
+// Baruch (30.12): "תציג המחשות של תגובות החיישנים". In the scene: the
+// beam in front of the eyes, sound waves into the microphone, the spot
+// the colour sensor reads and a glow on a pressed button. Over the
+// scene: the reading, and whether each condition is met right now.
+function progBuildViz(run) {
+  const v = progArena.viz = {}, u = progUses(run.program.blocks).sensors, g = progArena.group;
+  const glow = (color, opacity) => new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, depthWrite: false, side: THREE.DoubleSide });
+  const rings = (n, color) => Array.from({ length: n }, () => {
+    const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 8, 36), glow(color, 0.8));
+    g.add(m);
+    return m;
+  });
+  if (u.has('distance') && progPart(run, 'dist')) {
+    const beam = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
+    beam.translate(0, 0.5, 0);
+    v.beam = new THREE.Mesh(beam, glow(0x22c55e, 0.28));
+    v.waves = rings(4, 0x22c55e);
+    v.hand = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 3), new THREE.MeshStandardMaterial({ color: 0xffc89a, roughness: 0.8 }));
+    g.add(v.beam, v.hand);
+  }
+  if (u.has('color') && progPart(run, 'colorsensor')) {
+    const line = new THREE.CylinderGeometry(0.5, 2.6, 1, 16, 1, true);
+    line.translate(0, 0.5, 0);
+    v.look = new THREE.Mesh(line, glow(0xffffff, 0.45));
+    v.spot = new THREE.Mesh(new THREE.TorusGeometry(4, 0.7, 10, 36), new THREE.MeshBasicMaterial({ color: 0x14213d }));
+    v.spot.rotation.x = Math.PI / 2;
+    g.add(v.look, v.spot);
+  }
+  if (u.has('sound') && progPart(run, 'mic')) v.sound = rings(4, 0xdb2777);
+  for (const [k, part] of [['touchExt', 'buttonmod'], ['touchLeft', 'controller'], ['touchRight', 'controller']])
+    if (u.has(k) && progPart(run, part)) (v.touch = v.touch || []).push([k, part, rings(1, 0x1f8a5b)[0]]);
+}
+const PROG_UP = new THREE.Vector3(0, 1, 0), PROG_FRONT = new THREE.Vector3(0, 0, 1);
+function progShowSensors(run, now) {
+  const v = progArena.viz, sec = now / 1000;
+  if (!progArena.group) return;
+  if (v.beam) {
+    const e = progEye(progPart(run, 'dist')), d = progDistance(), len = Math.max(0.5, d);
+    const color = d < 20 ? 0xef4444 : d < 45 ? 0xf59e0b : 0x22c55e;
+    v.beam.material.color.set(color);
+    v.beam.position.copy(e.at);
+    v.beam.quaternion.setFromUnitVectors(PROG_UP, e.dir);
+    v.beam.scale.set(3.2, len, 3.2);
+    v.waves.forEach((w, i) => {
+      const f = (sec * 0.9 + i / 4) % 1;
+      w.material.color.set(color);
+      w.position.copy(e.at).addScaledVector(e.dir, f * len);
+      w.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+      w.scale.setScalar(3.4);
+      w.material.opacity = 0.9 - f * 0.5;
+    });
+    v.hand.visible = progHand.distance < 200;
+    v.hand.position.copy(e.at).addScaledVector(e.dir, progHand.distance + 1.6);
+    v.hand.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+  }
+  if (v.spot) {
+    const at = progSpot(), c = progColor(), eye = progEye(progPart(run, 'colorsensor')).at, to = eye.clone().sub(v.look.position.set(at.x, 0.3, at.z));
+    v.spot.position.set(at.x, 0.5, at.z);
+    v.spot.material.color.set(c ? 0xffffff : 0x14213d);
+    v.look.scale.set(1, to.length(), 1);
+    v.look.quaternion.setFromUnitVectors(PROG_UP, to.normalize());
+    v.look.material.color.set(c ? new THREE.Color(...DATA.colors[PROG_LED[c][1]]) : new THREE.Color(0xffffff));
+  }
+  if (v.sound) {
+    const e = progEye(progPart(run, 'mic')), loud = progLoud() / 100;
+    v.sound.forEach((w, i) => {
+      const f = 1 - (sec * 1.2 + i / 4) % 1;                         // the waves run into the microphone
+      w.visible = loud > 0;
+      w.position.copy(e.at).addScaledVector(e.dir, 2 + f * 34 * loud);
+      w.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+      w.scale.setScalar(3 + f * 14 * loud);
+      w.material.opacity = (1 - f) * 0.9 + 0.1;
+    });
+  }
+  for (const [k, part, ring] of v.touch || []) {
+    const e = progEye(progPart(run, part));
+    ring.visible = progHand[k] > 0;
+    ring.position.copy(e.at).addScaledVector(e.dir, 1);
+    if (part === 'controller') ring.position.addScaledVector(e.side, k === 'touchLeft' ? -PITCH * 0.6 : PITCH * 0.6);
+    ring.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+    ring.scale.setScalar(4 + Math.sin(sec * 9) * 0.6);
+  }
+  for (const c of run.checks || []) {
+    const val = progRead(c.b.sn), on = progTest(run, c.b);
+    const text = progIsTouch(c.b.sn) ? (val > 0 ? 'לחוץ' : 'לא לחוץ') : c.b.sn === 'color' ? (val ? PROG_LED[val][0] : 'אין צבע')
+      : Math.round(val) + (c.b.sn === 'distance' ? ' ס״מ' : c.b.sn === 'sound' ? '' : '°');
+    if (c.out) {
+      c.out.textContent = '\u2068' + text + '\u2069';
+      if (c.dot) c.dot.style.background = val ? rgbCss(PROG_LED[val][1]) : 'transparent';
+      if (c.bar) c.bar.style.width = Math.max(2, val) + '%';
+      if (c.level) c.level.style.transform = 'rotate(' + val + 'deg)';
+    }
+    c.el.classList.toggle('on', on);
+    c.mark.textContent = on ? '✓' : '✗';
+  }
+}
+const PROG_SENSE_ICON = { distance: '📏', tiltX: '📐', tiltY: '📐', color: '🎨', sound: '🔊', touchLeft: '👆', touchRight: '👆', touchExt: '👆' };
+function progBuildChecks(run) {
+  const seen = new Set(), first = new Set();
+  run.checks = [];
+  progHudSense.replaceChildren();
+  progWalk(run.program.blocks, b => {
+    if (b.t !== 'ifSensor' && b.t !== 'waitUntil') return;
+    const key = progCondition(b);
+    if (seen.has(key) || !run.rig.has.has(PROG_SENSOR_PART[b.sn])) return;
+    seen.add(key);
+    const c = { b: b, el: pEl('span', { cls: 'pTest' }), mark: pEl('b', {}) };
+    if (!first.has(b.sn)) {
+      first.add(b.sn);
+      c.out = pEl('b', {});
+      if (b.sn === 'color') c.dot = pEl('i', { cls: 'pDot' });
+      if (b.sn === 'sound') c.bar = pEl('i', {});
+      if (b.sn.startsWith('tilt')) c.level = pEl('i', { cls: 'pTiltBar' });
+      progHudSense.append(pEl('div', { cls: 'pRead' }, PROG_SENSE_ICON[b.sn] + ' ' + PROG_SENSORS[b.sn] + ': ', c.out, c.dot, c.level, c.bar && pEl('span', { cls: 'pBar' }, c.bar)));
+    }
+    c.el.append(c.mark, ' ' + key);
+    progHudSense.append(c.el);
+    run.checks.push(c);
+  });
 }
 function progClearArena() {
   if (!progArena.group) return;
   scene.remove(progArena.group);
   progArena.group.traverse(o => { if (o.geometry) { o.geometry.dispose(); o.material.dispose(); } });
-  progArena.group = progArena.trail = progArena.last = null;
+  progArena.group = progArena.trail = progArena.last = progArena.box = null;
+  progArena.props = [];
+  progArena.viz = {};
 }
 function progPenMove() {
   if (!progArena.trail) return;
@@ -69341,15 +69700,30 @@ function progPenMove() {
 }
 const progYaw = () => paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 180 +
   (progRun && progRun.rig ? progRun.rig.turn : 0);
-// Distance from the model's front to the wall ahead, or to the hand
-// that the slider holds in front of the sensor. The sensor is taken to
-// look where the model drives, wherever it is mounted.
+// The free way straight ahead of the eyes, and nothing beside it: up to
+// a wall, an obstacle, the floor (a sensor that looks down) or the hand
+// that the slider holds in front of the sensor.
 function progDistance() {
+  const run = progRun, m = run && run.rig && progPart(run, 'dist');
+  if (!m || !progArena.group) return Math.min(200, progHand.distance);
+  const e = progEye(m), flat = Math.hypot(e.dir.x, e.dir.z);
   let d = 200;
-  if (progArena.group) {
-    const yaw = progYaw(), dir = [Math.cos(yaw), -Math.sin(yaw)], at = [paintRoot.position.x, paintRoot.position.z];
-    const lim = progArena.half - progArena.body;
-    for (const i of [0, 1]) if (Math.abs(dir[i]) > 1e-6) d = Math.min(d, ((dir[i] > 0 ? lim : -lim) - at[i]) / dir[i]);
+  if (e.dir.y < -0.05) d = Math.min(d, Math.max(0, e.at.y) / -e.dir.y);
+  if (flat > 0.2 && progArena.trail) {
+    const h = progArena.half - 1, len = Math.hypot(e.side.x, e.side.z) || 1;
+    const walls = [[-h - 50, 0, 100, 1e4], [h + 50, 0, 100, 1e4], [0, -h - 50, 1e4, 100], [0, h + 50, 1e4, 100]]
+      .concat(progArena.props.filter(progSolid).map(p => [p.x, p.z, p.w, p.d]));
+    for (const off of [-3, 0, 3]) for (const [bx, bz, w, dp] of walls) {     // a beam as wide as the eyes
+      const o = [e.at.x + e.side.x / len * off, e.at.z + e.side.z / len * off], dir = [e.dir.x, e.dir.z];
+      let t0 = 0, t1 = d;
+      [[bx, w], [bz, dp]].forEach(([c, s], i) => {
+        const lo = c - s / 2 - o[i], hi = c + s / 2 - o[i];
+        if (Math.abs(dir[i]) < 1e-6) { if (lo > 0 || hi < 0) t1 = -1; return; }
+        t0 = Math.max(t0, Math.min(lo / dir[i], hi / dir[i]));
+        t1 = Math.min(t1, Math.max(lo / dir[i], hi / dir[i]));
+      });
+      if (t0 <= t1) d = Math.min(d, t0);
+    }
   }
   return Math.max(0, Math.min(d, progHand.distance));
 }
@@ -69376,8 +69750,8 @@ function progDriveBy(rig, dx, dYaw) {
   const x0 = pos.x, z0 = pos.z;
   paintRoot.rotation.y += dYaw;
   const yaw = progYaw(), hx = Math.cos(yaw), hz = -Math.sin(yaw);
-  pos.x = Math.max(-lim, Math.min(lim, x0 + hx * dx));
-  pos.z = Math.max(-lim, Math.min(lim, z0 + hz * dx));
+  const x1 = Math.max(-lim, Math.min(lim, x0 + hx * dx)), z1 = Math.max(-lim, Math.min(lim, z0 + hz * dx));
+  if (!dx || !progBlocked(x0, z0, x1, z1)) { pos.x = x1; pos.z = z1; }
   const mx = pos.x - x0, mz = pos.z - z0;
   for (const w of rig.rolling) rollWheel(w, mx * hx + mz * hz, dYaw);
   camera.position.x += mx; camera.position.z += mz;      // the view goes along
@@ -69418,7 +69792,7 @@ function tickProg(now) {
     m.t -= step;
     if (m.t <= 1e-9) progHalt(run);
   }
-  if (run.showsDistance) progHudDistance.textContent = 'מרחק: ' + Math.round(progDistance()) + ' ס״מ';
+  if (run.rig && !run.ended) { progTilt(); progShowSensors(run, now); }
 }
 
 // ----- lamps, screen, sound -----
@@ -69429,8 +69803,8 @@ function progLamps(run, code) {
   for (const m of run.rig.lamps) { m.userData.progHold = true; if (id) setLampMeshColor(m, id); }
 }
 const progHud = pEl('div', { id: 'progHud' });
-const progHudLed = pEl('canvas', { width: 188, height: 140 }), progHudDistance = pEl('span', {}), progHudToast = pEl('span', {});
-progHud.append(progHudLed, progHudDistance, progHudToast);
+const progHudLed = pEl('canvas', { width: 188, height: 140 }), progHudSense = pEl('div', { id: 'progHudSense' }), progHudToast = pEl('span', {});
+progHud.append(progHudLed, progHudSense, progHudToast);
 sceneEl.append(progHud);
 function progScreen(run, pixels, mesh) {
   for (const m of mesh ? [mesh] : run.rig.screens) { m.userData.progHold = true; redrawLedScreen(m, makeLedDrawing('t', pixels)); }
@@ -69492,7 +69866,7 @@ function progGuard(run) {
 }
 function progTest(run, b) {
   if (!run.rig.has.has(PROG_SENSOR_PART[b.sn])) return false;     // no such sensor: never true
-  const v = b.sn === 'distance' ? progDistance() : progHand[b.sn];
+  const v = progRead(b.sn);
   if (progIsTouch(b.sn)) return (v > 0) === (b.v > 0);
   return b.c === 'less' ? v < b.v : b.c === 'greater' ? v > b.v : Math.abs(v - b.v) < 0.5;
 }
@@ -69597,12 +69971,14 @@ function progRunControls(run) {
     if ((b.t === 'waitVoice' || b.t === 'ifVoice') && b.tx) words.add(b.tx);
   });
   run.showsDistance = used.has('distance');
-  progHudDistance.classList.toggle('show', run.showsDistance);
+  progBuildChecks(run);
   const slider = (k, label, min, max, unit) => {
     const text = () => k === 'distance' && progHand[k] >= 200 ? 'אין' : progHand[k] + unit;
     const out = pEl('output', {}, text());
     const input = pEl('input', { type: 'range', min: String(min), max: String(max), step: '1', 'aria-label': label });
     input.value = progHand[k];
+    if (k === 'tiltX') input.dir = 'ltr';           // right on the slider = right on the screen
+    run.sync.push(() => { input.value = progHand[k]; out.textContent = text(); });
     input.addEventListener('input', () => { progHand[k] = Number(input.value); out.textContent = text(); });
     return pEl('div', { cls: 'pSlide' }, label, input, out);
   };
@@ -69614,11 +69990,21 @@ function progRunControls(run) {
     return b;
   };
   const touches = [...used].filter(progIsTouch);
+  const tilts = used.has('tiltX') ? [['ימינה', 35, 0], ['ישר', 0, 0], ['שמאלה', -35, 0]] : [['קדימה', 0, 35], ['ישר', 0, 0], ['אחורה', 0, -35]];
   progSenseEl.replaceChildren(...[
-    used.has('distance') && slider('distance', '🖐 מכשול לפני החיישן', 0, 200, ' ס״מ'),
-    used.has('tiltX') && slider('tiltX', 'הטיה X', -90, 90, '°'),
-    used.has('tiltY') && slider('tiltY', 'הטיה Y', -90, 90, '°'),
-    used.has('color') && slider('color', 'צבע', 0, 10, ''),
+    used.has('distance') && slider('distance', '🖐 יד לפני החיישן', 0, 200, ' ס״מ'),
+    used.has('distance') && progArena.trail && pEl('div', { cls: 'pPads pScene' }, ['none', 'wall', 'boxes'].map(k => pBtn(PROG_SCENES[k], e => {
+      progSetScene(k);
+      for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', String(b === e.currentTarget));
+    }, '', { 'aria-pressed': String(progArena.scene === k) }))),
+    used.has('distance') && progArena.trail && pEl('p', { cls: 'pTip' }, 'הקישו על הרצפה כדי להוסיף מכשול, ועל מכשול כדי להוריד אותו.'),
+    used.has('tiltX') && slider('tiltX', '↔ הטיה X', -90, 90, '°'),
+    used.has('tiltY') && slider('tiltY', '↕ הטיה Y', -90, 90, '°'),
+    (used.has('tiltX') || used.has('tiltY')) && pEl('div', { cls: 'pPads' }, tilts.map(([t, x, y]) => pBtn(t, () => { progHand.tiltX = x; progHand.tiltY = y; run.sync.forEach(f => f()); }))),
+    used.has('color') && pEl('p', { cls: 'pTip' }, '🎨 להניח צבע מתחת לחיישן:'),
+    used.has('color') && pEl('div', { cls: 'pPads pPapers' }, [...PROG_FLOOR.map(c => pBtn(progDot(c), () => progPaper(c), '', { 'aria-label': PROG_LED[c][0] })), pBtn('בלי', () => progPaper(0))]),
+    used.has('sound') && slider('sound', '🔊 עוצמת הקול', 0, 100, ''),
+    used.has('sound') && pEl('div', { cls: 'pPads' }, pBtn('👏 מחיאת כף', () => { progHand.clap = performance.now() + 450; progFlash('👏'); })),
     touches.length && pEl('div', { cls: 'pPads' }, touches.map(pad)),
     words.size && pEl('div', { cls: 'pPads' }, [...words].map(w => pBtn('🎤 ' + w, () => {
       if (!progRun || progRun.ended) return;
@@ -69664,13 +70050,28 @@ function progFrame(run) {
   // step back, so there is ground to see the model drive on
   const arm = camera.position.clone().sub(controls.target);
   arm.y *= 1.35;
-  arm.setLength(Math.min(arm.length() * 1.45, controls.maxDistance));
+  arm.setLength(Math.min(arm.length() * (progArena.props.length ? 1.9 : 1.45), controls.maxDistance));
   camera.position.copy(controls.target).add(arm);
   controls.update();
 }
 
 // ----- start, stop, finish -----
-async function progStart(program) {
+// Baruch (30.12): "אם אין את החיישן המתאים הדוגמאות לא יכולות לעבוד,
+// תוסיף הודעה". Before a run that needs a part the model lacks, say
+// which one and offer ways on. The names come from COMP_DEFS through
+// progMissing, so a new sensor only needs its line in PROG_SENSOR_PART.
+function progAskMissing(program, miss) {
+  pSheet((sh, close) => {
+    const go = (t, fn, cls) => pBtn(t, () => { close(); fn(); }, cls);
+    sh.append(pEl('h3', {}, '⚠️ חסר בדגם: ' + miss.join(', ')),
+      pEl('p', {}, 'התוכנית "' + program.name + '" משתמשת ברכיב שאין בדגם הזה, ולכן היא לא תעבוד כמו שצריך.'),
+      pEl('div', { cls: 'pSheetBtns two' }, go('🎨 להוסיף רכיבים בלוח', progAddParts, 'pMain'), go('🖼️ בחירת דגם אחר', () => openGallery('prog')),
+        go('🤖 להריץ על רובוט לתרגול', () => { progBuildPractice(); progShow(); progStart(program); }),
+        go('▶ להריץ בכל זאת', () => progStart(program, true))),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close)));
+  });
+}
+async function progStart(program, anyway, scene0) {
   if (videoRec) { showToast('קודם מסיימים את הקלטת הסרטון'); return; }
   progEnd(true);
   if (!progHasParts()) {
@@ -69680,19 +70081,43 @@ async function progStart(program) {
         pBtn('🤖 להריץ על רובוט לתרגול', () => { close(); progBuildPractice(); progShow(); progStart(program); }), pBtn('סגירה', close))));
     return;
   }
+  const miss = anyway ? [] : progMissing(program.blocks, progRig());
+  if (miss.length) {
+    if (!document.body.classList.contains('progOpen')) openProg();
+    progAskMissing(program, miss);
+    return;
+  }
+  const uses = progUses(program.blocks), rig0 = progRig(), eye0 = paintCompMeshes.find(m => m.userData.comp === 'dist' && m.parent);
+  if (!anyway && uses.sensors.has('distance') && uses.moves && rig0.drive.length && eye0 && !progMayAim() && progLooksAside(eye0, rig0.turn)) {
+    if (!document.body.classList.contains('progOpen')) openProg();
+    pSheet((sh, close) => sh.append(pEl('h3', {}, '👀 העיניים של חיישן המרחק מסתכלות הצידה'),
+      pEl('p', {}, 'החיישן מודד רק ישר מול העיניים שלו. בדגם הזה הוא לא פונה לכיוון הנסיעה, ולכן הוא לא יראה קיר או מכשול שלפני הרובוט.'),
+      pEl('div', { cls: 'pSheetBtns two' }, ...(eye0.parent === paintTilt ? [pBtn('👀 לכוון קדימה ולהריץ', () => { close(); progAimRoot = paintRoot; progStart(program); }, 'pMain')] : []),
+        pBtn('▶ להריץ כמו שהוא', () => { close(); progStart(program, true); })),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close))));
+    return;
+  }
   setRotMode(false);
   setEditMode(null);
   setMotorsOn(false);
   if (!document.body.classList.contains('progOpen')) openProg();
   controls.autoRotate = false;
-  const run = progRun = { program: program, rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
+  const run = progRun = { program: program, anyway: anyway, scene: 'none', sync: [], checks: [], aimed: null, rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
     why: '', heard: [], sounds: new Set(), nowEl: null, showsDistance: false,
-    before: { lit: lampsLit, root: paintRoot, pos: paintRoot && paintRoot.position.clone(), yaw: paintRoot ? paintRoot.rotation.y : 0 } };
+    before: { lit: lampsLit, root: paintRoot, pos: paintRoot && paintRoot.position.clone(), yaw: paintRoot ? paintRoot.rotation.y : 0,
+      order: paintRoot ? paintRoot.rotation.order : 'XYZ' } };
   if (currentId === 'paint_model' && paintRoot) { paintRoot.position.set(0, 0, 0); paintRoot.rotation.y = 0; paintRoot.updateMatrixWorld(true); }
   run.rig = progRig();
   for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
   resetSprings();
-  if (run.rig.drive.length) { progBuildArena(); progPenMove(); }
+  const eyes = progPart(run, 'dist');
+  if (eyes && run.rig.drive.length && progMayAim() && progLooksAside(eyes)) run.aimed = progAim(eyes);
+  if (run.rig.drive.length || uses.sensors.size) {
+    const like = scene0 || (uses.sensors.has('color') ? 'mats' : uses.sensors.has('distance') && uses.moves ? (uses.turns ? 'boxes' : 'wall') : 'none');
+    run.scene = run.rig.drive.length ? like : 'none';
+    progBuildArena(run);
+    if (run.rig.drive.length) progPenMove();
+  }
   let usesLamp = false;
   progWalk(program.blocks, b => { if (b.t === 'led' || b.t === 'seqLamp') usesLamp = true; });
   if (usesLamp) setLampsLit(false);
@@ -69735,7 +70160,9 @@ function progEnd(again) {
   resetSprings();
   if (run.before.root === paintRoot && paintRoot) {
     paintRoot.position.copy(run.before.pos);
-    paintRoot.rotation.y = run.before.yaw;
+    paintRoot.rotation.set(0, run.before.yaw, 0, run.before.order);
+    if (run.aimed) { run.aimed.mesh.position.copy(run.aimed.pos); run.aimed.mesh.quaternion.copy(run.aimed.q); }
+    paintRoot.updateMatrixWorld(true);
     ropeLift = 0;
     for (const r of paintRopes) { r.lift = 0; r.group.position.z = 0; updateRopeLine(r); }
   }
@@ -69745,7 +70172,7 @@ function progEnd(again) {
   progRefit();
 }
 document.getElementById('progStopBtn').addEventListener('click', progCancel);
-document.getElementById('progAgainBtn').addEventListener('click', () => { if (progRun) progStart(progRun.program); });
+document.getElementById('progAgainBtn').addEventListener('click', () => { if (progRun) progStart(progRun.program, progRun.anyway, progArena.trail ? progArena.scene : ''); });
 document.getElementById('progDoneBtn').addEventListener('click', () => progEnd());
 
 // ----- the practice robot: every part that the commands use -----
@@ -69758,7 +70185,7 @@ function progPracticeSet() {
   put('motor', 0, 3, { orient: 'v' }); put('bigwheel', 0, 3);
   put('motor', 0, 9, { orient: 'v' }); put('bigwheel', 0, 9);
   put('controller', 2, 6);
-  put('dist', 5, 6, { orient: 'v' });
+  put('dist', 3, 3, { orient: 'v' });             // on the leading end: progBuildPractice aims it
   put('lamp', 5, 5, { color: 'yellow' }); put('lamp', 5, 8, { color: 'yellow' });
   put('buttonmod', 4, 5); put('tilt', 4, 6); put('mic', 4, 7); put('colorsensor', 4, 8);
   return setFromLayers([L]);
@@ -69766,9 +70193,10 @@ function progPracticeSet() {
 // shown in 3D only: the drawing on the board stays as it is
 function progBuildPractice() {
   buildPaintModelFromSet(progPracticeSet());
-  paintModelName = 'רובוט לתרגול';
+  paintModelName = PROG_PRACTICE;
   model3dStale = true;   // the 3D view no longer shows the board's drawing
   progModel = { root: paintRoot, name: paintModelName };
+  progAim(paintCompMeshes.find(m => m.userData.comp === 'dist'));
   updatePaintInfo();
 }
 
@@ -69791,7 +70219,7 @@ const progSavedModel = en => ({ name: en.name, thumb: galleryEntryThumb(en), set
 function progReadyModels() {
   return Object.entries(HOME_EXAMPLES).filter(([, ex]) => ex.run !== 'word').map(([id, ex]) => {
     return { name: ex.name, thumb: homeThumb(id), set: progSetOfEntry(homeEntry(id)) };
-  }).concat({ name: 'רובוט לתרגול', thumb: HOME_ART.robot, set: progPracticeSet() });
+  }).concat({ name: PROG_PRACTICE, thumb: HOME_ART.robot, set: progPracticeSet() });
 }
 function progRenderPick() {
   const q = gallerySearchEl.value.trim();
@@ -69819,6 +70247,7 @@ function progUseModel(m) {
     paintModelName = m.name;
     model3dStale = true;             // the 3D view does not show the board's drawing
     progModel = { root: paintRoot, name: m.name, thumb: m.thumb };
+    if (m.name === PROG_PRACTICE) progAim(paintCompMeshes.find(x => x.userData.comp === 'dist'));
     updatePaintInfo();
     openProg();
   }, 'לתכנת דגם אחר?', 'לבחור את הדגם');
@@ -69826,8 +70255,27 @@ function progUseModel(m) {
 // the editor is where parts are added
 function progAddParts() {
   const en = currentId !== 'paint_model' && galleryEntries().find(e => e.kind === 'model3d' && e.id === currentId);
-  closeProg();
-  if (en) addEntryToBoard(en); else openPaintPanel();
+  if (!progModelNow()) {
+    closeProg();
+    if (en) addEntryToBoard(en); else openPaintPanel();
+    return;
+  }
+  // a chosen model is only in the 3D view: put its drawing on the board
+  const st = progBoardOf(serializePaintModel());
+  homeAskFirst(true, () => {
+    closeProg();
+    const snap = snapshotState();
+    layers = st.layers;
+    layerHidden = [];
+    activeLayer = Math.max(0, layers.findIndex(L => L.comps.length));
+    ropes = st.ropes;
+    chosenSize = null;
+    bindActive();
+    saveBoard();
+    renderBoard();
+    pushUndoIfChanged(snap);
+    openPaintPanel();
+  }, 'להעביר את הדגם ללוח הצביעה?', 'להעביר ללוח');
 }
 const PROG_NO_PARTS = 'בדגם הזה אין רכיבים, ולכן אי אפשר לתכנת אותו. מוסיפים לו מנוע, מנורה או בקר בלוח הצביעה, או בוחרים דגם אחר.';
 function progModelBar() {
@@ -69896,7 +70344,7 @@ window.__prog = { leave: now => {
 } };
 Object.assign(window.__paintTest, {
   prog: { state: progState, course: () => PROG_COURSE.map(l => l.program()), start: progStart, stop: progCancel, end: () => progEnd(),
-    practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand,
+    practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand, read: progRead, paper: progPaper, scene: progSetScene, props: () => progArena.props.map(p => [p.k, p.x, p.z]),
     distance: progDistance, buildSet: s => buildPaintModelFromSet(s), setFromLayers: setFromLayers,
     hear: w => { if (progRun) progRun.heard.push(w); }, describe: progDescribe,
     info: () => ({ running: !!progRun && !progRun.ended, status: progStatusEl.textContent, steps: progRun ? progRun.steps : 0,
@@ -70021,7 +70469,7 @@ function homeAskFirst(replacesBoard, fn, title, yes) {
     !library.some(e => { const n = entryLayers(e); return n && homeLayersKey(n.layers) === key; });
   if (!drawing && !edited3d) { fn(); return; }
   pAsk(title || 'לפתוח את הדוגמה במקום הדגם שלכם?', drawing
-    ? 'הציור שעל הלוח לא נשמר בשם. הדוגמה תחליף אותו. כל עוד הדף פתוח, "חזור" בלוח הצביעה מחזיר את הציור.'
+    ? 'הציור שעל הלוח לא נשמר בשם. הדגם שתפתחו יחליף אותו. כל עוד הדף פתוח, "חזור" בלוח הצביעה מחזיר את הציור.'
     : 'שיניתם את הדגם בתלת־ממד ולא שמרתם. השינויים האלה יימחקו.', yes || 'לפתוח את הדוגמה', fn);
 }
 function homeLeaveTools() {
