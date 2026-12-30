@@ -1542,6 +1542,24 @@
     body.progRun #prog { flex: 0 1 auto; order: -1; width: 100%; max-height: 52dvh; }
   }
 </style>
+<style id="phone-touch">
+  /* Baruch (30.12): on the phone the page must not zoom, and holding
+     הרם / הורד must not open the phone's text menu.
+     iOS ignores user-scalable=no, so zoom is blocked here (pinch and
+     double tap) and in the "phone-touch" script. The 3D canvas and the
+     board handle their own fingers, so their zoom keeps working. */
+  @media (pointer: coarse) {
+    html { touch-action: pan-x pan-y; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+    /* the whole page, not only the button: iOS selects the nearest
+       selectable text around a held button */
+    body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+    /* these two are saved with a long press */
+    #exportImg, #videoDl { -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+    /* iOS zooms into a focused field with text under 16px */
+    .ledRow select { font-size: 16px; }
+  }
+</style>
 <!-- Three.js r160 + addons, embedded so the file works fully offline -->
 <script type="text/plain" id="three-src">/**
  * @license
@@ -57899,6 +57917,21 @@ export {
   }, 15000);
 </script>
 
+<script id="phone-touch-js">
+  (function () {
+    // iOS only events: a pinch on the page. The 3D view listens to
+    // pointer events, so its own two-finger zoom is not affected.
+    if (window.matchMedia('(pointer: coarse)').matches)
+      for (const type of ['gesturestart', 'gesturechange'])
+        document.addEventListener(type, e => e.preventDefault(), { passive: false });
+    // Buttons that are held down: no text menu, no magnifier. They work
+    // with pointer events, which still arrive after preventDefault here.
+    const held = e => e.target.closest && e.target.closest('#remote button, #prog .pPads button[data-hold]');
+    document.addEventListener('touchstart', e => { if (held(e) && e.cancelable) e.preventDefault(); }, { passive: false });
+    document.addEventListener('contextmenu', e => { if (held(e)) e.preventDefault(); });
+  })();
+</script>
+
 <script id="site-update">
 // ===== VERSION NUMBER + AUTOMATIC UPDATE (Baruch, 30.12) =====
 // The version is the site-version meta tag at the top of this file.
@@ -67896,7 +67929,7 @@ function progRunControls(run) {
   };
   const pad = k => {
     const hold = on => () => { progHand[k] = on ? 1 : 0; b.classList.toggle('held', on); };
-    const b = pEl('button', { type: 'button', on: { pointerdown: hold(true), pointerup: hold(false), pointerleave: hold(false),
+    const b = pEl('button', { type: 'button', 'data-hold': '1', on: { pointerdown: hold(true), pointerup: hold(false), pointerleave: hold(false),
       pointercancel: hold(false), contextmenu: e => e.preventDefault(),
       keydown: e => { if (e.key === ' ' || e.key === 'Enter') hold(true)(); }, keyup: hold(false), blur: hold(false) } }, PROG_SENSORS[k] + ' (החזיקו)');
     return b;
