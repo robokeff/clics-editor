@@ -1312,6 +1312,11 @@
   body.partMode #partBar { display: flex; }
   body.partMode #hint { display: none; }
   body.partMode #toast { bottom: auto; top: 76px; }
+  #partGrip { margin: -8px -8px -2px; padding: 7px 10px 6px; min-height: 40px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 5px; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 16px 16px 0 0; background: #eef4fa; }
+  #partGrip::before { content: ''; width: 46px; height: 5px; border-radius: 9px; background: #9db4c9; }
+  #partBar.dragging { box-shadow: 0 10px 30px rgba(16, 42, 67, .35); }
+  #partBar.dragging #partGrip { cursor: grabbing; }
   #partMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
   #partBar button { min-width: 0; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 12px;
     border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); touch-action: manipulation; }
@@ -58002,7 +58007,7 @@ export {
     <div class="row"><button id="soloDone">✓ סיום</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
   </div>
   <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
-    <div id="partMsg" aria-live="polite"></div>
+    <div id="partGrip" title="גררו כדי להזיז את החלון"><div id="partMsg" aria-live="polite"></div></div>
     <div id="partSides" role="group" aria-label="הצג את הדגם מצד אחר"></div>
     <div id="partList" role="group" aria-label="בחירת רכיב"></div>
     <div id="partColors" role="group" aria-label="צבע המנורה"></div>
@@ -61530,6 +61535,7 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
 let paintRoot = null, paintTilt = null;
 let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'part' | null
 let solo = null;                   // the single cube being placed in 3D (addSolo)
+let partDrag = null;               // the parts window while it is dragged: { id, x, y, dx, dy }
 let partType = null;               // parts in 3D: the part a tap adds
 let partPicked = null;             // and the mesh of the one that is outlined
 let paintCubes = new Map();
@@ -64589,8 +64595,15 @@ function fitSolo(onlyOut) {
   controls.update();
 }
 function tickSolo() {
-  if (!solo && (editMode !== 'part' || currentId !== 'paint_model')) return;
-  const f = rotFreeArea(solo ? soloBarEl : partBarEl), k = [f.w, f.h, f.bar, f.side].join('x');
+  if (!solo && (editMode !== 'part' || currentId !== 'paint_model' || partDrag)) return;
+  const f = rotFreeArea(solo ? soloBarEl : partBarEl);
+  // the parts window can be moved: the model goes to the other side of it
+  if (!solo) {
+    const b = partBarEl.getBoundingClientRect(), c = container.getBoundingClientRect();
+    if (b.top + b.bottom < c.top + c.bottom) f.bar = -f.bar;
+    if (b.left + b.right > c.left + c.right) f.side = -f.side;
+  }
+  const k = [f.w, f.h, f.bar, f.side].join('x');
   if (k === soloViewKey || !f.w || !f.h) return;
   soloViewKey = k;
   camera.setViewOffset(f.w, f.h, -f.side / 2, f.bar / 2, f.w, f.h);
@@ -64876,6 +64889,38 @@ function settleModel() {
   const all = new THREE.Box3().setFromObject(paintTilt).getBoundingSphere(new THREE.Sphere());
   s.radius = Math.max(s.radius, paintRoot.worldToLocal(all.center).distanceTo(s.center) + all.radius);
 }
+// ----- moving the parts window (ברוך, 30.12) -----
+// It is dragged by its top strip, with a finger or a mouse, anywhere
+// inside the 3D view, and stays there until the page is loaded again.
+const partGrip = document.getElementById('partGrip');
+let partShift = { x: 0, y: 0 };    // from its own corner
+function shiftPartBar(x, y) {
+  if (!partBarEl.offsetWidth) return;                  // closed
+  const room = (from, size, all) => [6 - from, Math.max(6 - from, all - 6 - from - size)];
+  const [x0, x1] = room(partBarEl.offsetLeft, partBarEl.offsetWidth, container.clientWidth);
+  const [y0, y1] = room(partBarEl.offsetTop, partBarEl.offsetHeight, container.clientHeight);
+  partShift = { x: Math.max(x0, Math.min(x1, x)), y: Math.max(y0, Math.min(y1, y)) };
+  partBarEl.style.transform = partShift.x || partShift.y ? 'translate(' + partShift.x + 'px, ' + partShift.y + 'px)' : '';
+}
+partGrip.addEventListener('pointerdown', e => {
+  if (partDrag || e.button) return;
+  e.preventDefault();
+  partDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: partShift.x, dy: partShift.y };
+  partGrip.setPointerCapture(e.pointerId);
+  partBarEl.classList.add('dragging');
+});
+partGrip.addEventListener('pointermove', e => {
+  if (partDrag && e.pointerId === partDrag.id) shiftPartBar(partDrag.dx + e.clientX - partDrag.x, partDrag.dy + e.clientY - partDrag.y);
+});
+for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) partGrip.addEventListener(t, e => {
+  if (!partDrag || e.pointerId !== partDrag.id) return;
+  partDrag = null;
+  partBarEl.classList.remove('dragging');
+});
+// the window grows and shrinks (lamp colours), and so does the view
+const partRoom = new ResizeObserver(() => shiftPartBar(partShift.x, partShift.y));
+partRoom.observe(partBarEl);
+partRoom.observe(container);
 document.getElementById('partModeBtn').addEventListener('click', startParts);
 document.getElementById('partDone').addEventListener('click', () => { if (editMode === 'part') setEditMode(null); });
 document.getElementById('partTurn').addEventListener('click', turnPart);
