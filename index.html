@@ -88,6 +88,15 @@
   #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
   #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
   #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
+  /* the word's own letters, to edit their shape from here */
+  #wordLetters { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; font-size: 16px; color: #33475c; }
+  #wordLetters[hidden] { display: none; }
+  #wordLetters span { flex: 1 0 100%; text-align: center; }
+  #wordLetters button { min-width: 46px; min-height: 46px; font-size: 21px; border: 1.5px solid #c9920e; background: #fdf6e3; color: #7a5200; }
+  #wordLetters button.edited { background: #7a2e0e; border-color: #7a2e0e; color: #fff; }
+  .copyLetters { font-family: inherit; font-weight: 700; font-size: 16px; min-height: 48px; padding: 6px 14px; cursor: pointer;
+    border-radius: 12px; border: 1.5px solid #0b5cad; background: #fff; color: #0b3f74; }
+  .copyLetters[hidden] { display: none; }
   #wordView button:disabled { opacity: 0.45; cursor: default; }
   #sidePanel header #wordBtn3d { font-family: inherit; font-weight: 700; cursor: pointer;
     margin: 0; padding: 6px 4px; border-radius: 12px; border: 1.5px solid #1565c0; background: #e8f2fc; color: #0d47a1; }
@@ -57464,6 +57473,8 @@ export {
   </div>
   <canvas id="wordCanvas" role="img"></canvas>
   <div id="wordMsg" aria-live="polite"></div>
+  <div id="wordLetters" role="group" aria-label="עריכת צורת האותיות" hidden></div>
+  <button class="copyLetters" hidden></button>
   <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
   <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
 </div>
@@ -57740,6 +57751,7 @@ export {
     <button class="gLvlBtn" data-lvl="2">רמה 2</button>
     <button id="gCheckedFilter" aria-pressed="false"></button>
   </div>
+  <button class="copyLetters" hidden></button>
   <div id="gallerySections"></div>
   <div id="galleryEmpty">לא נמצאו דגמים</div>
 </div>
@@ -60379,8 +60391,24 @@ const FONT6_DIGITS = {
   '8': ['.##.', '#..#', '.##.', '#..#', '#..#', '.##.'],
   '9': ['.##.', '#..#', '#..#', '.###', '...#', '.##.']
 };
+// shapes Baruch edited on his device and sent to be everyone's: the
+// list the "העתק צורות" button copies, one "<character> <rows>" a line
+// (1 = cube, rows from the top, / between rows). They win over the
+// drawings above.
+const SITE_LETTERS = ``;
+function parseLetters(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    const m = line.trim().match(/^(\S) ([01]+(?:\/[01]+){5})$/);
+    if (!m) continue;
+    const rows = m[2].split('/').map(r => r.replace(/0/g, '.').replace(/1/g, '#'));
+    if (rows.every(r => r.length === rows[0].length)) out.push([m[1], rows]);
+  }
+  return out;
+}
 // the site's own drawing of a character: Hebrew, A-Z or a digit
-const BASE_GLYPHS = new Map([FONT6.he, FONT6.en, FONT6_DIGITS].flatMap(f => Object.entries(f)));
+const BASE_GLYPHS = new Map([...[FONT6.he, FONT6.en, FONT6_DIGITS].flatMap(f => Object.entries(f)),
+  ...parseLetters(SITE_LETTERS)]);
 // ----- word builder (session 20, Baruch 29.12) -----
 // "אפשרות לרשום מילים ויוצרו תלת מימד": when the text is a pure
 // word of letters and digits (no keyword design matched — keywords win first, so
@@ -60443,7 +60471,8 @@ function composeWordRows(text) {
     if (!g) { for (let i = 0; i < 6; i++) rows[i] += '.'; continue; }
     for (let i = 0; i < 6; i++) { rows[i] += g[i]; cells += g[i].split('#').length - 1; }
   }
-  return { width: width, rows: rows, cells: cells, hebrew: hebrew };
+  return { width: width, rows: rows, cells: cells, hebrew: hebrew,
+    letters: [...new Set(chars)].filter(ch => ch !== ' ') };
 }
 function wordColor() { return DATA.colors[selectedColor] ? selectedColor : 'black'; }
 // a word as board rows (floor rows, centred)
@@ -65741,6 +65770,7 @@ document.getElementById('instrBtn').addEventListener('click', () => {
 // built-in font in the site file never changes — same honest scope
 // as the admin hidden list (session 21).
 // 30.12: A-Z and 0-9 are edited the same way, on their gallery cards.
+function sameGlyph(a, b) { return a.join('/') === b.join('/'); }
 const FONT_OVERRIDES_KEY = 'clicsFontOverridesV1';
 let fontOverrides = {};
 try {
@@ -65751,11 +65781,39 @@ try {
       if (BASE_GLYPHS.has(ch) && Array.isArray(g) && g.length === 6 &&
           g.every(r => typeof r === 'string' && /^[#.]+$/.test(r)))
         fontOverrides[ch] = g;
+      // a shape that became the site's own is no longer an edit
+      if (fontOverrides[ch] && sameGlyph(g, BASE_GLYPHS.get(ch))) delete fontOverrides[ch];
     }
   }
 } catch (e) { fontOverrides = {}; }
 function saveFontOverrides() {
-  try { localStorage.setItem(FONT_OVERRIDES_KEY, JSON.stringify(fontOverrides)); } catch (e) { }
+  try { localStorage.setItem(FONT_OVERRIDES_KEY, JSON.stringify(fontOverrides)); return true; } catch (e) { return false; }
+}
+function lettersText() {
+  return ['צורות אותיות מעורך הקליקס:', ...Object.keys(fontOverrides).map(ch =>
+    ch + ' ' + fontOverrides[ch].map(r => r.replace(/\./g, '0').replace(/#/g, '1')).join('/'))].join('\n');
+}
+// the copy buttons (gallery and word screen) show once a shape was edited
+function updateCopyLetters() {
+  const n = Object.keys(fontOverrides).length;
+  for (const b of document.querySelectorAll('.copyLetters')) {
+    b.hidden = !n;
+    b.textContent = '📋 העתק את הצורות שערכתי (' + n + ')';
+  }
+}
+for (const b of document.querySelectorAll('.copyLetters'))
+  b.addEventListener('click', () => copyText(lettersText(), 'הצורות הועתקו ✓ אפשר להדביק אותן בהודעה'));
+updateCopyLetters();
+// after a shape was saved or reset, everything that shows it follows
+function lettersChanged(doneText) {
+  const kept = saveFontOverrides();
+  applyFontOverridesToPixelModels();
+  updateCopyLetters();
+  if (galleryEl.classList.contains('open')) renderGallery();
+  wordShownColor = null;   // the word standing in 3D is redrawn with the new shape
+  if (wordView.classList.contains('open')) refreshWordView();
+  showToast(kept ? doneText : 'השינוי פועל עכשיו, אבל המכשיר לא הצליח לשמור אותו');
+  closeLetterEditor();
 }
 function effectiveGlyph(ch) { return fontOverrides[ch] || BASE_GLYPHS.get(ch) || null; }
 function hebrewLetterOf(pm) {
@@ -65853,23 +65911,15 @@ function closeLetterEditor() { letterEditorEl.classList.remove('open'); leLetter
 document.getElementById('leClose').addEventListener('click', closeLetterEditor);
 document.getElementById('leSave').addEventListener('click', () => {
   if (!leLetter) return;
-  fontOverrides[leLetter] = leRows.map(r => r.join(''));
-  saveFontOverrides();
-  applyFontOverridesToPixelModels();
-  if (galleryEl.classList.contains('open')) renderGallery();
-  wordShownColor = null;   // the word standing in 3D is redrawn with the new shape
-  showToast('ה' + glyphKind(leLetter) + ' נשמרה ✓');
-  closeLetterEditor();
+  const rows = leRows.map(r => r.join(''));
+  if (sameGlyph(rows, BASE_GLYPHS.get(leLetter))) delete fontOverrides[leLetter];
+  else fontOverrides[leLetter] = rows;
+  lettersChanged('ה' + glyphKind(leLetter) + ' נשמרה ✓');
 });
 document.getElementById('leReset').addEventListener('click', () => {
   if (!leLetter) return;
   delete fontOverrides[leLetter];
-  saveFontOverrides();
-  applyFontOverridesToPixelModels();
-  if (galleryEl.classList.contains('open')) renderGallery();
-  wordShownColor = null;
-  showToast('ה' + glyphKind(leLetter) + ' אופסה למקורית');
-  closeLetterEditor();
+  lettersChanged('ה' + glyphKind(leLetter) + ' אופסה למקורית');
 });
 
 // ----- the strip of a sequence, shared by the LED and lamp editors -----
@@ -66700,6 +66750,7 @@ function refreshWordView() {
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
   document.getElementById('word3dBtn').disabled = !word;
   document.getElementById('wordToBoard').disabled = !word;
+  refreshWordLetters(word);
   const drawn = countBoard() > 0 || totalComps() > 0;
   document.getElementById('wordAdd').hidden = !drawn;
   document.getElementById('wordAdd').disabled = !word;
@@ -66709,6 +66760,23 @@ function refreshWordView() {
     : cells.length + ' קוביות' +
       (word.width > baseSize().cols ? ' · הלוח יתרחב כדי שהמילה תיכנס' : '') +
       (drawn ? ' · "הוסף לציור" שומר את מה שעל הלוח. תלת־ממד ו"ערוך את המילה" מחליפים אותו (אפשר לבטל בלחצן "חזור")' : '');
+}
+// a button for each letter of the word opens its shape for editing
+function refreshWordLetters(word) {
+  const box = document.getElementById('wordLetters');
+  box.hidden = !word;
+  if (!word) return;
+  const title = document.createElement('span');
+  title.textContent = '✏️ לשינוי צורה של אות, לחצו עליה:';
+  box.replaceChildren(title, ...word.letters.map(ch => {
+    const b = document.createElement('button');
+    b.textContent = ch;
+    b.dataset.letter = ch;
+    b.className = fontOverrides[ch] ? 'edited' : '';
+    b.setAttribute('aria-label', 'עריכת ה' + glyphKind(ch) + ' ' + (FONT6.heNames[ch] || ch));
+    b.addEventListener('click', () => { wordInput.blur(); openLetterEditor(ch); });
+    return b;
+  }));
 }
 function openWordView() {
   // coming back from a word in 3D, that word is still in the box
