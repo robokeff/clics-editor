@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="52">
+<meta name="site-version" content="53">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>דגמי קליקס — הצגה תלת־מימדית</title>
 <meta property="og:title" content="עורך הקליקס של רובוכיף">
@@ -58394,6 +58394,14 @@ export {
     });
   }
   showVersion();
+  // Links once ended with ?v=33 and the like. The number does nothing,
+  // but browsers remember the address, so it looks like an old version:
+  // take it off. Everything else in the address (?m=, ?model=, #s=) stays.
+  try {
+    const rest = location.search.slice(1).split('&').filter(p => p && !/^v=/.test(p)).join('&');
+    if (/[?&]v=/.test(location.search))
+      history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  } catch (e) { /* the address stays as it is */ }
   if (!mine || !/^https?:$/.test(location.protocol)) return;
   try {
     api.updated = sessionStorage.getItem(DONE) === String(mine);
@@ -58471,6 +58479,17 @@ export {
   setInterval(check, CHECK_EVERY);
   setInterval(tryReload, 3000);
   check();
+  // Versions 33 and 34 had no updater, and a browser that reopens an old
+  // tab can show its stored copy of them. Where such a copy is stored,
+  // replace it with the current file. Other browsers download nothing.
+  (async () => {
+    for (const old of ['?v=33', '?v=34']) try {
+      const url = location.pathname + old;
+      const kept = await fetch(url, { cache: 'only-if-cached', mode: 'same-origin' });
+      if (kept.ok && !versionIn((await kept.text()).slice(0, 20000)))
+        await (await fetch(url, { cache: 'reload' })).text();
+    } catch (e) { /* no stored copy, or no internet */ }
+  })();
 })();
 </script>
 
