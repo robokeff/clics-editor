@@ -1913,6 +1913,11 @@
   @media (max-width: 1023px) { #view3d:not(.panelOpen) #progFab { display: block; } }
   body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .partMode, .dupMode, .homeOpen) #progFab { display: none !important; }
   .pHead { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #d3dee8; }
+  .pHead { flex-wrap: wrap; }
+  .pWays { flex: 1 0 100%; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #e8eef6; }
+  #prog .pWays button, .pWays span { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; border: 0; border-radius: 11px; font-size: 15px; font-weight: 700; white-space: nowrap;
+    display: flex; align-items: center; justify-content: center; }
+  .pWays span { background: #7c3aed; color: #fff; }
   .pHead h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pTabs { flex: 0 0 auto; display: flex; gap: 6px; padding: 10px 12px 0; }
   .pTabs button { flex: 1; font-size: 15px !important; }
@@ -73277,7 +73282,24 @@ function progHead(title, back) {
     back && pBtn('→', back, 'pIcon', { 'aria-label': 'חזרה לרשימת התוכניות' }),
     pEl('h2', {}, title),
     progState.view === 'edit' && pBtn('✎', progRename, 'pIcon', { 'aria-label': 'שינוי שם' }),
-    pBtn('✕', closeProg, 'pIcon', { 'aria-label': 'סגירת התכנות' }));
+    pEl('div', { cls: 'pWays', role: 'group', 'aria-label': 'מעבר בין הלוח, התלת־ממד והתכנות' },
+      pBtn('🎨 לוח צביעה', () => progLeave('board')), pBtn('🧊 תלת־ממד', () => progLeave('3d')),
+      pEl('span', { 'aria-current': 'page' }, '🧩 תכנות')));
+}
+// Baruch (31.12): "כאשר נכנסים למצב תכנות אלפא לא ניתן לחזור לדגם בתלת
+// מימד או לוח צביעה". The programs are saved and the page stays as it was.
+// When Alpha shows another model than the board's, ask which one is meant.
+function progLeave(to) {
+  if (videoRec) { showToast('קודם מסיימים את הקלטת הסרטון'); return; }
+  const other = currentId !== 'paint_model' || progModelNow(), drawn = countBoard() > 0 || totalComps() > 0;
+  const shown = () => { if (to === 'board') { progAddParts(); return; } closeProg(); if (currentId === 'paint_model') showPaintModel(); };
+  const own = () => { closeProg(); if (to === 'board') openPaintPanel(); else if (model3dStale || !paintRoot) generateFromBoard(); else showPaintModel(); };
+  if (!other) { own(); return; }
+  if (!drawn) { shown(); return; }
+  const built = DATA.models.find(x => x.id === currentId), name = currentId !== 'paint_model' && built ? built.name : paintModelName;
+  pSheet((sh, close) => sh.append(pEl('h3', {}, to === 'board' ? 'מה לפתוח בלוח הצביעה?' : 'איזה דגם להציג בתלת־ממד?'),
+    pEl('div', { cls: 'pSheetBtns two' }, pBtn('🎨 הציור שלי מהלוח', () => { close(); own(); }, 'pMain'), pBtn('🤖 ' + name, () => { close(); shown(); })),
+    pEl('div', { cls: 'pSheetBtns' }, pBtn('להישאר בתכנות', close))));
 }
 function progHomeView() {
   const tab = (id, text) => pBtn(text, () => { progState.tab = id; progShow(); }, '',
