@@ -115,6 +115,7 @@
   #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
   #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
   #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
+  #wordM5 { min-height: 48px; font-size: 17px; border: 0; background: #0f766e; color: #fff; }
   /* the word's own letters, to edit their shape from here */
   #wordLetters { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; font-size: 16px; color: #33475c; }
   #wordLetters[hidden] { display: none; }
@@ -1889,6 +1890,7 @@
   .m5State.on { background: #d9f3e6; color: #0b5236; }
   .m5State.bad { background: #ffe3e3; color: #8a1020; }
   .m5Bad { background: #fff1dc; border-radius: 12px; padding: 9px 12px; margin: 10px 0; font-size: 15px; line-height: 1.5; color: #7a4300; }
+  .m5Word { display: block; width: 188px; max-width: 60%; height: auto; margin: 0 auto; border-radius: 10px; }
   .m5Bad li { margin-inline-start: 18px; }
   .m5Row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 8px 0; font-size: 16px; }
   .m5Row > b { flex: 1 1 110px; }
@@ -58001,6 +58003,7 @@ export {
   <button class="shareLetters" hidden></button>
   <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
   <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
+  <button id="wordM5">📲 הורד את המילה לבקר M5</button>
 </div>
 <div id="exportView">
   <div class="exportHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
@@ -69051,6 +69054,7 @@ function refreshWordView() {
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
   document.getElementById('word3dBtn').disabled = !word;
   document.getElementById('wordToBoard').disabled = !word;
+  document.getElementById('wordM5').disabled = !word;
   refreshWordLetters(word);
   const drawn = countBoard() > 0 || totalComps() > 0;
   document.getElementById('wordAdd').hidden = !drawn;
@@ -69133,6 +69137,12 @@ document.getElementById('wordAdd').addEventListener('click', () => {
   closeWordView();
   wordInput.value = '';   // ready for the next word
   startPlacing(makeStamp(text, [{ cells: cells, comps: [] }]), 'below');
+});
+// ברוך, 30.12: "אפשרות להוריד לבקר גם בחלון בכתיבת מילים"
+document.getElementById('wordM5').addEventListener('click', () => {
+  if (!composeWordRows(wordText())) return;
+  wordInput.blur();
+  m5WordSheet(wordText());
 });
 for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
   document.getElementById(id).addEventListener('click', openWordView);
@@ -71998,11 +72008,11 @@ async function m5Run(program) {
   m5State.bar = 'שולחים לבקר את "' + program.name + '"…';
   try {
     const wait = m5.run(made.code, 'שולחים לבקר…'), shown = setInterval(() => {
-      if (m5.running && m5.running.started && !m5.busy) { clearInterval(shown); m5State.bar = '🤖 הרובוט מריץ: ' + program.name; m5Bar(); }
+      if (m5.running && m5.running.started && !m5.busy) { clearInterval(shown); m5State.bar = (program.word ? '🔤 על מסך הבקר: ' : '🤖 הרובוט מריץ: ') + program.name; m5Bar(); }
     }, 100);
     m5Bar();
     const r = await wait.finally(() => clearInterval(shown));
-    if (!r.stopped) m5State.bar = r.lost ? '⚠️ החיבור לבקר נותק. אם הרובוט עדיין זז, כבו אותו בלחצן שעליו.' : r.err ? m5ErrorText(r.err) : 'התוכנית הסתיימה ✓';
+    if (!r.stopped) m5State.bar = r.lost ? '⚠️ החיבור לבקר נותק. אם הרובוט עדיין זז, כבו אותו בלחצן שעליו.' : r.err ? m5ErrorText(r.err) : program.word ? 'המילה הוצגה ✓' : 'התוכנית הסתיימה ✓';
   } catch (e) { if (!/הופסקה/.test(e.message)) m5State.bar = '⚠️ ' + (/[\u05d0-\u05ea]/.test(e.message) ? e.message : 'השליחה לבקר נכשלה.') + ' אם הרובוט זז, כבו אותו בלחצן שעליו.'; }
   m5Bar();
 }
@@ -72025,7 +72035,43 @@ function m5Blocked() {
     return 'באייפון ובאייפד הדפדפנים לא מאפשרים לאתר להתחבר בבלוטוס. פתחו את האתר ב־Chrome במחשב או בטלפון אנדרואיד, והתחברו משם לבקר.';
   return 'הדפדפן הזה לא מאפשר לאתר להתחבר בבלוטוס. פתחו את האתר ב־Chrome או ב־Edge במחשב, או ב־Chrome באנדרואיד.';
 }
-function m5Sheet(program) {
+// A word for the controller's screen (7 by 5 dots): its letters come from
+// the same small font as the "text" block, final letters as on the board.
+const m5WordHow = { sc: true, slow: false, loop: true };
+function m5WordProgram(text) {
+  const t = text.toUpperCase().replace(/[כמנפצ](?= |$)/g, ch => WORD_FINALS[ch]), how = m5WordHow;
+  // letter by letter: dark for a moment in between, so that a double letter is seen twice
+  const show = how.sc ? [{ t: 'text', tx: t, sc: true, ds: how.slow ? 0.25 : 0.12 }]
+    : [...t].flatMap(ch => ch === ' ' ? [{ t: 'wait', s: 0.4 }] : [{ t: 'text', tx: ch, ds: how.slow ? 1.4 : 0.8 }, { t: 'wait', s: 0.15 }]);
+  const blocks = how.loop ? [{ t: 'forever', b: [...show, { t: 'wait', s: 0.6 }] }] : show;
+  return { name: text, word: t, blocks: blocks.map(b => progClean(b, 0)) };
+}
+function m5WordSheet(text) {
+  // Hebrew moves one way, English and numbers the other: a mixed text starts letter by letter
+  m5WordHow.sc = !(progHasHebrew(text) && /[a-z0-9]/i.test(text));
+  const program = m5WordProgram(text);
+  m5Sheet(program, redraw => {
+    const how = m5WordHow, dark = Array(35).fill(false), cv = pLedThumb(dark), ctx = cv.getContext('2d');
+    const chars = [...program.word].flatMap(ch => ch === ' ' ? [dark] : [progTextFrames(ch, false)[0], dark]);
+    const frames = how.sc ? progTextFrames(program.word, true) : chars, step = how.sc ? (how.slow ? 250 : 120) : (how.slow ? 1400 : 800);
+    let i = 0;
+    const next = () => {          // the picture stops by itself when the sheet is closed or redrawn
+      if (i && !cv.isConnected) return;
+      const f = frames[i++ % frames.length];
+      drawLedCanvas(ctx, f);
+      setTimeout(next, !how.sc && f === dark ? 150 : step);
+    };
+    next();
+    cv.className = 'm5Word'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'כך המילה תיראה על מסך הבקר');
+    const pick = (k, v, name) => pBtn(name, () => { how[k] = v; program.blocks = m5WordProgram(text).blocks; redraw(); }, '', { 'aria-pressed': String(how[k] === v) });
+    return [cv, pEl('p', {}, 'במסך של הבקר יש רק 7 על 5 נקודות, ולכן המילה עוברת עליו באותיות קטנות, בלי הצבע והצורה שעל הלוח.'),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'איך'), pick('sc', true, 'מילה זזה'), pick('sc', false, 'אות אחרי אות')),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'מהירות'), pick('slow', false, 'רגיל'), pick('slow', true, 'לאט')),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'כמה פעמים'), pick('loop', true, 'שוב ושוב'), pick('loop', false, 'פעם אחת'))];
+  });
+}
+// wordPart(redraw): what stands above the connection, for a word
+function m5Sheet(program, wordPart) {
   if (m5.running) { showToast('קודם עוצרים את הרובוט'); return; }
   let slot = m5State.slot || 'A', open = false;
   m5State.note = ''; m5State.bad = false;
@@ -72035,8 +72081,9 @@ function m5Sheet(program) {
     m5State.redraw = redraw; m5State.parts = need.parts;
     const act = fn => async () => { try { await fn(); } catch (e) { m5Fail(e); } };
     const set = fn => () => { fn(); m5Save(); redraw(); };
-    s.append(pEl('h3', {}, '📲 לבקר M5'), pEl('p', {}, 'התוכנית: ', pEl('bdi', {}, program.name)));
+    s.append(pEl('h3', {}, '📲 לבקר M5'), pEl('p', {}, program.word ? 'המילה: ' : 'התוכנית: ', pEl('bdi', {}, program.name)));
     if (stop) { s.append(pEl('p', { cls: 'm5Bad' }, stop), pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close))); return; }
+    if (wordPart) s.append(...wordPart(redraw));
     s.append(pEl('div', { cls: 'm5State' + (m5State.bad ? ' bad' : m5.connected ? ' on' : ''), role: 'status' },
       m5.busy || m5State.note || (m5.connected ? '✓ מחובר לבקר ' + (m5.device.name || 'M5') : 'מדליקים את הבקר, מקרבים אותו ולוחצים "חיבור".')));
     s.append(pEl('div', { cls: 'pSheetBtns two' }, m5.connected
@@ -72046,9 +72093,9 @@ function m5Sheet(program) {
     if (made.problems.length) s.append(pEl('div', { cls: 'm5Bad' }, 'לפני השליחה:', pEl('ul', {}, made.problems.map(p => pEl('li', {}, p)))));
     if (need.parts.length) s.append(pEl('h4', {}, 'לאן כל רכיב מחובר בבקר?'), ...need.parts.map(p => pEl('div', { cls: 'm5Row' }, pEl('b', {}, M5_PARTS[p]),
       ...[1, 2, 3].map(n => pBtn('P' + n, set(() => { m5Cfg.ports[p] = n; }), '', { 'aria-pressed': String(ports[p] === n), 'aria-label': M5_PARTS[p] + ' בחיבור P' + n })))));
-    s.append(pEl('h4', {}, 'להריץ עכשיו'), pEl('p', {}, need.drives ? 'שימו את הרובוט על הרצפה, לא על שולחן. אם החיבור נפסק, הבקר אמור לעצור לבד אחרי כשלוש שניות.' : 'התוכנית רצה פעם אחת ולא נשמרת בבקר.'),
-      pEl('div', { cls: 'pSheetBtns' }, pBtn('▶ הרצה על הרובוט', () => m5Run(program), 'pM5', { disabled: !can })));
-    s.append(pEl('h4', {}, 'להוריד לבקר'), pEl('p', {}, 'התוכנית נשמרת בבקר ועובדת גם בלי הטלפון או המחשב. היא מחליפה את מה ששמור באותו מקום.'),
+    s.append(pEl('h4', {}, program.word ? 'להציג עכשיו' : 'להריץ עכשיו'), pEl('p', {}, program.word ? 'המילה מוצגת עד חמש דקות, ואפשר לעצור בכל רגע. היא לא נשמרת בבקר.' : need.drives ? 'שימו את הרובוט על הרצפה, לא על שולחן. אם החיבור נפסק, הבקר אמור לעצור לבד אחרי כשלוש שניות.' : 'התוכנית רצה פעם אחת ולא נשמרת בבקר.'),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn(program.word ? '▶ הצגה על הבקר' : '▶ הרצה על הרובוט', () => m5Run(program), 'pM5', { disabled: !can })));
+    s.append(pEl('h4', {}, 'להוריד לבקר'), pEl('p', {}, (program.word ? 'המילה' : 'התוכנית') + ' נשמרת בבקר ועובדת גם בלי הטלפון או המחשב. היא מחליפה את מה ששמור באותו מקום.'),
       pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'מקום בבקר'), ...M5_SLOTS.map(x => pBtn(x, () => { slot = m5State.slot = x; redraw(); }, '', { 'aria-pressed': String(slot === x) }))),
       pEl('div', { cls: 'pSheetBtns' }, pBtn('💾 הורדה למקום ' + slot, act(async () => {
         const to = slot;
