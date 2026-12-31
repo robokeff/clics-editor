@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="80">
+<meta name="site-version" content="81">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -2356,7 +2356,7 @@
     <div class="hxAll">
       <div><h3>🎨 מציירים</h3><ul>
         <li>לוח צביעה עם 12 צבעים, בגודל שבוחרים</li>
-        <li>עד 6 שכבות עומק, עם הצגה והסתרה</li>
+        <li>שכבות עומק, עם הצגה והסתרה</li>
         <li>מילים ומספרים מקוביות, גם כמה מילים בציור אחד</li>
         <li>עריכת הצורה של כל אות וספרה</li>
         <li>הוספת דגם מהגלריה לציור קיים</li>
@@ -59684,6 +59684,139 @@ function turnedTile(cp, turns, mirror) {
   }
   return { color: cp.color, face: f };
 }
+// ----- parts on the sides of the cubes, on the board (ברוך, 30.12:
+// "כאשר בונים בתלת מימד את הדגם הלוח צביעה לא מתעדכן") -----
+// What is built in 3D is written back to the board (syncBoardFrom3d).
+// The board shows the front, so a layer may also carry, beside b and
+// comps, what only 3D can make:
+//   sides: parts on the other faces, { type, face, r, c, i, j, … }:
+//     r, c = the cube the part sits on (in this layer), i, j = which
+//     cell of the part's own footprint that is, face as in the 3D set
+//   open: { 'r,c': [faces taken off that cube] }
+//   rot (first layer only): how the whole model is turned
+// Each is there only when it is needed, so older drawings are unchanged.
+// For each side: where the front's own x, y, z directions point.
+const PART_FACES = {
+  'x+': [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
+  'x-': [[0, 1, 0], [-1, 0, 0], [0, 0, 1]],
+  'y+': [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
+  'y-': [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],
+  'z+': [[1, 0, 0], [0, 0, 1], [0, -1, 0]],
+  'z-': [[1, 0, 0], [0, 0, -1], [0, 1, 0]]
+};
+// anything unknown (a broken share link) reads as the front
+function partFace(cp) { return Object.hasOwn(PART_FACES, cp.face) ? cp.face : 'y+'; }
+// the real cube cell [gx, gy, gz] of a cell of that side's own grid
+function faceCell(face, col, row, layer) {
+  const B = PART_FACES[face], at = i => B[0][i] * col + B[1][i] * layer + B[2][i] * row;
+  return [at(0), at(2), at(1)];
+}
+// and the other way round, in the cubes' own words
+function onFaceGrid(face, u) {
+  const p = [u.gx, u.gz, u.gy], along = b => b[0] * p[0] + b[1] * p[1] + b[2] * p[2];
+  const [col, layer, row] = PART_FACES[face].map(along);
+  return { gx: col, gy: row, gz: layer };
+}
+const faceDir = f => [0, 1, 2].map(i => i === 'xzy'.indexOf(f[0]) ? (f[1] === '+' ? 1 : -1) : 0);   // in cells: [gx, gy, gz]
+// the cube cells [gx, gy, gz] behind a side part of layer k
+function sideCells(cp, k) {
+  const d = compDims(cp), g = onFaceGrid(cp.face, { gx: cp.c, gy: cp.r, gz: k }), out = [];
+  for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) out.push(faceCell(cp.face, g.gx - cp.i + i, g.gy - cp.j + j, g.gz));
+  return out;
+}
+// Where a side part of layer k is seen on layer `on`: beside, above or
+// below its cube, in the cells where it really stands. A part at the
+// back is behind its cube, so it is marked on the cube itself.
+function sideRect(cp, k, on) {
+  const cells = sideCells(cp, k).filter(q => q[2] === on);
+  if (!cells.length) return null;
+  const back = cp.face === 'y-', d = back ? [0, 0] : faceDir(cp.face);
+  const cs = cells.map(q => q[0] + d[0]), rs = cells.map(q => q[1] + d[1]);
+  const c = Math.min(...cs), r = Math.min(...rs);
+  return { r: r, c: c, w: Math.max(...cs) - c + 1, h: Math.max(...rs) - r + 1, back: back };
+}
+const inRect = (q, r, c) => r >= q.r && r < q.r + q.h && c >= q.c && c < q.c + q.w;
+function sideInside(cp, k, cols, rows) {
+  const q = sideRect(cp, k, k);
+  return !!q && q.r >= 0 && q.c >= 0 && q.r + q.h <= rows && q.c + q.w <= cols &&
+    cp.r >= 0 && cp.c >= 0 && cp.r < rows && cp.c < cols;
+}
+function validSide(cp, k, cols, rows) {
+  if (!cp || !COMP_DEFS[cp.type] || isTile(cp) || cp.face === 'y+' || !TILE_FACES.includes(cp.face)) return false;
+  const d = compDims(cp);
+  return [cp.r, cp.c, cp.i, cp.j].every(Number.isInteger) && cp.i >= 0 && cp.j >= 0 && cp.i < d.w && cp.j < d.h &&
+    sideInside(cp, k, cols, rows);
+}
+// sides, open and rot of a saved layer, or nothing
+function layerExtras(L, k) {
+  const out = {}, cols = L.b[0].length, rows = L.b.length;
+  const sides = Array.isArray(L.sides) ? L.sides.filter(cp => validSide(cp, k, cols, rows)) : [];
+  if (sides.length) out.sides = sides;
+  const open = {};
+  if (L.open && typeof L.open === 'object') for (const at in L.open) {
+    const [r, c] = at.split(',').map(Number), list = TILE_FACES.filter(f => Array.isArray(L.open[at]) && L.open[at].includes(f));
+    if (L.b[r] && L.b[r][c] && list.length && list.length < 6) open[r + ',' + c] = list;
+  }
+  if (Object.keys(open).length) out.open = open;
+  if (k === 0 && cleanRot(L.rot).some(v => v !== 0)) out.rot = cleanRot(L.rot);
+  return out;
+}
+// what is left of them after a change of the cells
+function tidyExtras() {
+  for (const L of layers) {
+    if (L.open) for (const at in L.open) {
+      const [r, c] = at.split(',');
+      if (!L.b[r] || !L.b[r][c]) delete L.open[at];
+    }
+    if (L.open && !Object.keys(L.open).length) delete L.open;
+    if (L.sides && !L.sides.length) delete L.sides;
+  }
+}
+function moveExtras(L, dr, dc) {
+  for (const cp of L.sides || []) { cp.r += dr; cp.c += dc; }
+  if (L.open) L.open = Object.fromEntries(Object.entries(L.open).map(([at, f]) => {
+    const [r, c] = at.split(',').map(Number);
+    return [(r + dr) + ',' + (c + dc), f];
+  }));
+}
+// the side part seen at this cell of the open layer: { cp, layer, back }
+function sideAt(r, c) {
+  let found = null;
+  layers.forEach((L, k) => { for (const cp of L.sides || []) {
+    const q = sideRect(cp, k, activeLayer);
+    if (q && inRect(q, r, c) && (!found || found.back || found.cp.type === 'motor')) found = { cp: cp, layer: k, back: q.back };
+  } });
+  return found;
+}
+function sideText(cp) { return COMP_DEFS[cp.type].name + ' בפאה ה' + FACE_NAMES[cp.face] + '. משנים אותו בתלת־ממד, ומוחקים עם המחק'; }
+// A side part after the whole drawing was turned (turns: quarter turns
+// clockwise) or mirrored ('v' left-right, 'h'); cell maps [r, c].
+function movedSide(cp, k, cell, turns, mirror) {
+  const o = Object.assign(JSON.parse(JSON.stringify(cp)), { face: turnedTile(cp, turns, mirror).face });
+  if (mirror) {
+    setCompRot(o, mirror === 'v' ? 4 - compRot(cp) : compRot(cp));
+    if (motorOut(cp)) o.out = mirroredOut(cp, mirror);
+  } else {
+    const spin = v => turns === 1 ? [v[2], v[1], -v[0]] : [-v[2], v[1], v[0]];
+    const col = spin(PART_FACES[cp.face][0]), B = PART_FACES[o.face];
+    const along = b => col[0] * b[0] + col[1] * b[1] + col[2] * b[2];
+    const q = along(B[0]) > 0 ? 0 : along(B[0]) < 0 ? 2 : along(B[2]) < 0 ? 1 : 3;
+    if (motorOut(cp)) o.out = turnedOut(cp, q);
+    if (turnsByOrient(cp)) { if (q % 2) o.orient = cp.orient === 'h' ? 'v' : 'h'; }
+    else setCompRot(o, compRot(cp) + q);
+  }
+  const grid = q => { const m = cell(q[1], q[0]); return onFaceGrid(o.face, { gx: m[1], gy: m[0], gz: q[2] }); };
+  const all = sideCells(cp, k).map(grid), own = grid([cp.c, cp.r, k]);
+  [o.r, o.c] = cell(cp.r, cp.c);
+  o.i = own.gx - Math.min(...all.map(g => g.gx));
+  o.j = own.gy - Math.min(...all.map(g => g.gy));
+  return o;
+}
+function sidesClash(a, b, k) {
+  if (a.face !== b.face) return false;
+  const keys = new Set(sideCells(a, k).map(q => q.join()));
+  return sideCells(b, k).some(q => keys.has(q.join()));
+}
 function tilesText(n) { return n ? ' · ' + (n === 1 ? 'קליקס בודד אחד' : n + ' קליקסים בודדים') : ''; }
 // Session 15: a motor's footprint depends on its orientation —
 // On screen the words describe the shape: 'v' is shown as מאוזן (lying
@@ -59796,13 +59929,14 @@ function layersFromSaved(parsed) {
       for (const L of parsed.layers) {
         if (!L || !validBoard(L.b) || L.b[0].length !== parsed.layers[0].b[0].length ||
             L.b.length !== parsed.layers[0].b.length) return null;
-        ls.push({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(cp => validCompIn(cp, L.b[0].length, L.b.length)) });
+        ls.push(Object.assign({ b: L.b, comps: (Array.isArray(L.comps) ? L.comps : []).filter(cp => validCompIn(cp, L.b[0].length, L.b.length)) },
+          layerExtras(L, ls.length)));
       }
       let a = parsed.activeLayer | 0;
       if (a < 0 || a >= ls.length) a = 0;
       // session 30: sanitize controller LED drawings on load — a
       // malformed one is dropped, never a reason to lose a model
-      for (const L of ls) for (const cp of L.comps) {
+      for (const L of ls) for (const cp of L.comps.concat(L.sides || [])) {
         if (cp.type === 'controller' && cp.led) {
           const d = normalizeLedDrawing(cp.led);
           if (d) cp.led = d; else delete cp.led;
@@ -59843,6 +59977,7 @@ function setOpenModel(k) {
 function saveBoard() {
   model3dStale = true;   // any board change invalidates the built 3D set
   syncActive();
+  tidyExtras();
   if (window.groupSvgEl && placing && placing.kind === 'move') return;   // the device keeps the whole drawing until it is placed
   try {
     localStorage.setItem(LS_KEY, boardStateJSON());
@@ -59859,7 +59994,7 @@ function countBoard() {
   return layers.reduce((n, L) => n + countLayerCells(L), 0);
 }
 function totalComps() {
-  return layers.reduce((n, L) => n + L.comps.length, 0);
+  return layers.reduce((n, L) => n + L.comps.length + (L.sides || []).length, 0);
 }
 function totalTiles() {
   return layers.reduce((n, L) => n + L.comps.filter(isTile).length, 0);
@@ -59874,7 +60009,7 @@ function compAtIn(list, r, c) {
   for (const cp of list) {
     const d = compDims(cp);
     if (r >= cp.r && r < cp.r + d.h && c >= cp.c && c < cp.c + d.w) {
-      if (!found) found = cp;
+      if (!found || isTile(found)) found = cp;      // a part may stand on a single Clics
       else if (AXLE_PARTS.includes(cp.type) && found.type === 'motor') found = cp;
     }
   }
@@ -59989,7 +60124,7 @@ function rgbCss(id) {
   return 'rgb(' + Math.round(c[0] * 255) + ',' + Math.round(c[1] * 255) + ',' + Math.round(c[2] * 255) + ')';
 }
 
-const MAX_LAYERS = 6;
+const MAX_LAYERS = 24;               // room for what is built in 3D
 const initState = loadState();
 let layers = initState.layers;
 let activeLayer = initState.activeLayer;
@@ -60074,7 +60209,7 @@ let compType = null;               // selected component type when paintTool==='
 let painting = false;
 let erasing = false;               // a right-button erase stroke is in progress
 let boardMode = 'paint';           // 'paint' | 'scroll' — scroll lets the page scroll
-let board3dEdits = false;          // the open drawing's 3D set was changed by hand in the 3D view
+let board3dEdits = false;          // the 3D set has changes the board has no room for (syncBoardFrom3d)
 let model3dStale = true;           // board changed since the 3D set was built/edited
 
 // ----- board UI -----
@@ -60335,6 +60470,54 @@ function compPicOnCanvas(ctx, cp, at, x, y, q) {
   }
   ctx.restore();
 }
+// a side part, in its cells beside the cube, with a thick line on the
+// edge that touches the cube; at the back: a small one on the cube
+function sidePlace(cp, k, on) {
+  const q = sideRect(cp, k, on), d = compDims(cp);
+  if (!q) return null;
+  const s = q.back ? 0.68 : 1, w = q.w * s, h = q.h * s;
+  const x = q.c + q.w - w - (q.back ? 0.04 : 0), y = q.r + (q.back ? 0.04 : 0);      // y = its bottom, in rows
+  return { q: q, x: x, y: y, w: w, h: h, scale: Math.min(w / d.w, h / d.h) * 0.84,
+    cp: Object.assign({}, cp, { r: 0, c: 0 }) };
+}
+function sideEdge(p, face, y) {      // y = the top of the place on the page
+  const m = 0.07;
+  return face === 'x+' ? [p.x + m, y, p.x + m, y + p.h] : face === 'x-' ? [p.x + p.w - m, y, p.x + p.w - m, y + p.h]
+    : face === 'z+' ? [p.x, y + p.h - m, p.x + p.w, y + p.h - m] : face === 'z-' ? [p.x, y + m, p.x + p.w, y + m] : null;
+}
+const SIDE_LINE = '#1565c0';
+function drawSides() {
+  const all = [];
+  layers.forEach((L, k) => compsBackToFront(L.sides || []).forEach(cp => {
+    const p = sidePlace(cp, k, activeLayer);
+    if (p) all.push(p);
+  }));
+  all.sort((a, b) => (b.cp.type === 'motor') - (a.cp.type === 'motor'));
+  return all.map(p => {
+    const d = compDims(p.cp), y = ROWS - p.y - p.h, e = sideEdge(p, p.cp.face, y);
+    return '<rect x="' + (p.x + 0.05) + '" y="' + (y + 0.05) + '" width="' + (p.w - 0.1) + '" height="' + (p.h - 0.1) + '" rx="0.12" fill="#e3effb" stroke="' +
+      SIDE_LINE + '" stroke-width="0.05" stroke-dasharray="0.14 0.1"/>' +
+      (e ? '<path d="M' + e[0] + ' ' + e[1] + 'L' + e[2] + ' ' + e[3] + '" stroke="' + SIDE_LINE + '" stroke-width="0.14"/>' : '') +
+      '<g transform="translate(' + (p.x + p.w / 2) + ' ' + (y + p.h / 2) + ') scale(' + p.scale + ') translate(' + -d.w / 2 + ' ' + (d.h / 2 - ROWS) + ')">' +
+      compPicSvg(p.cp, compPicAt([p.cp], p.cp, () => false)) + '</g>';
+  }).join('');
+}
+// faces that were taken off a painted cube: a dashed white edge, and an
+// open front shows the inside
+function drawOpenFaces() {
+  const L = layers[activeLayer];
+  let out = '';
+  for (const at in L.open || {}) {
+    const [r, c] = at.split(',').map(Number);
+    if (!board[r][c]) continue;
+    const y = ROWS - 1 - r, f = L.open[at], a = 0.09, z = 0.91;
+    if (f.includes('y+')) out += '<rect x="' + (c + 0.2) + '" y="' + (y + 0.2) + '" width="0.6" height="0.6" rx="0.08" fill="#ffffff" fill-opacity="' + (f.includes('y-') ? 0.95 : 0.6) + '"/>';
+    const edge = { 'x+': [z, 0, z, 1], 'x-': [a, 0, a, 1], 'z+': [0, a, 1, a], 'z-': [0, z, 1, z] };
+    for (const k in edge) if (f.includes(k)) out += '<path d="M' + (c + edge[k][0]) + ' ' + (y + edge[k][1]) + 'L' + (c + edge[k][2]) + ' ' + (y + edge[k][3]) +
+      '" stroke="#ffffff" stroke-width="0.18" stroke-dasharray="0.2 0.12"/>';
+  }
+  return out;
+}
 // All the pictures of the board, in one SVG over the cells. The other
 // shown layers' parts are faint, and only where their cells show through.
 let compSvgShown = '', compPicsWait = false;
@@ -60358,6 +60541,7 @@ function drawCompPics() {
       compPicSvg(cp, compPicAt(g.L.comps, cp, (r, c) => g.L.b[r][c])) + '</g>';
   }
   if (out) out = '<g opacity="0.35">' + out + '</g>';
+  out += drawOpenFaces() + drawSides();
   for (const cp of compsBackToFront(components)) {
     const at = compPicAt(components, cp, (r, c) => board[r][c]);
     if (cp.type === 'turntable') at.held = attachedCubeColor(cp);
@@ -60763,7 +60947,13 @@ function placeComp(type, r, c) {
   renderBoard();
 }
 function eraseAt(r, c) {
-  const cp = compAt(r, c);
+  const cp = compAt(r, c), side = cp ? null : sideAt(r, c);
+  if (side) {
+    layers[side.layer].sides = layers[side.layer].sides.filter(x => x !== side.cp);
+    saveBoard();
+    renderBoard();
+    return;
+  }
   // session 27: erasing a rope's winch motor, or ANY cube of its
   // load, removes the rope — inside the same undo step, so one
   // חזור restores the part and the rope together.
@@ -61061,6 +61251,12 @@ function paintAt(x, y, isDown) {
     if (isDown) handleRopeTap(r, c);
     return;
   }
+  // parts of the other faces stand here: they are changed in 3D
+  const side = paintTool !== 'erase' && !compAt(r, c) && sideAt(r, c);
+  if (side && (!side.back || paintTool === 'select' || paintTool === 'turn')) {
+    if (isDown) selMessage(sideText(side.cp));
+    return;
+  }
   if (paintTool === 'select') {
     if (isDown) selectCompAt(r, c);
     return;
@@ -61301,7 +61497,7 @@ function renderLayerList() {
 function updateLayerCounts() {
   document.querySelectorAll('#layerList .layerCount').forEach((el, k) => {
     if (!layers[k]) return;
-    const n = countLayerCells(layers[k]), t = layers[k].comps.filter(isTile).length, m = layers[k].comps.length - t;
+    const n = countLayerCells(layers[k]), t = layers[k].comps.filter(isTile).length, m = layers[k].comps.length - t + (layers[k].sides || []).length;
     el.textContent = (n === 1 ? 'קובייה אחת' : n + ' קוביות') +
       (m ? ' · ' + (m === 1 ? 'רכיב אחד' : m + ' רכיבים') : '') + tilesText(t);
   });
@@ -61336,6 +61532,7 @@ function deleteLayer() {
   if (layers.length <= 1) return;
   const snap = snapshotState();
   syncActive();
+  if (activeLayer === 0 && layers[0].rot) layers[1].rot = layers[0].rot;
   layers.splice(activeLayer, 1);
   layerHidden.splice(activeLayer, 1);
   if (activeLayer >= layers.length) activeLayer = layers.length - 1;
@@ -62111,6 +62308,7 @@ function hideMore() {
 }
 function openPaintPanel() {
   if (['solo', 'part', 'dup'].includes(editMode)) setEditMode(null);
+  syncBoardFrom3d();
   hideHome();
   barEl.classList.remove('barHidden');   // class state only — while the
                                           // paint screen is open the bar
@@ -62123,6 +62321,7 @@ function openPaintPanel() {
   hideMore();
   paintMainEl.scrollTop = 0;
   requestAnimationFrame(fitGrid);
+  tellBoardChanges();
 }
 function exitPaintPanel() {
   cancelPlacing();
@@ -64309,28 +64508,6 @@ function updatePaintInfo() {
 // meets a wheel, a wheel pair and its axle, the rotating part) holds
 // there unchanged. The part's mesh then hangs in a holder that turns it
 // back to its real place.
-// For each side: where the front's own x, y, z directions point.
-const PART_FACES = {
-  'x+': [[0, -1, 0], [1, 0, 0], [0, 0, 1]],
-  'x-': [[0, 1, 0], [-1, 0, 0], [0, 0, 1]],
-  'y+': [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
-  'y-': [[-1, 0, 0], [0, -1, 0], [0, 0, 1]],
-  'z+': [[1, 0, 0], [0, 0, 1], [0, -1, 0]],
-  'z-': [[1, 0, 0], [0, 0, -1], [0, 1, 0]]
-};
-// anything unknown (a broken share link) reads as the front
-function partFace(cp) { return Object.hasOwn(PART_FACES, cp.face) ? cp.face : 'y+'; }
-// the real cube cell [gx, gy, gz] of a cell of that side's own grid
-function faceCell(face, col, row, layer) {
-  const B = PART_FACES[face], at = i => B[0][i] * col + B[1][i] * layer + B[2][i] * row;
-  return [at(0), at(2), at(1)];
-}
-// and the other way round, in the cubes' own words
-function onFaceGrid(face, u) {
-  const p = [u.gx, u.gz, u.gy], along = b => b[0] * p[0] + b[1] * p[1] + b[2] * p[2];
-  const [col, layer, row] = PART_FACES[face].map(along);
-  return { gx: col, gy: row, gz: layer };
-}
 // a set's parts, side by side: { face, comps, all }
 function faceSets(set) {
   const all = {};
@@ -65015,6 +65192,7 @@ function fallRider(rd, dt) {
 }
 function buildPaintModelFromSet(set) {
   if (dup) dup.hold = null;                   // a group being placed goes with the old model
+  if (['solo', 'part', 'dup'].includes(editMode)) setEditMode(null);     // while the old model is still there
   modelSound = cleanSnd(set.snd);
   if (window.__prog) window.__prog.leave();   // a program runs on the model it started with
   restartSeqs();
@@ -65029,7 +65207,6 @@ function buildPaintModelFromSet(set) {
   freeWheels = [];
   turntableSpinners = [];
   springs = [];
-  if (['solo', 'part', 'dup'].includes(editMode)) setEditMode(null);
   resetHistory3d();          // a freshly built model starts a new history
   clearFaceMarks();
   paintTilt = new THREE.Group();
@@ -65055,6 +65232,7 @@ function buildPaintModelFromSet(set) {
   addSpinGroup(paintRoot, paintTilt);
   if (set.rot) applyModelRot(paintRoot, cleanRot(set.rot));
   roots['paint_model'] = paintRoot;
+  linkBoard(set);
   showPaintModel();
   if (motorsOn) { startCruise(); if (driveLane) frameModel(); }
 }
@@ -65173,7 +65351,10 @@ function setFromLayers(ls) {
     const L = ls[k];
     for (let r = 0; r < L.b.length; r++) {
       for (let c = 0; c < L.b[r].length; c++) {
-        if (L.b[r][c]) cubes.push({ gx: c, gy: r, gz: k, color: L.b[r][c] });
+        if (!L.b[r][c]) continue;
+        const cu = { gx: c, gy: r, gz: k, color: L.b[r][c] }, open = L.open && cleanOpen(L.open[r + ',' + c]);
+        if (open && open.length) cu.open = open;
+        cubes.push(cu);
       }
     }
     for (const cp of L.comps) {
@@ -65182,7 +65363,8 @@ function setFromLayers(ls) {
         continue;
       }
       const def = compDims(cp);
-      const o = { type: cp.type, x: (cp.c + (def.w - 1) / 2) * PITCH, y: k * PITCH, z: cp.r * PITCH };
+      const o = Object.assign(JSON.parse(JSON.stringify(cp)), { x: (cp.c + (def.w - 1) / 2) * PITCH, y: k * PITCH, z: cp.r * PITCH });
+      for (const f of ['r', 'c', 'rot']) delete o[f];
       if (cp.type === 'lamp') o.color = lampColorId(cp);
       if (cp.type === 'motor') o.orient = cp.orient === 'h' ? 'h' : 'v';
       if (compRot(cp)) o.rot = compRot(cp);
@@ -65191,8 +65373,135 @@ function setFromLayers(ls) {
       copySeqs(cp, o);
       comps.push(o);
     }
+    for (const cp of L.sides || []) {
+      const d = compDims(cp), g = onFaceGrid(cp.face, { gx: cp.c, gy: cp.r, gz: k });
+      const o = Object.assign(JSON.parse(JSON.stringify(cp)), { x: (g.gx - cp.i + (d.w - 1) / 2) * PITCH, y: g.gz * PITCH, z: (g.gy - cp.j) * PITCH });
+      for (const f of ['r', 'c', 'i', 'j']) delete o[f];
+      comps.push(o);
+    }
   }
-  return { cubes: cubes, comps: comps };
+  const out = { cubes: cubes, comps: comps };
+  if (ls[0] && ls[0].rot) out.rot = ls[0].rot.slice();
+  return out;
+}
+// The other way round: a 3D set as layers of the board. base = the
+// least size { cols, rows, n (layers) }. The drawing keeps its place
+// unless something of it is left of, below or behind the first cell:
+// then all of it moves, by `at` cells [across, up, layers].
+// null = bigger than a board can be.
+function layersFromSet(set, base) {
+  const has = new Set(set.cubes.map(q => key3(q.gx, q.gy, q.gz)));
+  const lo = [0, 0, 0], hi = [0, 0, 0];
+  const room = (p, n = 3) => { for (let i = 0; i < n; i++) { lo[i] = Math.min(lo[i], p[i]); hi[i] = Math.max(hi[i], p[i]); } };
+  const cubes = set.cubes.map(q => { room([q.gx, q.gy, q.gz]); return { q: q, p: [q.gx, q.gy, q.gz] }; });
+  const parts = set.comps.map(cp => {
+    const a = compCellOf(cp), d = compDims(cp), face = partFace(cp);
+    // the same fields in the same order, however the set was made
+    const o = Object.fromEntries(Object.keys(cp).filter(k => !['x', 'y', 'z', 'face'].includes(k)).sort().map(k => [k, cp[k]]));
+    if (face === 'y+') {
+      room([a.col, a.row, a.layer]);
+      room([a.col + d.w - 1, a.row + d.h - 1, a.layer]);
+      return { o: o, p: [a.col, a.row, a.layer] };
+    }
+    const cells = [], out = face === 'y-' ? [0, 0] : faceDir(face);
+    for (let i = 0; i < d.w; i++) for (let j = 0; j < d.h; j++) cells.push({ i: i, j: j, p: faceCell(face, a.col + i, a.row + j, a.layer) });
+    const on = cells.find(q => has.has(key3(...q.p))) || cells[0];
+    room(on.p);
+    for (const q of cells) room([q.p[0] + out[0], q.p[1] + out[1]], 2);
+    return { o: Object.assign(o, { face: face, i: on.i, j: on.j }), p: on.p, side: true };
+  });
+  const at = lo.map(v => -v), size = hi.map((v, i) => v + at[i] + 1);
+  if (size[0] > MAX_COLS || size[1] > MAX_ROWS || size[2] > MAX_LAYERS) return null;
+  const cols = Math.max(size[0], base.cols), rows = Math.max(size[1], base.rows);
+  const ls = Array.from({ length: Math.max(size[2], base.n) }, () => ({ b: emptyBoard(cols, rows), comps: [] }));
+  const seen = [];                   // [its layer in 3D, itself], to tell what changed
+  for (const { q, p } of cubes) {
+    const L = ls[p[2] + at[2]], r = p[1] + at[1], c = p[0] + at[0], face = singleFace(q.open), open = cleanOpen(q.open);
+    seen.push([p[2], JSON.stringify([p, q.color, open])]);
+    if (face) { L.comps.push({ type: 'tile', r: r, c: c, color: q.color, face: face }); continue; }
+    L.b[r][c] = q.color;
+    if (open.length) (L.open = L.open || {})[r + ',' + c] = TILE_FACES.filter(f => open.includes(f));
+  }
+  for (const { o, p, side } of parts) {
+    const L = ls[p[2] + at[2]];
+    seen.push([p[2], JSON.stringify([p, o])]);
+    (side ? (L.sides = L.sides || []) : L.comps).push(JSON.parse(JSON.stringify(Object.assign({}, o, { r: p[1] + at[1], c: p[0] + at[0] }))));
+  }
+  const rot = cleanRot(set.rot);
+  if (rot.some(v => v !== 0)) ls[0].rot = rot;
+  const ref = q => ({ layer: q.layer + at[2], r: q.r + at[1], c: q.c + at[0] });
+  for (const L of ls) for (const f of ['sides', 'open', 'rot']) if (L[f]) { const v = L[f]; delete L[f]; L[f] = v; }   // in the order of layerExtras
+  return { layers: ls, ropes: (set.ropes || []).map(x => ({ motor: ref(x.motor), anchor: ref(x.anchor), cells: JSON.parse(JSON.stringify(x.cells)) })),
+    at: at, seen: seen };
+}
+// ----- the board follows the 3D view (ברוך, 30.12) -----
+// Every finished change in 3D is written to the board at once, so it is
+// kept on the device too, and building again from the board loses
+// nothing. All that was done in 3D since the board was last open is ONE
+// step of the board's undo. A model that is shown but is not the
+// board's drawing (model3dStale: Alpha's example robots) is left alone.
+let boardLink = null;    // the board as the shown model was built: { cols, rows, n, at, seen }, touched = layers (in 3D) changed since
+let syncSnap = null;               // the board as the last sync left it
+const touchedLayers = new Set();
+function linkBoard(set) {
+  boardLink = { cols: COLS, rows: ROWS, n: layers.length, at: [0, 0, 0], seen: (layersFromSet(set, { cols: 1, rows: 1, n: 1 }) || { seen: [] }).seen };
+  touchedLayers.clear();
+  syncActive();
+  boardLink.first = JSON.stringify([layers, ropes]);
+  boardLink.firstKey = boardKey(boardInSetOrder());
+}
+const boardKey = st => st && JSON.stringify([st.layers, st.ropes]);
+// the drawing as layersFromSet would write it
+function boardInSetOrder() {
+  return layersFromSet(Object.assign(setFromLayers(layers), { ropes: ropes }), { cols: COLS, rows: ROWS, n: layers.length });
+}
+function syncBoardFrom3d(quiet) {
+  if (model3dStale || !paintRoot || !boardLink) return;
+  syncActive();
+  const set = serializePaintModel(), to = layersFromSet(set, boardLink);
+  if (!to) {
+    if (!board3dEdits) showToast('הדגם גדול מהלוח, ולכן השינויים נשמרים רק בתלת־ממד');
+    board3dEdits = true;
+    return;
+  }
+  board3dEdits = false;
+  const key = boardKey(to);
+  if (key === boardKey(boardInSetOrder())) return;
+  const was = new Set(boardLink.seen.map(x => x[1])), is = new Set(to.seen.map(x => x[1]));
+  for (const [k] of to.seen.filter(x => !was.has(x[1])).concat(boardLink.seen.filter(x => !is.has(x[1])))) {
+    touchedLayers.delete(k);         // the latest one comes last
+    touchedLayers.add(k);
+  }
+  const snap = snapshotState(), sameRun = snap === syncSnap && undoStack.length > 0, up = to.at[2] - boardLink.at[2];
+  // all taken back: the drawing exactly as it was
+  [layers, ropes] = key === boardLink.firstKey ? JSON.parse(boardLink.first) : [to.layers, to.ropes];
+  ropePick = null;
+  activeLayer = Math.max(0, Math.min(layers.length - 1, activeLayer + up));
+  layerHidden = layers.map((L, k) => !!layerHidden[k - up]);
+  Object.assign(boardLink, { at: to.at, seen: to.seen });
+  bindActive();
+  saveBoard();
+  model3dStale = false;              // the board is what is shown
+  if (!quiet) {
+    if (!sameRun) pushUndo(snap);
+    syncSnap = snapshotState();
+    if (undoStack[undoStack.length - 1] === syncSnap) {      // everything was taken back in 3D
+      undoStack.pop();
+      syncSnap = null;
+      refreshUndoBtns();
+    }
+  }
+  renderBoard();
+}
+// The board opens on a layer that was changed in 3D, and says which
+function tellBoardChanges() {
+  if (!touchedLayers.size || model3dStale || board3dEdits) return;
+  const list = [...touchedLayers].map(k => k + boardLink.at[2]).filter(k => k >= 0 && k < layers.length);
+  touchedLayers.clear();
+  if (!list.length) return;
+  if (!list.includes(activeLayer)) setActiveLayer(list[list.length - 1]);
+  const names = list.map(k => k + 1).sort((a, b) => a - b);
+  showToast('הלוח עודכן מהתלת־ממד' + (layers.length > 1 ? ' · ' + (names.length > 1 ? 'שכבות ' + names.join(', ') : 'שכבה ' + names[0]) : ''));
 }
 function generateFromBoard() {
   if (countBoard() === 0 && totalComps() === 0) {
@@ -65245,7 +65554,7 @@ document.getElementById('generateBtn').addEventListener('click', generateFromBoa
 // ----- 3D cube editing (tap = edit, drag = orbit) -----
 function setEditMode(m) {
   editMode = (editMode === m) ? null : m;
-  if (editMode !== 'solo') endSolo();
+  if (editMode !== 'solo' && solo) { endSolo(); syncBoardFrom3d(); }
   if (editMode !== 'dup') endDup();
   if (editMode !== 'part') endParts();
   if (editMode) setRotMode(false);           // the two bars share the same place, and so do the taps
@@ -65440,7 +65749,6 @@ function modelRoom(skip) {
   lo[1] = Math.max(0, lo[1]);
   return { lo: lo, hi: hi };
 }
-const faceDir = f => [0, 1, 2].map(i => i === 'xzy'.indexOf(f[0]) ? (f[1] === '+' ? 1 : -1) : 0);   // in cells: [gx, gy, gz]
 const faceAcross = f => f[0] + (f[1] === '+' ? '-' : '+');
 // Where a Clics asked to be on `face` of `cell` can stand: in an empty
 // cell, or where an open cube of its colour misses that face. A cube has
@@ -65991,6 +66299,7 @@ function cancelHold() {            // as if nothing was done
   if (h.off) showSet(JSON.parse(h.pre), h.items.comps.length);
   paintRoot.userData.sphere.radius = h.radius;
   updatePaintInfo();
+  syncBoardFrom3d();               // a model saved meanwhile had it on the board
   for (const q of h.keys) {        // back to choosing, with the same ones marked
     const mesh = q.k ? paintCubes.get(q.k) : paintCompMeshes[q.i];
     if (mesh) addDupMark(mesh, q.face || null);
@@ -66118,8 +66427,7 @@ window.addEventListener('keydown', e => {
 // A part is chosen in the bar, and every tap on a side of a cube puts
 // one there. A tap on a part that is already on the model picks it, to
 // be turned or removed. A wheel or a rotating part tapped onto a motor
-// is mounted on its axle. Like every 3D edit this changes the 3D model
-// and not the board.
+// is mounted on its axle.
 const partBarEl = document.getElementById('partBar');
 const FEMALE_PARTS = new Set(['lamp']);
 const partLine = new THREE.LineSegments(new THREE.BufferGeometry(), soloLine.material);
@@ -66786,11 +67094,11 @@ function refreshUndoBtns3d() {
 }
 function pushUndo3d(preSnap) {
   if (preSnap === snapshot3d()) return;
-  if (!model3dStale) board3dEdits = true;
   undoStack3d.push(preSnap);
   while (undoStack3d.length > UNDO_CAP) undoStack3d.shift();
   redoStack3d = [];
   refreshUndoBtns3d();
+  syncBoardFrom3d();
 }
 function applySnapshot3d(snap, force) {
   const set = JSON.parse(snap);
@@ -66825,6 +67133,7 @@ function undo3d() {
   faceLikeBoard();
   if (paintRoot.userData.partsEdited) settleModel();
   refreshUndoBtns3d();
+  syncBoardFrom3d();
 }
 function redo3d() {
   if (!redoStack3d.length) return;
@@ -66836,6 +67145,7 @@ function redo3d() {
   faceLikeBoard();
   if (paintRoot.userData.partsEdited) settleModel();
   refreshUndoBtns3d();
+  syncBoardFrom3d();
 }
 function resetHistory3d() {
   board3dEdits = false;
@@ -66982,7 +67292,7 @@ function entryCounts(e) {
   const norm = entryLayers(e);
   if (!norm) return { cubes: 0, comps: 0, tiles: 0 };
   let n = 0, cp = 0, t = 0;
-  for (const L of norm.layers) { n += countLayerCells(L); cp += L.comps.length; t += L.comps.filter(isTile).length; }
+  for (const L of norm.layers) { n += countLayerCells(L); cp += L.comps.length + (L.sides || []).length; t += L.comps.filter(isTile).length; }
   return { cubes: n, comps: cp - t, tiles: t };
 }
 function fmtDate(iso) {
@@ -67033,6 +67343,7 @@ function renderLibrary() {
 // (same entry, fresh date) instead of creating a duplicate.
 // what is on the board, or in the 3D view, as a saved model
 function entryNow(name, from) {
+  syncBoardFrom3d();
   syncActive();
   // a model chosen for programming is not the board's drawing: saved
   // from the 3D view, it is saved as what is shown there
@@ -67094,6 +67405,8 @@ function loadEntry(entry, of) {      // of: see openModel
   if (entry.model3d) {
     buildPaintModelFromSet(JSON.parse(JSON.stringify(entry.model3d)));
     model3dStale = false;
+    syncBoardFrom3d(true);           // models saved before the board followed the 3D view
+    homeOpened = homeLayersKey(layers);
   } else {
     openPaintPanel();
   }
@@ -67228,7 +67541,7 @@ function askSave(from) {
   } else openSaveForm(from, en ? en.name : '');
 }
 function replaceNote(entry, shown) {
-  const lost = !shown && model3dStale && entry.model3d && hasHandWork(entry.model3d, entryLayers(entry).layers);
+  const lost = !shown && model3dStale && entry.model3d && board3dEdits;
   return 'הגרסה הקודמת של הדגם תימחק, והגרסה שלפניכם תישמר במקומה.' +
     (lost ? ' שינויים שנעשו קודם רק בתלת־ממד יימחקו.' : '');
 }
@@ -67522,7 +67835,7 @@ function copyNamesList() {
 document.querySelectorAll('.adminCopyNames').forEach(b => b.addEventListener('click', copyNamesList));
 const isRemoved = en => !isMine(en) && siteRemoved.has(nameKey(en));
 const hasParts = en => en.kind === 'saved' && (en.entry.model3d ? en.entry.model3d.comps.length > 0 :
-  (Array.isArray(en.entry.board.layers) ? en.entry.board.layers : [en.entry.board]).some(L => L && Array.isArray(L.comps) && L.comps.length > 0));
+  (Array.isArray(en.entry.board.layers) ? en.entry.board.layers : [en.entry.board]).some(L => L && ((Array.isArray(L.comps) && L.comps.length > 0) || (Array.isArray(L.sides) && L.sides.length > 0))));
 function galleryEntries() { return everyEntry().filter(en => !isRemoved(en)); }
 function everyEntry() {            // with the ones deleted from the site
   const list = [];
@@ -68346,17 +68659,19 @@ document.getElementById('placeTurn').addEventListener('click', () => {
 // into the drawing as ONE undo step; "ביטול" puts everything back,
 // the board's size included. Its first layer goes to the open layer.
 function makeStamp(name, ls, rp) {
-  const used = ls.filter(L => L.cells.length || L.comps.length);
+  const used = ls.filter(L => L.cells.length || L.comps.length || (L.sides || []).length);
   if (!used.length) return null;
   const k0 = ls.indexOf(used[0]), k1 = ls.indexOf(used[used.length - 1]);
-  const boxes = used.flatMap(L => [...L.cells.map(q => ({ r: q.r, c: q.c, w: 1, h: 1 })), ...L.comps.map(compRectOf)]);
+  const boxes = used.flatMap(L => [...L.cells.map(q => ({ r: q.r, c: q.c, w: 1, h: 1 })), ...L.comps.map(compRectOf),
+    ...(L.sides || []).flatMap(cp => [sideRect(cp, 0, 0), { r: cp.r, c: cp.c, w: 1, h: 1 }])]);
   const min = (k, f) => boxes.reduce((n, b) => Math.min(n, b[k]), Infinity);
   const max = (k, d) => boxes.reduce((n, b) => Math.max(n, b[k] + b[d]), -Infinity);
   const r0 = min('r'), c0 = min('c');
   const at = ref => ({ layer: ref.layer - k0, r: ref.r - r0, c: ref.c - c0 });
   return { name: name, w: max('c', 'w') - c0, h: max('r', 'h') - r0,
     layers: ls.slice(k0, k1 + 1).map(L => ({
-      cells: L.cells.map(q => ({ r: q.r - r0, c: q.c - c0, color: q.color })),
+      cells: L.cells.map(q => Object.assign({}, q, { r: q.r - r0, c: q.c - c0 })),
+      sides: (L.sides || []).map(cp => Object.assign({}, cp, { r: cp.r - r0, c: cp.c - c0 })),
       comps: L.comps.map(cp => Object.assign({}, cp, { r: cp.r - r0, c: cp.c - c0 })) })),
     ropes: (rp || []).map(x => ({ motor: at(x.motor), anchor: at(x.anchor), cells: x.cells })) };
 }
@@ -68388,22 +68703,10 @@ function stampOfEntry(en) {
   if (en.kind !== 'saved') return makeStamp(en.name, [{ cells: cellsOfRows(readyRows(en)), comps: [] }]);
   const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
   if (!norm) return null;
-  const ls = norm.layers.map(L => ({ cells: cellsOfRows(L.b), comps: L.comps }));
-  // cubes added or removed in 3D are only in the saved 3D set, whose
-  // coordinates are the board's own
-  const cubes = en.entry.model3d ? en.entry.model3d.cubes : [];
-  const back = cubes.reduce((n, q) => Math.min(n, q.gz), 0);
-  const depth = cubes.reduce((n, q) => Math.max(n, q.gz + 1), ls.length) - back;
-  if (!cubes.length || depth > MAX_LAYERS) return makeStamp(en.name, ls, norm.ropes);
-  const out = Array.from({ length: depth }, (_, k) => ({ cells: [], comps: ls[k + back] ? ls[k + back].comps.filter(cp => !isTile(cp)) : [] }));
-  for (const q of cubes) {
-    const face = singleFace(q.open);
-    if (face) out[q.gz - back].comps.push({ type: 'tile', r: q.gy, c: q.gx, color: q.color, face: face });
-    else out[q.gz - back].cells.push({ r: q.gy, c: q.gx, color: q.color });
-  }
-  return makeStamp(en.name, out, norm.ropes.map(x => ({ cells: x.cells,
-    motor: Object.assign({}, x.motor, { layer: x.motor.layer - back }),
-    anchor: Object.assign({}, x.anchor, { layer: x.anchor.layer - back }) })));
+  const st = (en.entry.model3d && layersFromSet(en.entry.model3d, { cols: 1, rows: 1, n: 1 })) || norm;
+  return makeStamp(en.name, st.layers.map(L => ({
+    cells: cellsOfRows(L.b).map(q => Object.assign(q, L.open && L.open[q.r + ',' + q.c] && { open: L.open[q.r + ',' + q.c] })),
+    comps: L.comps, sides: L.sides })), st.ropes);
 }
 function addEntryToBoard(en) {
   const stamp = stampOfEntry(en);
@@ -68444,7 +68747,7 @@ function drawStamp() {
   stampEl.width = s.w * q;
   stampEl.height = s.h * q;
   // the open layer is what the board shows on top, so it goes last
-  for (const L of s.layers.slice().reverse()) {
+  s.layers.map((L, k) => [L, k]).reverse().forEach(([L, k]) => {
     for (const u of L.cells) {
       ctx.fillStyle = rgbCss(u.color);
       ctx.fillRect(u.c * q + 2, (s.h - 1 - u.r) * q + 2, q - 4, q - 4);
@@ -68452,7 +68755,26 @@ function drawStamp() {
     for (const cp of compsBackToFront(L.comps))
       compPicOnCanvas(ctx, cp, compPicAt(L.comps, cp, (r, c) => L.cells.some(u => u.r === r && u.c === c)),
         cp.c * q, (s.h - cp.r - compDims(cp).h) * q, q);
-  }
+    for (const cp of compsBackToFront(L.sides)) {
+      const p = sidePlace(cp, k, k), d = compDims(cp), x = p.x * q, y = (s.h - p.y - p.h) * q, e = sideEdge(p, cp.face, s.h - p.y - p.h);
+      ctx.fillStyle = '#e3effb';
+      ctx.fillRect(x + 2, y + 2, p.w * q - 4, p.h * q - 4);
+      ctx.fillStyle = SIDE_LINE;
+      if (e) ctx.fillRect(Math.min(e[0], e[2]) * q - 3, Math.min(e[1], e[3]) * q - 3, Math.abs(e[2] - e[0]) * q + 6, Math.abs(e[3] - e[1]) * q + 6);
+      const z = q * p.scale;
+      compPicOnCanvas(ctx, p.cp, compPicAt([p.cp], p.cp, () => false), x + (p.w * q - d.w * z) / 2, y + (p.h * q - d.h * z) / 2, z);
+    }
+  });
+}
+// a side part of the drawing (layer k) that this layer of the stamp covers
+function stampOverSide(cp, k, S) {
+  const q = sideRect(cp, k, k), p = placing;
+  return S.cells.some(u => (u.r + p.r === cp.r && u.c + p.c === cp.c) || inRect(q, u.r + p.r, u.c + p.c)) ||
+    S.comps.some(o => rectsOverlap(stampRect(o), q)) || S.sides.some(o => rectsOverlap(q, stampSide(o)));
+}
+function stampSide(o) {
+  const q = sideRect(o, 0, 0);
+  return { r: q.r + placing.r, c: q.c + placing.c, w: q.w, h: q.h };
 }
 function moveStamp(r, c) {
   const s = placing.stamp;
@@ -68484,6 +68806,7 @@ function coveredCells() {
     n += L.comps.filter(cp => S.comps.some(o => stampCovers(o, cp)) ||
       (isTile(cp) && S.cells.some(u => u.r + p.r === cp.r && u.c + p.c === cp.c))).length;
     n += S.comps.filter(o => isTile(o) && L.b[o.r + p.r][o.c + p.c]).length;
+    n += (L.sides || []).filter(cp => stampOverSide(cp, k0 + i, S)).length;
   });
   return n;
 }
@@ -68512,6 +68835,10 @@ function placeFree() {
     L.b.forEach((row, r) => row.forEach((v, c) => { if (v) taken[r][c] = 1; }));
     for (const cp of L.comps) {
       const q = compRectOf(cp);
+      for (let r = q.r; r < q.r + q.h; r++) for (let c = q.c; c < q.c + q.w; c++) taken[r][c] = 1;
+    }
+    for (const cp of L.sides || []) {
+      const q = sideRect(cp, 0, 0);
       for (let r = q.r; r < q.r + q.h; r++) for (let c = q.c; c < q.c + q.w; c++) taken[r][c] = 1;
     }
   }
@@ -68552,6 +68879,7 @@ function slideDrawing(dc, dr) {
     L.b.forEach((row, r) => row.forEach((v, c) => { if (v) nb[r + dr][c + dc] = v; }));
     L.b = nb;
     for (const cp of L.comps) { cp.r += dr; cp.c += dc; }
+    moveExtras(L, dr, dc);
   }
   rederiveRopes((l, r, c) => ({ layer: l, r: r + dr, c: c + dc }));
   bindActive();
@@ -68611,7 +68939,14 @@ function commitPlacing() {
   while (layers.length < k0 + s.layers.length) layers.push(emptyLayer());
   s.layers.forEach((S, i) => {
     const L = layers[k0 + i];
-    for (const u of S.cells) L.b[u.r + p.r][u.c + p.c] = u.color;
+    if (L.sides) L.sides = L.sides.filter(cp => !stampOverSide(cp, k0 + i, S));
+    if (S.sides.length) L.sides = (L.sides || []).concat(S.sides.map(cp =>
+      Object.assign(JSON.parse(JSON.stringify(cp)), { r: cp.r + p.r, c: cp.c + p.c })));
+    for (const u of S.cells) {
+      L.b[u.r + p.r][u.c + p.c] = u.color;
+      if (u.open) (L.open = L.open || {})[(u.r + p.r) + ',' + (u.c + p.c)] = u.open.slice();
+      else if (L.open) delete L.open[(u.r + p.r) + ',' + (u.c + p.c)];
+    }
     L.comps = L.comps.filter(cp => !S.comps.some(o => stampCovers(o, cp)) &&
       !(isTile(cp) && L.b[cp.r][cp.c]));
     for (const o of S.comps) if (isTile(o)) L.b[o.r + p.r][o.c + p.c] = null;   // one Clics instead of a cube
@@ -68743,13 +69078,18 @@ function groupStamp() {
   cleanGroup();
   const has = (k, r, c) => group.cells.has([k, r, c].join());
   const ls = layers.map((L, k) => ({ comps: L.comps.filter(cp => group.comps.has(cp)),
-    cells: cellsOfRows(L.b).filter(q => has(k, q.r, q.c)) }));
+    // a cube takes along its missing faces and what is on its other sides
+    cells: cellsOfRows(L.b).filter(q => has(k, q.r, q.c)).map(q => {
+      const open = (L.open || {})[q.r + ',' + q.c];
+      return open ? Object.assign(q, { open: open }) : q;
+    }),
+    sides: (L.sides || []).filter(cp => has(k, cp.r, cp.c)) }));
   const load = x => x.cells.filter(q => has(x.anchor.layer + q.dl, x.anchor.r + q.dr, x.anchor.c + q.dc)).length;
   const motor = x => layers[x.motor.layer].comps.some(cp => cp.type === 'motor' && group.comps.has(cp) && covers(cp, x.motor.r, x.motor.c));
   const whole = ropes.filter(x => motor(x) && load(x) === x.cells.length);
   const stamp = makeStamp('הקבוצה', ls, whole);
   if (!stamp) return null;
-  const rects = ls.flatMap(L => [...L.cells, ...L.comps]);
+  const rects = ls.flatMap(L => [...L.cells, ...L.comps, ...L.sides, ...L.sides.map(cp => sideRect(cp, 0, 0))]);
   return { stamp: cloneStamp(stamp), base: ls.findIndex(L => L.cells.length || L.comps.length),
     r: Math.min(...rects.map(q => q.r)), c: Math.min(...rects.map(q => q.c)),
     touched: ropes.filter(x => motor(x) || load(x)), cut: ropes.filter(x => (motor(x) || load(x)) && !whole.includes(x)).length };
@@ -68759,9 +69099,14 @@ function moveGroup() {
   const g = groupStamp();
   if (!g) return;
   const base = snapshotState(), stale = model3dStale;
+  model3dStale = true;             // the 3D model still holds the group: it must not come back from there
   for (const key of group.cells) { const [k, r, c] = key.split(',').map(Number); layers[k].b[r][c] = null; }
-  for (const L of layers) L.comps = L.comps.filter(cp => !group.comps.has(cp));
+  layers.forEach((L, k) => {
+    L.comps = L.comps.filter(cp => !group.comps.has(cp));
+    if (L.sides) L.sides = L.sides.filter(cp => !group.cells.has([k, cp.r, cp.c].join()));
+  });
   ropes = ropes.filter(x => !g.touched.includes(x));
+  tidyExtras();
   bindActive();
   clearGroup();
   renderBoard();
@@ -68852,6 +69197,12 @@ function paintingBBox() {
       if (cp.r < minR) minR = cp.r; if (cp.r + d.h - 1 > maxR) maxR = cp.r + d.h - 1;
       if (cp.c < minC) minC = cp.c; if (cp.c + d.w - 1 > maxC) maxC = cp.c + d.w - 1;
     }
+    for (const cp of L.sides || []) {
+      const q = sideRect(cp, 0, 0);
+      found = true;
+      minR = Math.min(minR, q.r, cp.r); maxR = Math.max(maxR, q.r + q.h - 1, cp.r);
+      minC = Math.min(minC, q.c, cp.c); maxC = Math.max(maxC, q.c + q.w - 1, cp.c);
+    }
   }
   return found ? { minR: minR, maxR: maxR, minC: minC, maxC: maxC } : null;
 }
@@ -68877,6 +69228,7 @@ function shiftPainting(dc, dr) {
       if (L.b[r][c]) nb[r + dr][c + dc] = L.b[r][c];
     L.b = nb;
     for (const cp of L.comps) { cp.r += dr; cp.c += dc; }
+    moveExtras(L, dr, dc);
   }
   rederiveRopes((l, r, c) => ({ layer: l, r: r + dr, c: c + dc }));
   bindActive();
@@ -68911,6 +69263,7 @@ function resizeBoard(cols, rows) {
       if (L.b[r][c]) nb[r + dr][c + dc] = L.b[r][c];
     L.b = nb;
     for (const cp of L.comps) { cp.r += dr; cp.c += dc; }
+    moveExtras(L, dr, dc);
   }
   bindActive();                        // COLS and ROWS follow
   rederiveRopes((l, r, c) => ({ layer: l, r: r + dr, c: c + dc }));
@@ -69008,7 +69361,17 @@ function mirrorPainting(axis) {
     for (const [r, c, col] of srcCells) {
       const r2 = axis === 'v' ? r : ROWS - 1 - r;
       const c2 = axis === 'v' ? COLS - 1 - c : c;
-      if (!L.b[r2][c2] && !L.comps.some(cp => isTile(cp) && cp.r === r2 && cp.c === c2)) L.b[r2][c2] = col;
+      if (!L.b[r2][c2] && !L.comps.some(cp => isTile(cp) && cp.r === r2 && cp.c === c2)) {
+        L.b[r2][c2] = col;
+        const f = L.open && L.open[r + ',' + c];
+        if (f) L.open[r2 + ',' + c2] = f.map(x => turnedTile({ face: x }, 0, axis).face);
+      }
+    }
+    for (const cp of (L.sides || []).slice()) {
+      const m = movedSide(cp, 0, (r, c) => axis === 'v' ? [r, COLS - 1 - c] : [ROWS - 1 - r, c], 0, axis), q = sideRect(m, 0, 0);
+      const cube = !q.back && Array.from({ length: q.w * q.h }, (_, n) => L.b[q.r + Math.floor(n / q.w)][q.c + n % q.w]).some(Boolean);
+      if (cube || L.sides.some(o => sidesClash(m, o, 0))) skipped++;
+      else L.sides.push(m);
     }
     for (const cp of L.comps.slice()) {
       const d = compDims(cp);
@@ -69069,6 +69432,7 @@ function rotatePainting(dir) {
         if (m[0] < 0 || m[0] >= ROWS || m[1] < 0 || m[1] >= COLS) return false;
       }
     }
+    if ((L.sides || []).some(cp => !sideInside(movedSide(cp, 0, mapCell, dir > 0 ? 1 : 3), 0, COLS, ROWS))) return false;
   }
   const snap = snapshotState();
   for (const L of layers) {
@@ -69076,6 +69440,9 @@ function rotatePainting(dir) {
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++)
       if (L.b[r][c]) { const m = mapCell(r, c); nb[m[0]][m[1]] = L.b[r][c]; }
     L.b = nb;
+    if (L.sides) L.sides = L.sides.map(cp => movedSide(cp, 0, mapCell, dir > 0 ? 1 : 3));
+    if (L.open) L.open = Object.fromEntries(Object.entries(L.open).map(([at, f]) =>
+      [mapCell(...at.split(',').map(Number)).join(), f.map(x => turnedTile({ face: x }, dir > 0 ? 1 : 3).face)]));
     L.comps = L.comps.map(cp => {
       const d = compDims(cp);
       let minR = 1e9, minC = 1e9;
@@ -69252,6 +69619,7 @@ function viewSharedEntry(en) {
   if (en.entry.model3d) {
     buildPaintModelFromSet(JSON.parse(JSON.stringify(en.entry.model3d)));
     model3dStale = false;
+    syncBoardFrom3d(true);
   } else {
     openPaintPanel();
   }
@@ -69452,7 +69820,7 @@ function instrDataOf(en) {
     if (en.entry.model3d) data = finalizeInstr(en.name, stepsFromSet(en.entry.model3d));
     else {
       const norm = entryLayers(en.entry);
-      data = finalizeInstr(en.name, stepsFromLayers(norm ? norm.layers : [emptyLayer()]));
+      data = finalizeInstr(en.name, norm && norm.layers.some(L => L.sides || L.open) ? stepsFromSet(setFromLayers(norm.layers)) : stepsFromLayers(norm ? norm.layers : [emptyLayer()]));
     }
     const rp = (en.entry.model3d && en.entry.model3d.ropes) || (en.entry.board && en.entry.board.ropes) || [];
     if (rp.length) { data.ropeCount = rp.length; data.ropes = validRopes(rp); }
@@ -72138,6 +72506,8 @@ Object.assign(window.__paintTest, {
   mirrorPainting: mirrorPainting,
   rotatePainting: rotatePainting,
   boardSize: () => ({ cols: COLS, rows: ROWS }),
+  boardLayers: () => { syncActive(); return JSON.parse(JSON.stringify(layers)); },
+  board3d: () => ({ stale: model3dStale, lost: board3dEdits, set: serializePaintModel(), again: setFromLayers(layers), undo: undoStack.length }),
   setBoardSize: setBoardSize,
   growBoard: growBoard,
   cellValue: (r, c) => board[r][c],
@@ -74203,23 +74573,10 @@ function progModelBar() {
 }
 // the shown set as a drawing, so that a saved model can be painted on
 function progBoardOf(set) {
-  set = Object.assign({}, set, { comps: set.comps.filter(cp => partFace(cp) === 'y+') });   // the board shows the front only
-  const cells = set.comps.map(compCellOf);
-  const max = (list, k) => list.reduce((n, q) => Math.max(n, q[k] + 1), 0);
-  const cols = Math.min(MAX_COLS, Math.max(BASE_COLS, max(set.cubes, 'gx'), max(cells, 'col') + 1));
-  const rows = Math.min(MAX_ROWS, Math.max(BASE_ROWS, max(set.cubes, 'gy'), max(cells, 'row') + 1));
-  const ls = Array.from({ length: Math.min(MAX_LAYERS, Math.max(1, max(set.cubes, 'gz'), max(cells, 'layer'))) }, () => ({ b: emptyBoard(cols, rows), comps: [] }));
-  for (const q of set.cubes) if (ls[q.gz] && ls[q.gz].b[q.gy] && q.gx >= 0 && q.gx < cols) {
-    const face = singleFace(q.open);
-    if (face) ls[q.gz].comps.push({ type: 'tile', r: q.gy, c: q.gx, color: q.color, face: face });
-    else ls[q.gz].b[q.gy][q.gx] = q.color;
-  }
-  set.comps.forEach((cp, i) => {
-    const o = Object.assign(JSON.parse(JSON.stringify(cp)), { r: cells[i].row, c: cells[i].col });
-    delete o.x; delete o.y; delete o.z;
-    if (ls[cells[i].layer]) ls[cells[i].layer].comps.push(o);
-  });
-  return { layers: ls, activeLayer: 0, ropes: JSON.parse(JSON.stringify(set.ropes || [])), snd: cleanSnd(set.snd) || undefined };
+  const usual = { cols: BASE_COLS, rows: BASE_ROWS, n: 1 };
+  const st = layersFromSet(set, usual) || layersFromSet({ comps: [],      // too big for a board: what there is room for
+    cubes: set.cubes.filter(q => q.gx >= 0 && q.gx < MAX_COLS && q.gy >= 0 && q.gy < MAX_ROWS && q.gz >= 0 && q.gz < MAX_LAYERS) }, usual);
+  return { layers: st.layers, activeLayer: 0, ropes: st.ropes, snd: cleanSnd(set.snd) || undefined };
 }
 
 // ----- opening and closing -----
@@ -75113,7 +75470,7 @@ function homeExampleState(ex) {
 // The board is saved on the device, so an example never replaces a
 // drawing without asking. A drawing that is kept elsewhere (a saved
 // model, or an example as it came) can go.
-const homeLayersKey = ls => JSON.stringify(ls.map(L => [L.b, L.comps]));
+const homeLayersKey = ls => JSON.stringify(ls.map(L => [L.b, L.comps, L.sides, L.open, L.rot]));
 let homeOpened = '';
 function homeAskFirst(replacesBoard, fn, title, yes) {
   const edited3d = undoStack3d.length > 0 &&
@@ -75163,6 +75520,8 @@ function homeBuild3d(ex) {
   if (own) {
     buildPaintModelFromSet(JSON.parse(JSON.stringify(own)));
     model3dStale = false;
+    syncBoardFrom3d(true);
+    homeOpened = homeLayersKey(layers);
   } else generateFromBoard();
   paintModelName = ex.word && !ex.edit ? ex.word : ex.name;
   updatePaintInfo();
@@ -75299,24 +75658,16 @@ function drawingOf(en) {
   for (const q of st.layers[0].cells) b[q.r][q.c + left] = q.color;
   return { layers: [{ b: b, comps: [] }], ropes: [] };
 }
-// does the 3D set hold work that the drawing does not have (cubes, faces
-// or parts changed in 3D, a turned model)?
-function hasHandWork(set, ls) {
-  if (!set) return false;
-  const text = x => [...x.cubes.map(q => [q.gx, q.gy, q.gz, q.color, (q.open || []).length].join()),
-    ...x.comps.map(q => [q.type, q.face || 'y+', q.rot || 0, ...[q.x, q.y, q.z].map(v => Math.round(v * 10))].join())].sort().join('|');
-  return cleanRot(set.rot).some(v => v !== 0) || text(set) !== text(setFromLayers(ls));
-}
 function modelEditStart(en) {
   homeAskFirst(true, () => {
     homeEditEnd();
     closeGallery();
     hideHome();
     const st = drawingOf(en), own = en.kind === 'saved' ? en.entry.model3d : null;
-    const hand = hasHandWork(own, st.layers);
     homeToBoard(null, st, checkKey(en));
     if (own) homeBuild3d({ name: en.name, edit: { model3d: own } });
-    if (hand) showToast('בדגם הזה יש שינויים שנעשו בתלת־ממד, ולכן הוא נפתח שם');
+    const hand = board3dEdits;       // it has no room on the board
+    if (hand) showToast('הדגם גדול מהלוח, ולכן הוא נפתח בתלת־ממד');
     else openPaintPanel();
     homeEditing = { en: en, hand: hand };
     homeEditBarSync();
