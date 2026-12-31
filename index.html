@@ -59739,6 +59739,13 @@ function secText(ms) { return ms / 1000 + ' שנ׳'; }
 function motorOut(o) {
   return o && (o.type || o.comp) === 'motor' && (o.out === 1 || o.out === -1) ? o.out : 0;
 }
+// the same end after the motor made q quarter turns clockwise, and in a
+// mirror ('v' = left and right change places, 'h' = up and down)
+function turnedOut(cp, q) {
+  const at = ((cp.orient === 'h' ? 1 : 0) + (cp.out === 1 ? 2 : 0) + q + 4) % 4;
+  return at > 1 ? 1 : -1;
+}
+function mirroredOut(cp, axis) { return (axis === 'v') === (cp.orient !== 'h') ? -cp.out : cp.out; }
 // the sequence in words, for the instructions page
 function seqTextOf(cp) {
   if (springLenOf(cp)) return 'עם קפיץ ספירלה באורך ' + springLenOf(cp);
@@ -67745,7 +67752,7 @@ function mirrorPainting(axis) {
       if (cp.type === 'lamp') { m.color = cp.color; copySeqs(cp, m); }
       if (cp.type === 'turntable') copySeqs(cp, m);
       if (cp.type === 'motor') m.orient = cp.orient;
-      if (motorOut(cp)) m.out = (axis === 'v') === (cp.orient !== 'h') ? -cp.out : cp.out;
+      if (motorOut(cp)) m.out = mirroredOut(cp, axis);
       if (LIES.has(cp.type) && cp.orient) m.orient = cp.orient;
       // session 33: left/right trade places in a ↔ mirror; a ↕ mirror
       // keeps parts as they are (nothing is hung upside down)
@@ -67815,7 +67822,7 @@ function rotatePainting(dir) {
       setCompRot(out, compRot(cp) + (dir > 0 ? 1 : 3));   // session 33: parts turn with the painting
       if (cp.led) out.led = cp.led;                       // …and a controller keeps its drawing
       copySeqs(cp, out);
-      if (motorOut(cp)) out.out = (dir > 0) === (cp.orient === 'h') ? -cp.out : cp.out;
+      if (motorOut(cp)) out.out = turnedOut(cp, dir);
       return out;
     });
   }
