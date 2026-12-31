@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="69">
+<meta name="site-version" content="70">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -72947,8 +72947,8 @@ async function saveLettersForAll(letters, doneText) {
   const shapes = {};
   for (const ch of Object.keys(letters))
     shapes[ch] = letters[ch] && letters[ch].map(r => r.replace(/\./g, '0').replace(/#/g, '1')).join('/');
-  let r = null;
-  try { r = await clicsRpc('letters_set', { p_admin: lettersPassword, p_letters: shapes }); } catch (e) { /* told below */ }
+  let r = null, answered = true;
+  try { r = await clicsRpc('letters_set', { p_admin: lettersPassword, p_letters: shapes }); } catch (e) { answered = !!e.refused; }
   lettersBusy = lettersPassOk.disabled = false;
   if (r && r.state === 'ok') {
     lettersWaiting = null;
@@ -72963,7 +72963,17 @@ async function saveLettersForAll(letters, doneText) {
     return;
   }
   if (r && lettersErrors[r.state]) { lettersPassword = ''; askLettersPass(lettersErrors[r.state]); return; }
-  const err = r ? 'השמירה לכולם לא הצליחה' : 'אין חיבור לשירות. הצורה לא נשמרה, נסו שוב.';
+  // say why, and keep the drawing on this device meanwhile
+  const drawn = Object.keys(letters).filter(ch => letters[ch]);
+  for (const ch of drawn) if (!sameGlyph(letters[ch], BASE_GLYPHS.get(ch))) fontOverrides[ch] = letters[ch];
+  const kept = drawn.length > 0 && saveFontOverrides();
+  if (drawn.length) refreshLetterViews();
+  const why = !answered ? 'אין חיבור לשירות, נסו שוב.' : !r ? 'יש תקלה בשירות, נסו שוב מאוחר יותר.' :
+    r.state !== 'bad_letters' ? 'השירות החזיר תשובה לא מוכרת (' + r.state + ').' :
+    drawn.some(ch => letters[ch].length > 6) ? 'מסד הנתונים עוד לא מקבל אות בגובה 7 שורות. צריך להריץ ב־Supabase את קובץ העדכון.' :
+    'מסד הנתונים דחה את הצורה.';
+  const err = 'לא נשמר לכולם: ' + why + (kept ? ' הציור נשמר בינתיים במכשיר הזה.' : '');
+  if (answered) lettersPassEl.classList.remove('open');
   if (lettersPassEl.classList.contains('open')) lettersPassErr.textContent = err;
   else if (leLetter) document.getElementById('leErr').textContent = err;
   else showToast(err);
