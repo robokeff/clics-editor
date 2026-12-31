@@ -2271,9 +2271,10 @@
   #installSteps { margin: 0; padding: 12px 34px 12px 14px; text-align: start; font-size: 17px; line-height: 1.45; color: #16293d; background: #eaf3fc; border-radius: 12px; display: grid; gap: 8px; }
   #installSteps svg { width: 20px; height: 24px; vertical-align: -5px; }
   #installSteps[hidden], #installOk[hidden] { display: none; }
-  #homeInstallBtn[hidden] { display: none; }
-  .homeFoot button { font-family: inherit; font-size: 16px; min-height: 44px; padding: 4px 12px; border: 0; background: none; color: #52667a; text-decoration: underline; cursor: pointer; }
-  body.cookieAsk .homeFoot { padding-bottom: 150px; }
+  :is(.homeFoot, .gateFoot) button[hidden] { display: none; }
+  #gate .gateFoot button { color: #fff; }
+  :is(.homeFoot, .gateFoot) button { font-family: inherit; font-size: 16px; min-height: 44px; padding: 4px 12px; border: 0; background: none; color: #52667a; text-decoration: underline; cursor: pointer; }
+  body.cookieAsk .homeFoot, body.cookieAsk #gate .gateFoot { padding-bottom: 150px; }
   @media (max-width: 560px) { #cookieBar { flex-direction: column; align-items: stretch; } #cookieBar button { flex: 1; } }
   @media print { #cookieBar, #privacyModal, #installModal { display: none !important; } }
 </style>
@@ -2299,7 +2300,7 @@
     <div><i>🔌</i><b>מחברים</b>מנועים, גלגלים וחיישנים</div>
     <div><i>🧩</i><b>מתכנתים</b>בבלוקים, בעברית</div>
   </div>
-  <p class="gateFoot">רובוכיף — טכנולוגיה חינוכית לילדים</p>
+  <p class="gateFoot">רובוכיף — טכנולוגיה חינוכית לילדים<br><button class="installBtn" type="button" hidden>📲 התקנה כאפליקציה</button> <button class="privacyBtn" type="button">קוקיס ופרטיות</button></p>
 </main>
 <script>
   // still pictures where the device asks for less motion (see LS_MOTION)
@@ -2477,7 +2478,7 @@
       <div class="homeStep"><span class="n">3</span>לוחצים ״צור דגם תלת־ממדי״</div>
       <div class="homeStep"><span class="n">4</span>מפעילים מנועים או כותבים תוכנית</div>
     </div>
-    <p class="homeFoot">רובוכיף — טכנולוגיה חינוכית לילדים<br><button id="homeInstallBtn" type="button" data-free hidden>📲 התקנה כאפליקציה</button> <button id="homePrivacyBtn" type="button" data-free>קוקיס ופרטיות</button></p>
+    <p class="homeFoot">רובוכיף — טכנולוגיה חינוכית לילדים<br><button class="installBtn" type="button" hidden>📲 התקנה כאפליקציה</button> <button class="privacyBtn" type="button">קוקיס ופרטיות</button></p>
   </section>
 </div>
 <div id="wordView" role="dialog" aria-modal="true" aria-labelledby="wordTitle">
@@ -3058,7 +3059,7 @@
       <li><b>אין</b> פרסומות, אין קוקיס של פרסום ואין כלי מעקב.</li>
       <li>האתר מאוחסן ב־GitHub, והקוד והגלריה ב־Supabase. כמו בכל אתר, השירותים האלה רואים את כתובת הרשת של המכשיר.</li>
     </ul></div>
-    <div class="modalBtns"><button id="privacyOk" type="button">הבנתי ומאשר/ת</button></div>
+    <div class="modalBtns"><button id="privacyOk" type="button">הבנתי, אישור</button></div>
   </div>
 </div>
 <div id="installModal" data-gate class="modalShade" role="dialog" aria-modal="true" aria-labelledby="installTitle">
@@ -3136,7 +3137,7 @@
   $('cookieOk').addEventListener('click', agree);
   $('privacyOk').addEventListener('click', agree);
   $('cookieMore').addEventListener('click', showPrivacy);
-  $('homePrivacyBtn').addEventListener('click', showPrivacy);
+  document.querySelectorAll('.privacyBtn').forEach(b => b.addEventListener('click', showPrivacy));
   paintCookies();
 
   // ----- installing -----
@@ -3151,8 +3152,9 @@
   const macSafari = !ios && /Macintosh/.test(ua) && Number((/Version\/(\d+).* Safari\//.exec(ua) || [])[1]) >= 17;
   const SHARE = '<svg viewBox="0 0 20 24" fill="none" stroke="#1565c0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15V2M6 5.5l4-4 4 4M6 9H3v13h14V9h-3"/></svg>';
   let ask = null, shown = false;
-  const button = $('homeInstallBtn'), modal = $('installModal');
-  button.hidden = inApp;
+  const modal = $('installModal');
+  const showButtons = on => document.querySelectorAll('.installBtn').forEach(b => { b.hidden = !on; });
+  showButtons(!inApp);
 
   function openInstall() {
     const steps = ask ? null : ios ? [
@@ -3177,14 +3179,14 @@
     modal.classList.remove('open');
     write(LS_INSTALL, { later: Date.now() });
   }
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; button.hidden = false; });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; showButtons(true); });
   window.addEventListener('appinstalled', () => {
     ask = null;
-    button.hidden = true;
+    showButtons(false);
     modal.classList.remove('open');
     write(LS_INSTALL, { done: true });
   });
-  button.addEventListener('click', openInstall);
+  document.querySelectorAll('.installBtn').forEach(b => b.addEventListener('click', openInstall));
   $('installLater').addEventListener('click', closeInstall);
   $('installOk').addEventListener('click', () => {
     const e = ask;
@@ -3206,6 +3208,7 @@
     if (shown || modal.classList.contains('open') || (was.done && !ask) || Date.now() - (was.later || 0) < AGAIN) { clearInterval(auto); return; }
     const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     if (!front || !front.closest('#home, #gate')) return;
+    if (document.activeElement && document.activeElement.value) return;      // typing the code
     shown = true;
     clearInterval(auto);
     openInstall();
