@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="77">
+<meta name="site-version" content="78">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -28,8 +28,6 @@
   #sidePanel header h1 .brandLight { display: block; width: min(210px, 62%); height: auto; margin: 0 auto 4px; }
   .brandPair { display: flex; align-items: center; justify-content: center; gap: 16px; }
   .brandPair .brandLight { height: 48px; width: auto; min-width: 0; }
-  #instrHead .brandLight { height: 38px; width: auto; }
-  @media (max-width: 600px) { #instrHead .brandLight { display: none; } }
 </style>
 <style id="wide-board">
   /* a board too wide for the screen slides sideways inside its place;
@@ -258,8 +256,8 @@
   #instructions.open { display: block; }
   #instrHead { position: sticky; top: 0; background: #fff; border-bottom: 2px solid #d7dee5;
     display: flex; align-items: center; gap: 12px; padding: 10px 14px; z-index: 2; }
-  #instrHead #instrLogo { height: 38px; max-width: 34vw; object-fit: contain; }
-  #instrHead #instrName { font-size: 22px; font-weight: 800; color: #0b3f74; flex: 1; }
+  /* the logos and the title are on the page itself, big (instrSheetHead) */
+  #instrHead #instrName { visibility: hidden; height: 0; overflow: hidden; flex: 1; }
   #instrHead button { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px;
     border-radius: 10px; border: 2px solid #0b5cad; background: #eaf3fc; color: #0b3f74; cursor: pointer; padding: 4px 12px; }
   /* one upright A4 page (see layInstrSheet): #instrBody holds the page as
@@ -270,10 +268,18 @@
   .instrSheet.onScreen { padding: 14px; border: 1px solid #d7dee5; border-radius: 14px; }
   .instrSheet.forPrint { display: none; }
   .instrSheet.forPrint.measuring { display: flex; position: absolute; visibility: hidden; top: 0; right: 0; }
-  .instrSheetHead { flex: none; display: flex; align-items: center; gap: 14px; height: 42px; border-bottom: 2px solid #0b5cad; padding-bottom: 6px; box-sizing: border-box; }
-  .instrSheetHead img { height: 34px; max-width: 200px; object-fit: contain; }
-  .instrSheetHead div { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; color: #0b3f74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .instrSteps { flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; gap: 10px; align-content: space-evenly; justify-content: space-evenly; }
+  .instrSheetHead { flex: none; border-bottom: 2px solid #0b5cad; padding-bottom: 8px; }
+  .instrLogos { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 68px; }
+  .instrLogos img { height: 100%; min-width: 0; max-width: 60%; object-fit: contain; }
+  .instrSheetTitle { margin-top: 6px; font-size: 40px; line-height: 1.15; font-weight: 800; color: #0b3f74; text-align: center; overflow-wrap: anywhere; }
+  .onScreen .instrLogos { height: 76px; }
+  .onScreen .instrSheetTitle { font-size: 44px; }
+  @media (max-width: 600px) { .onScreen .instrSheetTitle { font-size: 34px; } }
+  .instrModel { flex: 1 1 0; min-height: 0; display: flex; gap: 10px; }
+  .instrModel.over { flex-direction: column; }
+  .instr3d { flex: none; display: flex; align-items: center; justify-content: center; }
+  .instr3d canvas { display: block; }
+  .instrSteps { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; gap: 10px; align-content: space-evenly; justify-content: space-evenly; }
   .instrStepTitle { height: 22px; line-height: 22px; font-size: 15px; font-weight: 800; color: #0b3f74; text-align: center; white-space: nowrap; }
   .instrStep canvas { display: block; margin: 0 auto; }
   .instrParts { flex: none; border-top: 2px solid #d7dee5; padding-top: .4em; line-height: 1.25; }
@@ -1493,7 +1499,6 @@
     .homeCard p { font-size: 15.5px; }
     .homeCtas { width: min(100%, 420px); margin-inline: auto; }
     #instrHead { flex-wrap: wrap; gap: 8px; }
-    #instrHead #instrName { font-size: 17px; }
   }
   @media (max-width: 345px) { #paintMain #paintTopRow { gap: 4px; } #paintMain #paintTopRow button { flex: 1 1 auto; font-size: 12px; padding: 4px 2px; min-width: 0; }
     .gcard .gBtn { font-size: 10.5px; } .gcard .gBtn.gView { font-size: 13px; } }
@@ -2814,8 +2819,6 @@
 <div id="instructions">
   <div id="instrHead">
     <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
-    <img id="instrLogo" alt="רובוכיף">
-    <img class="brandLight" alt="קליקסכיף">
     <div id="instrName"></div>
     <button id="instrPrint">🖨 הדפס</button>
     <button id="instrClose">סגור</button>
@@ -66944,13 +66947,15 @@ function coverGeo(cu, at) {
   if (!coverGeos.has(k)) coverGeos.set(k, open.length < CUBE_FACES.length ? buildCubeGeometry(cu.color, open) : new THREE.BufferGeometry());
   return coverGeos.get(k);
 }
-function renderCover(set) {
-  if (!coverScene) {
-    coverScene = new THREE.Scene();
-    const sun = new THREE.DirectionalLight(0xffffff, 2.8), side = fill.clone();
-    sun.position.set(0.9, 1.6, -0.6);
-    coverScene.add(new THREE.HemisphereLight(0xffffff, 0x8fa8bc, 0.95), sun, side);
-  }
+function coverStage() {
+  if (coverScene) return;
+  coverScene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight(0xffffff, 2.8), side = fill.clone();
+  sun.position.set(0.9, 1.6, -0.6);
+  coverScene.add(new THREE.HemisphereLight(0xffffff, 0x8fa8bc, 0.95), sun, side);
+}
+function renderCover(set, w = COVER_W, h = COVER_H) {
+  coverStage();
   const kept = [paintRoot, paintTilt, paintCubes, paintCompMeshes, wheelPivots, freeWheels, turntableSpinners, springs, springsTold, paintRopes, ropeLift];
   const root = new THREE.Group(), own = [];
   try {
@@ -66976,7 +66981,7 @@ function renderCover(set) {
     root.quaternion.copy(quatFromRot(cleanRot(set.rot)));
     root.updateMatrixWorld(true);
     coverScene.add(root);
-    return renderModelForExport(COVER_W, COVER_H, coverScene, root);
+    return renderModelForExport(w, h, coverScene, root);
   } finally {
     root.removeFromParent();
     root.traverse(o => { if (o.geometry && !own.includes(o)) o.geometry.dispose(); });
@@ -68561,6 +68566,12 @@ function builtinInstrData(model) {
   });
 }
 function instructionsDataForEntry(en) {
+  const data = instrDataOf(en);
+  // what the 3D picture shows: a built-in model or a set of cubes and parts
+  if (data) data.solid = en.kind === 'model3d' ? { id: en.id } : { set: coverSet(en) };
+  return data;
+}
+function instrDataOf(en) {
   if (en.kind === 'model3d') {
     const m = DATA.models.find(x => x.id === en.id);
     return m ? builtinInstrData(m) : null;
@@ -68791,20 +68802,28 @@ function layInstrSheet(sheet, data, W, H, print) {
   sheet.replaceChildren();
   sheet.style.width = W + 'px';
   sheet.style.height = H + 'px';
-  if (print) {
-    const head = document.createElement('div');
-    head.className = 'instrSheetHead';
-    const nm = document.createElement('div');
-    nm.textContent = 'דף הוראות · ' + data.name;
-    if (LOGO && LOGO.logo) { const im = document.createElement('img'); im.alt = ''; im.src = LOGO.logo; head.append(im); }
-    head.append(nm);
-    const bi = document.createElement('img'); bi.alt = ''; bi.src = BRAND.light; head.append(bi);
-    sheet.append(head);
+  const head = document.createElement('div'), logos = document.createElement('div'), nm = document.createElement('div');
+  head.className = 'instrSheetHead';
+  logos.className = 'instrLogos';
+  for (const [src, alt] of [[LOGO && LOGO.logo, 'רובוכיף'], [BRAND.light, 'קליקסכיף']]) if (src) {
+    const im = document.createElement('img');
+    im.alt = alt;
+    im.src = src;
+    logos.append(im);
   }
+  nm.className = 'instrSheetTitle';
+  nm.textContent = 'דף הוראות · ' + data.name;
+  head.append(logos, nm);
+  sheet.append(head);
+  const size = parseFloat(getComputedStyle(nm).fontSize);      // a long name: smaller, up to two lines
+  for (let px = size; px > size * 0.45 && nm.offsetHeight > (px === size ? 1.3 : 2.5) * px; px -= 2) nm.style.fontSize = px - 2 + 'px';
   const stepsEl = document.createElement('div');
   stepsEl.className = 'instrSteps';
   const parts = instrParts(data), rows = parts.querySelector('.instrPartRows');
-  sheet.append(stepsEl, parts);
+  const model = document.createElement('div');
+  model.className = 'instrModel';
+  model.append(stepsEl);
+  sheet.append(model, parts);
   const fits = (from, to, share) => {
     for (let px = from; px >= to; px -= 0.5) {
       parts.style.fontSize = px + 'px';
@@ -68817,13 +68836,43 @@ function layInstrSheet(sheet, data, W, H, print) {
     sheet.style.height = H + parts.offsetHeight - H * 0.42 + 'px';
   const n = data.steps.length, gap = 10, title = n > 1 ? 22 : 0;
   const springs = instrSprings(data), f = instrFrame(data, springs);
-  const aw = stepsEl.clientWidth, ah = stepsEl.clientHeight;
-  let q = 0;
-  for (let k = 1; k <= n; k++) {
-    const lines = Math.ceil(n / k);
-    q = Math.max(q, Math.min(((aw - gap * (k - 1)) / k - 3) / f.w, ((ah - gap * (lines - 1)) / lines - title - 3) / f.h));
+  // on a phone the big title must not squeeze the model: the page grows
+  if (!print && model.clientHeight < W * 0.95) sheet.style.height = sheet.offsetHeight + W * 0.95 - model.clientHeight + 'px';
+  const aw = model.clientWidth, ah = model.clientHeight;
+  const square = (w, h) => {           // the largest square of the layers in w x h
+    let q = 0;
+    for (let k = 1; k <= n; k++) {
+      const lines = Math.ceil(n / k);
+      q = Math.max(q, Math.min(((w - gap * (k - 1)) / k - 3) / f.w, ((h - gap * (lines - 1)) / lines - title - 3) / f.h));
+    }
+    return Math.max(1, Math.min(q, 150));
+  };
+  let q = square(aw, ah);
+  const pic = data.pic;
+  if (pic) {                           // beside the layers or over them, whichever leaves both largest
+    let best = null;
+    for (const over of [true, false]) for (let part = 0.25; part < 0.56; part += 0.05) {
+      const w = over ? aw : (aw - gap) * part, h = over ? (ah - gap) * part : ah;
+      const pw = Math.min(w, h * pic.width / pic.height), sq = over ? square(aw, ah - h - gap) : square(aw - w - gap, ah);
+      const score = pw * pw * pic.height / pic.width * sq * sq;
+      if (!best || score > best.score) best = { score: score, over: over, w: w, h: h, pw: pw, q: sq };
+    }
+    q = best.q;
+    model.classList.toggle('over', best.over);
+    const box = document.createElement('div'), cv = document.createElement('canvas');
+    box.className = 'instr3d';
+    box.style.width = best.w + 'px';
+    box.style.height = best.h + 'px';
+    cv.width = pic.width;
+    cv.height = pic.height;
+    cv.style.width = best.pw + 'px';
+    cv.style.height = best.pw * pic.height / pic.width + 'px';
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', 'הדגם בתלת־ממד');
+    cv.getContext('2d').drawImage(pic, 0, 0);
+    box.append(cv);
+    model.prepend(box);
   }
-  q = Math.max(1, Math.min(q, 150));
   data.steps.forEach((st, i) => {
     const div = document.createElement('div');
     div.className = 'instrStep';
@@ -68836,6 +68885,43 @@ function layInstrSheet(sheet, data, W, H, print) {
     div.appendChild(drawStepCanvas(data, st, f, springs, q));
     stepsEl.appendChild(div);
   });
+}
+// The model in 3D (Baruch, 30.12: "גם תמונה תלת מימדת של הדגם בזוית
+// שיראו את התלת מימד"), from its front corner and a little above, cut to
+// the model. null where the device has no 3D: the page does without it.
+function instrPicture(solid) {
+  if (!solid || coverBroken || (solid.set && !solid.set.cubes.length && !solid.set.comps.length)) return null;
+  const S = 1200;
+  let gl = null, root = null;
+  try {
+    if (solid.set) gl = renderCover(Object.assign({}, solid.set, { rot: null }), S, S);   // upright, like the layers
+    else {
+      coverStage();
+      root = roots[solid.id].clone();
+      root.position.set(0, 0, 0);
+      root.quaternion.identity();
+      coverScene.add(root);
+      gl = renderModelForExport(S, S, coverScene, root);
+    }
+    if (exportRenderer.getContext().isContextLost()) return null;
+  } catch (e) { return null; }
+  finally { if (root) root.removeFromParent(); }
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(gl, 0, 0, S, S);
+  const px = ctx.getImageData(0, 0, S, S).data;
+  let x0 = S, x1 = -1, y0 = S, y1 = -1;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (px[(y * S + x) * 4 + 3] > 8) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return null;
+  const out = document.createElement('canvas');
+  out.width = x1 - x0 + 1;
+  out.height = y1 - y0 + 1;
+  out.getContext('2d').drawImage(cv, -x0, -y0);
+  return out;
 }
 let instrShown = null;               // { data, W } on the screen now
 function layInstrScreen(data) {
@@ -68852,8 +68938,8 @@ function openInstructions(data) {
   if (!data) return;
   data = Object.assign({}, data, { steps: data.steps.filter(st => st.comps.length || st.sides || Object.keys(st.cells).length) });
   window.__lastInstrData = data;
+  data.pic = instrPicture(data.solid);
   document.getElementById('instrName').textContent = 'דף הוראות · ' + data.name;
-  if (LOGO && LOGO.logo) document.getElementById('instrLogo').src = LOGO.logo;
   const body = document.getElementById('instrBody');
   body.innerHTML = '<div class="instrSheet onScreen"></div><div class="instrSheet forPrint measuring"></div>';
   instrEl.classList.add('open');
@@ -68876,10 +68962,11 @@ document.getElementById('instrBtn').addEventListener('click', () => {
     const sm = serializePaintModel();
     const data = finalizeInstr(currentModelName(), stepsFromSet(sm));
     if (sm.ropes && sm.ropes.length) { data.ropeCount = sm.ropes.length; data.ropes = validRopes(sm.ropes); }
+    data.solid = { set: sm };
     openInstructions(data);
   } else if (currentId) {
     const m = DATA.models.find(x => x.id === currentId);
-    if (m) openInstructions(builtinInstrData(m));
+    if (m) openInstructions(Object.assign(builtinInstrData(m), { solid: { id: m.id } }));
   }
 });
 
