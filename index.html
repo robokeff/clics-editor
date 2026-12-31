@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="69">
+<meta name="site-version" content="73">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -115,6 +115,7 @@
   #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
   #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
   #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
+  #wordM5 { min-height: 48px; font-size: 17px; border: 0; background: #0f766e; color: #fff; }
   /* the word's own letters, to edit their shape from here */
   #wordLetters { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; font-size: 16px; color: #33475c; }
   #wordLetters[hidden] { display: none; }
@@ -1624,6 +1625,39 @@
   .hxCode { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
   .hxCode span { background: var(--c); color: #fff; border-radius: 9px; padding: 5px 10px; font-size: 15px; font-weight: 700; width: fit-content; max-width: 100%; }
 
+  /* the real controller (Baruch, 30.12: "הסברים על רובוט m5") */
+  .hxM5 { background: #e2f4f6; }
+  .hxM5Code { background: #f3fafb; }
+  .hxM5 .homeH { color: #0b5563; }
+  .hxM5H { font-size: 21px; font-weight: 800; color: #0b5563; margin: 30px 0 12px; }
+  .hxM5Top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; max-width: 900px; margin-inline: auto; }
+  #homeM5Art svg { display: block; width: 100%; max-width: 380px; margin-inline: auto; }
+  .hxM5List { list-style: none; counter-reset: m5; text-align: start; }
+  .hxM5List li { counter-increment: m5; position: relative; padding: 9px 0; padding-inline-start: 44px; font-size: 16.5px; line-height: 1.45; }
+  .hxM5List li::before { content: counter(m5); position: absolute; inset-inline-start: 0; top: 10px; width: 30px; height: 30px; line-height: 30px;
+    border-radius: 50%; text-align: center; font-weight: 800; background: #d7263d; color: #fff; }
+  .hxM5List b { display: block; font-size: 18px; font-weight: 800; }
+  #homeM5Parts, #homeM5Can { display: grid; gap: 14px; text-align: start; }
+  #homeM5Parts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #homeM5Can { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #homeM5Parts > div, #homeM5Can > div, .hxM5Two > div { background: #fff; border: 1px solid #c4e0e5; border-radius: 16px; padding: 14px; font-size: 16px; line-height: 1.45; }
+  #homeM5Parts svg { display: block; height: 62px; max-width: 100%; margin-bottom: 10px; }
+  #homeM5Parts b { font-size: 18px; font-weight: 800; }
+  #homeM5Parts i { font-style: normal; font-size: 14.5px; font-weight: 700; color: #0b5563; background: #d8f0f3; border-radius: 8px; padding: 2px 8px; margin-inline-start: 6px; white-space: nowrap; }
+  #homeM5Parts p { margin-top: 4px; }
+  #homeM5Can h4 { font-size: 18px; font-weight: 800; margin-bottom: 9px; }
+  #homeM5Can .hxCode { margin: 0; }
+  .hxM5Two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; text-align: start; }
+  .hxM5Two b { display: block; font-size: 18px; font-weight: 800; }
+  .hxM5Note { max-width: 760px; margin: 18px auto 0; padding: 12px 16px; border-radius: 14px; background: #fff1dc; color: #6a3500; font-size: 16px; line-height: 1.55; text-align: start; }
+  #homeM5Art .fr { opacity: 0; }
+  #homeM5Art .fr:first-of-type { opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) {
+    #homeM5Art .fr { animation: m5Frame 6s calc(var(--i) * 2s - 6s) linear infinite; }
+    #homeM5Art .fr:first-of-type { opacity: 0; }
+  }
+  @keyframes m5Frame { 0%, 33% { opacity: 1; } 33.4%, 100% { opacity: 0; } }
+
   #homeModels { display: grid; grid-template-columns: repeat(auto-fit, minmax(98px, 1fr)); gap: 12px; }
   #homeModels button { padding: 8px 6px; font-size: 15px; font-weight: 700; }
   #homeModels img { display: block; width: 100%; aspect-ratio: 14 / 18; object-fit: contain; margin-bottom: 4px; }
@@ -1638,6 +1672,7 @@
     .hxAll, #home .homeSteps { grid-template-columns: 1fr 1fr; }
     .hxGrid, .hxLessons { gap: 12px; }
     #homeMaps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    #homeM5Parts, #homeM5Can { grid-template-columns: 1fr 1fr; }
   }
   @media (max-width: 599px) {
     .homeHero { padding: 22px 16px 26px; }
@@ -1654,6 +1689,12 @@
     .hxLessons, .hxAll, #home .homeSteps { grid-template-columns: 1fr; }
     #homeMaps { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     .hxAll { gap: 22px; }
+    .hxM5Top, .hxM5Two { grid-template-columns: 1fr; gap: 14px; }
+    #homeM5Art svg { max-width: 300px; }
+    #homeM5Parts, #homeM5Can { gap: 10px; }
+    #homeM5Can > div { padding: 12px 10px; }
+    #homeM5Parts > div { padding: 12px 10px; }
+    #homeM5Parts i { display: table; margin: 3px 0 0; }
     #homeModels { display: flex; overflow-x: auto; margin-inline: -14px; padding: 2px 14px 12px; }
     #homeModels button { flex: 0 0 104px; }
   }
@@ -1889,6 +1930,7 @@
   .m5State.on { background: #d9f3e6; color: #0b5236; }
   .m5State.bad { background: #ffe3e3; color: #8a1020; }
   .m5Bad { background: #fff1dc; border-radius: 12px; padding: 9px 12px; margin: 10px 0; font-size: 15px; line-height: 1.5; color: #7a4300; }
+  .m5Word { display: block; width: 188px; max-width: 60%; height: auto; margin: 0 auto; border-radius: 10px; }
   .m5Bad li { margin-inline-start: 18px; }
   .m5Row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 8px 0; font-size: 16px; }
   .m5Row > b { flex: 1 1 110px; }
@@ -2092,6 +2134,42 @@
     <button type="button" id="homeCourseBtn" class="hxMore">🎓 לכל 49 תוכניות הקורס</button>
   </section>
 
+  <section class="homeSection hxM5">
+    <h2 class="homeH">📟 הרובוט האמיתי: בקר M5</h2>
+    <p class="homeLead">הבקר הוא המוח של הרובוט. מחברים אליו מנועים וחיישנים, ושולחים אליו בבלוטוס את התוכנית שכתבתם בתכנות אלפא.</p>
+    <div class="hxM5Top">
+      <div id="homeM5Art"></div>
+      <ol class="hxM5List">
+        <li><b>מסך</b> 5 שורות של 7 נורות, לציורים ולטקסט</li>
+        <li><b>שלושה לחצנים</b> לחיצה קצרה על האמצעי מדליקה את הבקר, ולחיצה ארוכה מכבה</li>
+        <li><b>חיבורים <bdi>M1</bdi> ו־<bdi>M2</bdi></b> שני מנועים, אחד לכל גלגל</li>
+        <li><b>חיבורים <bdi>P1</bdi>, <bdi>P2</bdi> ו־<bdi>P3</bdi></b> חיישנים ומנורה. מתחילים ב־<bdi>P1</bdi> וב־<bdi>P2</bdi></li>
+        <li><b>שקע USB</b> בצד התחתון, לטעינת הסוללה</li>
+      </ol>
+    </div>
+    <h3 class="hxM5H">מה מחברים לבקר?</h3>
+    <div id="homeM5Parts"></div>
+  </section>
+
+  <section class="homeSection hxM5 hxM5Code">
+    <h2 class="homeH">🎮 מה אפשר לתכנת על הבקר?</h2>
+    <p class="homeLead">41 מתוך 49 תוכניות הקורס מוכנות לשליחה לבקר, וגם תוכניות שכותבים לבד ומילים ממסך כתיבת המילים.</p>
+    <div id="homeM5Can"></div>
+    <h3 class="hxM5H">איך שולחים תוכנית לרובוט?</h3>
+    <div class="homeSteps">
+      <div class="homeStep"><span class="n">1</span>כותבים תוכנית ומנסים אותה על המסך</div>
+      <div class="homeStep"><span class="n">2</span>לוחצים ״📲 לבקר M5״ ומתחברים בבלוטוס</div>
+      <div class="homeStep"><span class="n">3</span>בוחרים לאיזה חיבור מחובר כל חיישן</div>
+      <div class="homeStep"><span class="n">4</span>מריצים מיד, או שומרים בבקר</div>
+    </div>
+    <div class="hxM5Two">
+      <div><b>▶ הרצה על הרובוט</b>הרובוט מתחיל לפעול מיד, עד 5 דקות. לחצן ״עצור!״ גדול נשאר על המסך כל הזמן.</div>
+      <div><b>💾 שמירה בבקר</b>ארבעה מקומות: <bdi>A</bdi>, <bdi>B</bdi>, <bdi>C</bdi> ו־<bdi>D</bdi>. התוכנית נשארת בבקר ופועלת גם בלי המחשב.</div>
+    </div>
+    <p class="hxM5Note"><b>מאיפה מתחברים?</b> מ־Chrome או Edge במחשב, או מ־Chrome בטלפון אנדרואיד. באייפון ובאייפד כותבים תוכניות ומריצים אותן על הרובוט שבמסך, ואת החיבור לבקר עושים ממכשיר אחר. זרועות התפיסה ופקודות הקול פועלות בינתיים רק במסך.</p>
+    <button type="button" id="homeM5Btn" class="hxMore">📲 לבחור תוכנית לבקר</button>
+  </section>
+
   <section class="homeSection">
     <h2 class="homeH">דגמים מהגלריה</h2>
     <div id="homeModels"></div>
@@ -2121,6 +2199,7 @@
         <li>תכנות בבלוקים וקורס של 49 תוכניות</li>
         <li>זירה גדולה עם קירות, מכשולים, עיר, מבוך וירח</li>
         <li>רואים מה כל חיישן קולט בזמן הנסיעה</li>
+        <li>שליחת תוכנית לבקר M5 אמיתי בבלוטוס</li>
         <li>שלט לנסיעה ולהרמה</li>
         <li>רצפים עם זמנים למסך ולמנורות</li>
         <li>סיבוב הדגם בתלת־ממד לפי מעלות</li>
@@ -2160,6 +2239,7 @@
   <button class="shareLetters" hidden></button>
   <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
   <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
+  <button id="wordM5">📲 הורד את המילה לבקר M5</button>
 </div>
 <div id="exportView">
   <div class="exportHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
@@ -69397,6 +69477,7 @@ function refreshWordView() {
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
   document.getElementById('word3dBtn').disabled = !word;
   document.getElementById('wordToBoard').disabled = !word;
+  document.getElementById('wordM5').disabled = !word;
   refreshWordLetters(word);
   const drawn = countBoard() > 0 || totalComps() > 0;
   document.getElementById('wordAdd').hidden = !drawn;
@@ -69479,6 +69560,12 @@ document.getElementById('wordAdd').addEventListener('click', () => {
   closeWordView();
   wordInput.value = '';   // ready for the next word
   startPlacing(makeStamp(text, [{ cells: cells, comps: [] }]), 'below');
+});
+// ברוך, 30.12: "אפשרות להוריד לבקר גם בחלון בכתיבת מילים"
+document.getElementById('wordM5').addEventListener('click', () => {
+  if (!composeWordRows(wordText())) return;
+  wordInput.blur();
+  m5WordSheet(wordText());
 });
 for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
   document.getElementById(id).addEventListener('click', openWordView);
@@ -72333,11 +72420,11 @@ async function m5Run(program) {
   m5State.bar = 'שולחים לבקר את "' + program.name + '"…';
   try {
     const wait = m5.run(made.code, 'שולחים לבקר…'), shown = setInterval(() => {
-      if (m5.running && m5.running.started && !m5.busy) { clearInterval(shown); m5State.bar = '🤖 הרובוט מריץ: ' + program.name; m5Bar(); }
+      if (m5.running && m5.running.started && !m5.busy) { clearInterval(shown); m5State.bar = (program.word ? '🔤 על מסך הבקר: ' : '🤖 הרובוט מריץ: ') + program.name; m5Bar(); }
     }, 100);
     m5Bar();
     const r = await wait.finally(() => clearInterval(shown));
-    if (!r.stopped) m5State.bar = r.lost ? '⚠️ החיבור לבקר נותק. אם הרובוט עדיין זז, כבו אותו בלחצן שעליו.' : r.err ? m5ErrorText(r.err) : 'התוכנית הסתיימה ✓';
+    if (!r.stopped) m5State.bar = r.lost ? '⚠️ החיבור לבקר נותק. אם הרובוט עדיין זז, כבו אותו בלחצן שעליו.' : r.err ? m5ErrorText(r.err) : program.word ? 'המילה הוצגה ✓' : 'התוכנית הסתיימה ✓';
   } catch (e) { if (!/הופסקה/.test(e.message)) m5State.bar = '⚠️ ' + (/[\u05d0-\u05ea]/.test(e.message) ? e.message : 'השליחה לבקר נכשלה.') + ' אם הרובוט זז, כבו אותו בלחצן שעליו.'; }
   m5Bar();
 }
@@ -72360,7 +72447,43 @@ function m5Blocked() {
     return 'באייפון ובאייפד הדפדפנים לא מאפשרים לאתר להתחבר בבלוטוס. פתחו את האתר ב־Chrome במחשב או בטלפון אנדרואיד, והתחברו משם לבקר.';
   return 'הדפדפן הזה לא מאפשר לאתר להתחבר בבלוטוס. פתחו את האתר ב־Chrome או ב־Edge במחשב, או ב־Chrome באנדרואיד.';
 }
-function m5Sheet(program) {
+// A word for the controller's screen (7 by 5 dots): its letters come from
+// the same small font as the "text" block, final letters as on the board.
+const m5WordHow = { sc: true, slow: false, loop: true };
+function m5WordProgram(text) {
+  const t = text.toUpperCase().replace(/[כמנפצ](?= |$)/g, ch => WORD_FINALS[ch]), how = m5WordHow;
+  // letter by letter: dark for a moment in between, so that a double letter is seen twice
+  const show = how.sc ? [{ t: 'text', tx: t, sc: true, ds: how.slow ? 0.25 : 0.12 }]
+    : [...t].flatMap(ch => ch === ' ' ? [{ t: 'wait', s: 0.4 }] : [{ t: 'text', tx: ch, ds: how.slow ? 1.4 : 0.8 }, { t: 'wait', s: 0.15 }]);
+  const blocks = how.loop ? [{ t: 'forever', b: [...show, { t: 'wait', s: 0.6 }] }] : show;
+  return { name: text, word: t, blocks: blocks.map(b => progClean(b, 0)) };
+}
+function m5WordSheet(text) {
+  // Hebrew moves one way, English and numbers the other: a mixed text starts letter by letter
+  m5WordHow.sc = !(progHasHebrew(text) && /[a-z0-9]/i.test(text));
+  const program = m5WordProgram(text);
+  m5Sheet(program, redraw => {
+    const how = m5WordHow, dark = Array(35).fill(false), cv = pLedThumb(dark), ctx = cv.getContext('2d');
+    const chars = [...program.word].flatMap(ch => ch === ' ' ? [dark] : [progTextFrames(ch, false)[0], dark]);
+    const frames = how.sc ? progTextFrames(program.word, true) : chars, step = how.sc ? (how.slow ? 250 : 120) : (how.slow ? 1400 : 800);
+    let i = 0;
+    const next = () => {          // the picture stops by itself when the sheet is closed or redrawn
+      if (i && !cv.isConnected) return;
+      const f = frames[i++ % frames.length];
+      drawLedCanvas(ctx, f);
+      setTimeout(next, !how.sc && f === dark ? 150 : step);
+    };
+    next();
+    cv.className = 'm5Word'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'כך המילה תיראה על מסך הבקר');
+    const pick = (k, v, name) => pBtn(name, () => { how[k] = v; program.blocks = m5WordProgram(text).blocks; redraw(); }, '', { 'aria-pressed': String(how[k] === v) });
+    return [cv, pEl('p', {}, 'במסך של הבקר יש רק 7 על 5 נקודות, ולכן המילה עוברת עליו באותיות קטנות, בלי הצבע והצורה שעל הלוח.'),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'איך'), pick('sc', true, 'מילה זזה'), pick('sc', false, 'אות אחרי אות')),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'מהירות'), pick('slow', false, 'רגיל'), pick('slow', true, 'לאט')),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'כמה פעמים'), pick('loop', true, 'שוב ושוב'), pick('loop', false, 'פעם אחת'))];
+  });
+}
+// wordPart(redraw): what stands above the connection, for a word
+function m5Sheet(program, wordPart) {
   if (m5.running) { showToast('קודם עוצרים את הרובוט'); return; }
   let slot = m5State.slot || 'A', open = false;
   m5State.note = ''; m5State.bad = false;
@@ -72370,8 +72493,9 @@ function m5Sheet(program) {
     m5State.redraw = redraw; m5State.parts = need.parts;
     const act = fn => async () => { try { await fn(); } catch (e) { m5Fail(e); } };
     const set = fn => () => { fn(); m5Save(); redraw(); };
-    s.append(pEl('h3', {}, '📲 לבקר M5'), pEl('p', {}, 'התוכנית: ', pEl('bdi', {}, program.name)));
+    s.append(pEl('h3', {}, '📲 לבקר M5'), pEl('p', {}, program.word ? 'המילה: ' : 'התוכנית: ', pEl('bdi', {}, program.name)));
     if (stop) { s.append(pEl('p', { cls: 'm5Bad' }, stop), pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close))); return; }
+    if (wordPart) s.append(...wordPart(redraw));
     s.append(pEl('div', { cls: 'm5State' + (m5State.bad ? ' bad' : m5.connected ? ' on' : ''), role: 'status' },
       m5.busy || m5State.note || (m5.connected ? '✓ מחובר לבקר ' + (m5.device.name || 'M5') : 'מדליקים את הבקר, מקרבים אותו ולוחצים "חיבור".')));
     s.append(pEl('div', { cls: 'pSheetBtns two' }, m5.connected
@@ -72381,9 +72505,9 @@ function m5Sheet(program) {
     if (made.problems.length) s.append(pEl('div', { cls: 'm5Bad' }, 'לפני השליחה:', pEl('ul', {}, made.problems.map(p => pEl('li', {}, p)))));
     if (need.parts.length) s.append(pEl('h4', {}, 'לאן כל רכיב מחובר בבקר?'), ...need.parts.map(p => pEl('div', { cls: 'm5Row' }, pEl('b', {}, M5_PARTS[p]),
       ...[1, 2, 3].map(n => pBtn('P' + n, set(() => { m5Cfg.ports[p] = n; }), '', { 'aria-pressed': String(ports[p] === n), 'aria-label': M5_PARTS[p] + ' בחיבור P' + n })))));
-    s.append(pEl('h4', {}, 'להריץ עכשיו'), pEl('p', {}, need.drives ? 'שימו את הרובוט על הרצפה, לא על שולחן. אם החיבור נפסק, הבקר אמור לעצור לבד אחרי כשלוש שניות.' : 'התוכנית רצה פעם אחת ולא נשמרת בבקר.'),
-      pEl('div', { cls: 'pSheetBtns' }, pBtn('▶ הרצה על הרובוט', () => m5Run(program), 'pM5', { disabled: !can })));
-    s.append(pEl('h4', {}, 'להוריד לבקר'), pEl('p', {}, 'התוכנית נשמרת בבקר ועובדת גם בלי הטלפון או המחשב. היא מחליפה את מה ששמור באותו מקום.'),
+    s.append(pEl('h4', {}, program.word ? 'להציג עכשיו' : 'להריץ עכשיו'), pEl('p', {}, program.word ? 'המילה מוצגת עד חמש דקות, ואפשר לעצור בכל רגע. היא לא נשמרת בבקר.' : need.drives ? 'שימו את הרובוט על הרצפה, לא על שולחן. אם החיבור נפסק, הבקר אמור לעצור לבד אחרי כשלוש שניות.' : 'התוכנית רצה פעם אחת ולא נשמרת בבקר.'),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn(program.word ? '▶ הצגה על הבקר' : '▶ הרצה על הרובוט', () => m5Run(program), 'pM5', { disabled: !can })));
+    s.append(pEl('h4', {}, 'להוריד לבקר'), pEl('p', {}, (program.word ? 'המילה' : 'התוכנית') + ' נשמרת בבקר ועובדת גם בלי הטלפון או המחשב. היא מחליפה את מה ששמור באותו מקום.'),
       pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'מקום בבקר'), ...M5_SLOTS.map(x => pBtn(x, () => { slot = m5State.slot = x; redraw(); }, '', { 'aria-pressed': String(slot === x) }))),
       pEl('div', { cls: 'pSheetBtns' }, pBtn('💾 הורדה למקום ' + slot, act(async () => {
         const to = slot;
@@ -72956,6 +73080,61 @@ document.getElementById('homeProgArt').src = HOME_ART.robot;
 homeRefreshCards();
 updateAdminBar();
 document.getElementById('homeCourseBtn').addEventListener('click', openHomeCourse);
+document.getElementById('homeM5Btn').addEventListener('click', openHomeCourse);
+// ----- the real M5 on the landing page (Baruch, 30.12: "הסברים על רובוט
+// m5 כמו באתר מתכנתים בכיף", "האפשרויות תכנות על הבקר") -----
+// The facts are those of that site's hardware guide. What is said about
+// programming must stay true to m5Compile: a command it refuses has no
+// place in this list.
+{
+  const px = (rows, x, y, q, on) => rows.map((row, r) => [...row].map((ch, c) => (ch === '#') === on ? picBox(x + c * q, y + r * q, q - 3, q - 3, 3) : '').join('')).join('');
+  const frames = [HOME_SMILE, ['.##.##.', '#######', '.#####.', '..###..', '...#...'], ['...#...', '..###..', '.#.#.#.', '...#...', '...#...']];
+  const n = (k, x, y) => '<circle cx="' + x + '" cy="' + y + '" r="14" fill="#d7263d"/><text x="' + x + '" y="' + (y + 6) + '" fill="#fff" font-size="17" font-weight="800" text-anchor="middle">' + k + '</text>';
+  const path = (d, c) => '<path d="' + d + '" fill="' + c + '"/>';
+  const port = (name, x) => path(picBox(x, 42, 44, 34, 3), '#1d3a46') + path(picBox(x + 7, 76, 30, 7) + picBox(x + 13, 83, 18, 5), '#1d3a46') +
+    [0, 1, 2, 3, 4, 5].map(i => path(picBox(x + 8 + i * 5, 43, 2.4, 18), '#5f7c88')).join('') +
+    '<text x="' + (x + 22) + '" y="107" text-anchor="middle" font-size="16" font-weight="800" fill="#0a4552">' + name + '</text>';
+  document.getElementById('homeM5Art').innerHTML = '<svg viewBox="0 0 340 505" direction="ltr" role="img" aria-label="בקר M5: מלמעלה חמישה חיבורים, מלפנים מסך ושלושה לחצנים" font-family="inherit">' +
+    '<text x="170" y="16" text-anchor="middle" font-size="16" font-weight="700" fill="#0b5563">הצד העליון</text>' +
+    path(picBox(26, 24, 288, 92, 10), '#66c5da') + path(picBox(26, 24, 288, 14, 6), '#f3f1ec') +
+    port('M2', 38) + port('M1', 88) + port('P3', 150) + port('P2', 200) + port('P1', 250) + n(3, 85, 131) + n(4, 222, 131) +
+    '<text x="170" y="176" text-anchor="middle" font-size="16" font-weight="700" fill="#0b5563">מלפנים</text>' +
+    path(picBox(26, 184, 288, 280, 26), '#c9d3d4') + path(picBox(28, 186, 284, 275, 24), '#f1f1ec') +
+    path(px(frames[0].map(() => '#######'), 66, 214, 30, true), '#dcdccb') +
+    frames.map((f, i) => '<g class="fr" style="--i:' + i + '">' + path(px(f, 66, 214, 30, true), '#ff9d00') + '</g>').join('') +
+    path(picBox(76, 393, 50, 34, 8) + picBox(144, 384, 52, 52, 9) + picBox(214, 393, 50, 34, 8), '#33d3ec') +
+    path('M162 398v24l19-12z', '#0a7d92') + path(picDot(101, 410, 10), '#0a9db6') + path(picPlus(101, 410, 5, 1.6), '#33d3ec') +
+    '<path d="M226 410h12M238 403v14M238 403h12M238 417h12" fill="none" stroke="#0a7d92" stroke-width="3"/>' +
+    n(1, 291, 285) + n(2, 291, 410) +
+    path(picBox(148, 464, 44, 9, 3), '#1d3a46') + n(5, 170, 489) + '</svg>';
+  const pic = cp => {
+    const [w, h] = [compDims(cp).w * 40, compDims(cp).h * 40];
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + compPicture(cp, { out: 1 }).map(p => '<path d="' + p.d + '" ' + (p.fill ? 'fill="' + p.fill + '"'
+      : 'fill="none" stroke="' + p.line + '" stroke-width="' + p.w + '" stroke-linecap="round"') + '/>').join('') + '</svg>';
+  };
+  const P = 'חיבור P', part = (cp, name, port, what) => {
+    const d = pEl('div', {}, pEl('b', {}, name), pEl('i', {}, port), pEl('p', {}, what));
+    d.insertAdjacentHTML('afterbegin', pic(Object.assign({ r: 0, c: 0 }, cp)));
+    return d;
+  };
+  document.getElementById('homeM5Parts').append(
+    part({ type: 'motor', orient: 'v' }, 'מנוע', 'M1 או M2', 'מסובב גלגל. שני מנועים יחד נוסעים ישר ופונים.'),
+    part({ type: 'dist', orient: 'h2' }, 'חיישן מרחק', P, 'שולח גלי קול ומודד כמה רחוק המכשול. כך הרובוט עוצר לפני קיר.'),
+    part({ type: 'colorsensor' }, 'חיישן צבע', P, 'מזהה את צבע הרצפה. מלמדים אותו כל צבע פעם אחת.'),
+    part({ type: 'buttonmod' }, 'חיישן מגע', P, 'יודע אם הכפתור לחוץ. מתאים להתחלה בלחיצה.'),
+    part({ type: 'tilt' }, 'חיישן הטיה', P, 'מרגיש כשמטים אותו ימינה, שמאלה, קדימה או אחורה.'),
+    part({ type: 'mic' }, 'חיישן קול', P, 'קולט רעש חזק. אפשר להפעיל את הרובוט במחיאת כף.'),
+    part({ type: 'lamp', color: 'yellow' }, 'מנורה', P, 'מאירה ב־7 צבעים, גם ברצף שמכינים מראש.'),
+    part({ type: 'controller', led: homeLed('חיוך', HOME_SMILE) }, 'הבקר עצמו', 'בלי חיבור', 'המסך והצלילים כבר בתוכו, ולא תופסים חיבור.'));
+  const can = (title, color, ...lines) => pEl('div', {}, pEl('h4', {}, title), pEl('span', { cls: 'hxCode' }, lines.map(l => pEl('span', { css: { '--c': color } }, l))));
+  document.getElementById('homeM5Can').append(
+    can('🚗 נסיעה', PROG_COLORS.driveCm, 'נסיעה לפי שניות', 'נסיעה לפי סנטימטרים', 'פנייה לפי מעלות', 'סיבוב של מנוע אחד'),
+    can('📡 חיישנים', PROG_COLORS.ifSensor, 'אם המרחק קטן מ־15', 'אם הצבע הוא אדום', 'מחכים ללחיצה על הכפתור', 'אם שומעים רעש חזק'),
+    can('🔁 חזרות והמתנה', PROG_COLORS.repeat, 'חוזרים כמה פעמים', 'חוזרים תמיד', 'מחכים כמה שניות'),
+    can('😀 מסך', PROG_COLORS.drawing, 'ציור שמציירים לבד', 'רצף של ציורים', 'מילה בעברית או באנגלית'),
+    can('🎵 צלילים', PROG_COLORS.melody, 'צפצוף', 'מנגינה שמחברים לבד'),
+    can('💡 מנורה', '#b45309', 'מדליקים ב־7 צבעים', 'רצף צבעים עם זמנים', 'מכבים'));
+}
 document.getElementById('homeMoreGallery').addEventListener('click', () => openGallery());
 // without the code nothing on the page can be pressed, only the way in
 function homeFollowLock() {
@@ -73229,8 +73408,8 @@ async function saveLettersForAll(letters, doneText) {
   const shapes = {};
   for (const ch of Object.keys(letters))
     shapes[ch] = letters[ch] && letters[ch].map(r => r.replace(/\./g, '0').replace(/#/g, '1')).join('/');
-  let r = null;
-  try { r = await clicsRpc('letters_set', { p_admin: lettersPassword, p_letters: shapes }); } catch (e) { /* told below */ }
+  let r = null, answered = true;
+  try { r = await clicsRpc('letters_set', { p_admin: lettersPassword, p_letters: shapes }); } catch (e) { answered = !!e.refused; }
   lettersBusy = lettersPassOk.disabled = false;
   if (r && r.state === 'ok') {
     lettersWaiting = null;
@@ -73245,7 +73424,17 @@ async function saveLettersForAll(letters, doneText) {
     return;
   }
   if (r && lettersErrors[r.state]) { lettersPassword = ''; askLettersPass(lettersErrors[r.state]); return; }
-  const err = r ? 'השמירה לכולם לא הצליחה' : 'אין חיבור לשירות. הצורה לא נשמרה, נסו שוב.';
+  // say why, and keep the drawing on this device meanwhile
+  const drawn = Object.keys(letters).filter(ch => letters[ch]);
+  for (const ch of drawn) if (!sameGlyph(letters[ch], BASE_GLYPHS.get(ch))) fontOverrides[ch] = letters[ch];
+  const kept = drawn.length > 0 && saveFontOverrides();
+  if (drawn.length) refreshLetterViews();
+  const why = !answered ? 'אין חיבור לשירות, נסו שוב.' : !r ? 'יש תקלה בשירות, נסו שוב מאוחר יותר.' :
+    r.state !== 'bad_letters' ? 'השירות החזיר תשובה לא מוכרת (' + r.state + ').' :
+    drawn.some(ch => letters[ch].length > 6) ? 'מסד הנתונים עוד לא מקבל אות בגובה 7 שורות. צריך להריץ ב־Supabase את קובץ העדכון.' :
+    'מסד הנתונים דחה את הצורה.';
+  const err = 'לא נשמר לכולם: ' + why + (kept ? ' הציור נשמר בינתיים במכשיר הזה.' : '');
+  if (answered) lettersPassEl.classList.remove('open');
   if (lettersPassEl.classList.contains('open')) lettersPassErr.textContent = err;
   else if (leLetter) document.getElementById('leErr').textContent = err;
   else showToast(err);
