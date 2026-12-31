@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="75">
+<meta name="site-version" content="76">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -59399,7 +59399,7 @@ renderer.setAnimationLoop(() => {
   tickRotate();
   tickSolo();
   renderer.render(scene, camera);
-  if (videoRec) drawVideoFrame(videoRec.film);   // same task as the render: the WebGL buffer is still readable
+  if (videoRec) { drawVideoFrame(videoRec.film); if (videoRec.rec.frame) videoRec.rec.frame(); }   // same task as the render: the WebGL buffer is still readable
 });
 // ---------- paint board (לוח צביעה) + cube editing ----------
 // The board is 14 columns wide and widens for a drawing that needs more
@@ -62466,8 +62466,175 @@ const videoMsg = document.getElementById('videoMsg');
 const videoDl = document.getElementById('videoDl');
 let videoRec = null;
 function videoSupported() {
-  return typeof MediaRecorder !== 'undefined' &&
-    typeof renderer.domElement.captureStream === 'function';
+  return !!Object.keys(videoH264).length || (typeof MediaRecorder !== 'undefined' &&
+    typeof renderer.domElement.captureStream === 'function');
+}
+// Baruch (30.12): "הקובץ של הסרטון שיורד לא נתמך בוצאפ". WhatsApp takes
+// H.264 in an ordinary MP4 file. MediaRecorder gives WebM, or an MP4 cut
+// into fragments, so the frames are encoded here (WebCodecs) and written
+// into a plain MP4 by mp4File. MediaRecorder stays for browsers without it.
+// videoH264: level ('28' = 4.0, '32' = 5.0 for bigger pictures) -> codec
+const videoH264 = {};
+if (typeof VideoEncoder === 'function') (async () => {
+  for (const [level, h] of [['28', 1088], ['32', 2048]])
+    for (const profile of ['6400', '4d00', '42e0', '4200']) {
+      const codec = 'avc1.' + profile + level;
+      try {
+        if (!(await VideoEncoder.isConfigSupported(h264Config(codec, 1280, h, 8000000))).supported) continue;
+        videoH264[level] = codec;
+        break;
+      } catch (e) { /* try the next one */ }
+    }
+})();
+function h264Config(codec, w, h, bitrate) {
+  return { codec: codec, width: w, height: h, bitrate: bitrate, framerate: 30,
+    latencyMode: 'realtime', avc: { format: 'avc' } };   // realtime: frames come out in order
+}
+// Records the film's canvas; same shape as the MediaRecorder it replaces
+// (state, stop()). frame() is called after every drawn frame.
+function h264Recorder(film, codec, bitrate, seconds, done) {
+  const samples = [];        // { data, t (microseconds), key }
+  let config = null, lastSlot = -1, start = 0;
+  const rec = { state: 'recording', failed: false, silent: false };
+  const sound = window.__sound && window.__sound.toFile();     // renders the model's sound, null when it has none
+  const fail = () => { rec.failed = true; rec.stop(); };
+  const enc = new VideoEncoder({
+    output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description) config = meta.decoderConfig;
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      samples.push({ data: data, t: chunk.timestamp, key: chunk.type === 'key' });
+    },
+    error: fail
+  });
+  enc.configure(h264Config(codec, film.canvas.width, film.canvas.height, bitrate));
+  rec.frame = () => {
+    if (rec.state !== 'recording') return;
+    const now = performance.now();
+    if (lastSlot < 0) start = now;
+    const slot = Math.round((now - start) * 30 / 1000);       // at most 30 pictures a second
+    if (slot <= lastSlot || enc.encodeQueueSize > 4) return;  // a slow device skips pictures
+    const key = lastSlot < 0 || Math.floor(slot / 60) > Math.floor(lastSlot / 60);
+    lastSlot = slot;
+    try {
+      const f = new VideoFrame(film.canvas, { timestamp: Math.round(slot * 1e6 / 30) });
+      enc.encode(f, { keyFrame: key });
+      f.close();
+    } catch (e) { fail(); }
+  };
+  rec.stop = async () => {
+    if (rec.state !== 'recording') return;
+    rec.state = 'inactive';
+    try { if (!rec.failed) await enc.flush(); } catch (e) { rec.failed = true; }
+    if (enc.state !== 'closed') enc.close();
+    if (!samples.length || !config) rec.failed = true;
+    let heard = null;
+    if (sound && !rec.failed) {
+      try { heard = await aacTrack(await sound(seconds)); } catch (e) { /* no AAC in this browser */ }
+      rec.silent = !heard;
+    }
+    done(rec.failed ? null : mp4File(samples, config, film.canvas.width, film.canvas.height, seconds * 1e6, heard));
+  };
+  return rec;
+}
+// AudioBuffer (one channel) -> { samples, config, rate }, or null
+async function aacTrack(buf) {
+  if (typeof AudioEncoder !== 'function') return null;
+  const conf = { codec: 'mp4a.40.2', sampleRate: buf.sampleRate, numberOfChannels: 1, bitrate: 96000 };
+  if (!(await AudioEncoder.isConfigSupported(conf)).supported) return null;
+  const samples = [];
+  let config = null, failed = false;
+  const enc = new AudioEncoder({
+    output: (chunk, meta) => {
+      if (meta && meta.decoderConfig && meta.decoderConfig.description) config = meta.decoderConfig;
+      const data = new Uint8Array(chunk.byteLength);
+      chunk.copyTo(data);
+      samples.push({ data: data, t: chunk.timestamp });
+    },
+    error: () => { failed = true; }
+  });
+  enc.configure(conf);
+  const all = buf.getChannelData(0), step = 4800;
+  for (let i = 0; i < all.length; i += step) {
+    const part = all.slice(i, i + step);
+    const d = new AudioData({ format: 'f32-planar', sampleRate: buf.sampleRate, numberOfFrames: part.length,
+      numberOfChannels: 1, timestamp: Math.round(i * 1e6 / buf.sampleRate), data: part });
+    enc.encode(d);
+    d.close();
+  }
+  await enc.flush();
+  if (enc.state !== 'closed') enc.close();
+  return failed || !config || !samples.length ? null : { samples: samples, config: config, rate: buf.sampleRate };
+}
+// A plain MP4: one H.264 track and, for a model with a sound, one AAC
+// track. The index comes before the pictures.
+function mp4File(video, config, w, h, endT, sound) {
+  const u16 = n => [n >> 8 & 255, n & 255];
+  const u32 = n => [n >>> 24, n >>> 16 & 255, n >>> 8 & 255, n & 255];
+  const zero = n => new Array(n).fill(0);
+  const ascii = t => [...t].map(c => c.charCodeAt(0));
+  const box = (type, ...parts) => {
+    const body = parts.flat();
+    return [...u32(body.length + 8), ...ascii(type), ...body];
+  };
+  const matrix = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].flatMap(u32);
+  const bytesOf = d => [...(ArrayBuffer.isView(d) ? new Uint8Array(d.buffer, d.byteOffset, d.byteLength) : new Uint8Array(d))];
+  const cs = config.colorSpace || {};
+  const colr = !cs.matrix ? [] : box('colr', ascii('nclx'),
+    u16({ bt709: 1, bt470bg: 5, smpte170m: 6 }[cs.primaries] || 2),
+    u16({ bt709: 1, smpte170m: 6, 'iec61966-2-1': 13 }[cs.transfer] || 2),
+    u16({ rgb: 0, bt709: 1, bt470bg: 5, smpte170m: 6 }[cs.matrix] ?? 2), [cs.fullRange ? 128 : 0]);
+  const tracks = [{ samples: video, scale: 30000, kind: 'vide', size: [w, h], head: box('vmhd', [0, 0, 0, 1], zero(8)),
+    entry: box('avc1', zero(6), u16(1), zero(16), u16(w), u16(h), u32(0x480000), u32(0x480000), zero(4),
+      u16(1), zero(32), u16(24), [255, 255], box('avcC', bytesOf(config.description)), colr) }];
+  if (sound) {
+    const asc = bytesOf(sound.config.description), tag = (id, ...b) => { const x = b.flat(); return [id, x.length, ...x]; };
+    tracks.push({ samples: sound.samples, scale: sound.rate, frame: 1024, kind: 'soun', size: [0, 0], head: box('smhd', zero(8)),
+      entry: box('mp4a', zero(6), u16(1), zero(8), u16(1), u16(16), zero(4), u32(sound.rate * 65536),
+        box('esds', zero(4), tag(3, [0, 2, 0], tag(4, [0x40, 0x15, 0, 0, 0], u32(128000), u32(96000), tag(5, asc)), tag(6, [2])))) });
+  }
+  const MOVIE = 1000;
+  const chunks = [];         // one second of a track each, pictures and sound in turn
+  for (const tr of tracks) {
+    const ticks = t => Math.round(t * tr.scale / 1e6), all = tr.samples;
+    const at = tr.frame ? all.map((x, i) => i * tr.frame) : all.map(x => ticks(x.t));
+    tr.end = tr.frame ? all.length * tr.frame : Math.max(ticks(endT), at[at.length - 1] + 1000);
+    tr.stts = [];            // [how many, how long] runs
+    tr.chunks = [];
+    all.forEach((x, i) => {
+      const d = (i + 1 < all.length ? at[i + 1] : tr.end) - at[i], run = tr.stts[tr.stts.length - 1];
+      if (run && run[1] === d) run[0]++; else tr.stts.push([1, d]);
+      const sec = Math.floor(at[i] / tr.scale);
+      let c = tr.chunks[tr.chunks.length - 1];
+      if (!c || c.sec !== sec) { c = { sec: sec, list: [], at: 0 }; tr.chunks.push(c); chunks.push(c); }
+      c.list.push(x.data);
+    });
+    tr.keys = all.flatMap((x, i) => x.key ? [i + 1] : []);
+  }
+  chunks.sort((a, b) => a.sec - b.sec);
+  const long = tr => Math.round(tr.end * MOVIE / tr.scale);
+  const trak = (tr, i) => box('trak',
+    box('tkhd', [0, 0, 0, 3], zero(8), u32(i + 1), zero(4), u32(long(tr)), zero(12), u16(tr.frame ? 0x100 : 0), zero(2), matrix, tr.size.flatMap(n => u32(n * 65536))),
+    box('mdia',
+      box('mdhd', zero(12), u32(tr.scale), u32(tr.end), u16(0x55c4), zero(2)),
+      box('hdlr', zero(8), ascii(tr.kind), zero(12), ascii('Clics'), [0]),
+      box('minf', tr.head,
+        box('dinf', box('dref', zero(4), u32(1), box('url ', [0, 0, 0, 1]))),
+        box('stbl', box('stsd', zero(4), u32(1), tr.entry),
+          box('stts', zero(4), u32(tr.stts.length), tr.stts.flatMap(([n, len]) => [...u32(n), ...u32(len)])),
+          tr.keys.length ? box('stss', zero(4), u32(tr.keys.length), tr.keys.flatMap(u32)) : [],
+          box('stsc', zero(4), u32(tr.chunks.length), tr.chunks.flatMap((c, k) => [...u32(k + 1), ...u32(c.list.length), ...u32(1)])),
+          box('stsz', zero(8), u32(tr.samples.length), tr.samples.flatMap(x => u32(x.data.length))),
+          box('stco', zero(4), u32(tr.chunks.length), tr.chunks.flatMap(c => u32(c.at)))))));
+  const moov = () => box('moov',
+    box('mvhd', zero(12), u32(MOVIE), u32(Math.max(...tracks.map(long))), u32(0x10000), u16(0x100), zero(10), matrix, zero(24), u32(tracks.length + 1)),
+    tracks.flatMap(trak));
+  const ftyp = box('ftyp', ascii('isom'), u32(512), ascii('isomiso2avc1mp41'));
+  let pos = ftyp.length + moov().length + 8;
+  const start = pos;
+  for (const c of chunks) { c.at = pos; pos += c.list.reduce((n, d) => n + d.length, 0); }
+  return new Blob([new Uint8Array([...ftyp, ...moov(), ...u32(pos - start + 8), ...ascii('mdat')]),
+    ...chunks.flatMap(c => c.list)], { type: 'video/mp4' });
 }
 function showVideoMsg(t) {
   videoBox.classList.add('show');
@@ -62480,36 +62647,63 @@ function showVideoMsg(t) {
 // for the whole video and never covers the model.
 const videoLogo = new Image();
 if (LOGO && LOGO.logo) videoLogo.src = LOGO.logo;
+const LOGO_CROP = [0.04, 0.05, 0.9, 0.74];   // the logo without the white margins of its file
 function makeVideoFilm(name) {
   const src = renderer.domElement;
-  const even = n => Math.max(2, Math.round(n / 2) * 2);   // video encoders want even sizes
-  const w = even(Math.min(1280, src.width));
-  const picH = even(src.height * w / src.width);
-  const bandH = even(Math.max(w * 0.12, Math.min(w * 0.18, 130)));
+  const by16 = n => Math.max(16, Math.round(n / 16) * 16);   // phone encoders want sizes in 16s
+  const w = by16(Math.min(1280, src.width));
+  const picH = Math.round(src.height * w / src.width);
+  const h = by16(picH + w * (src.width > src.height ? 0.15 : 0.19));
   const canvas = document.createElement('canvas');
-  canvas.width = w; canvas.height = bandH + picH;
-  return { canvas: canvas, ctx: canvas.getContext('2d'), w: w, picH: picH, bandH: bandH, name: name };
+  canvas.width = w; canvas.height = h;
+  return { canvas: canvas, ctx: canvas.getContext('2d'), w: w, picH: picH, bandH: h - picH, name: name, band: null };
 }
 function drawVideoFrame(film) {
-  const ctx = film.ctx, w = film.w, bandH = film.bandH, src = renderer.domElement;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, w, bandH + film.picH);
-  ctx.drawImage(src, 0, bandH, w, film.picH);
+  const ready = im => im.complete && im.naturalWidth;
+  let band = film.band;
+  if (!band) {
+    band = drawVideoBand(film);
+    if (ready(videoLogo) && ready(brandImg)) film.band = band;   // the same for the whole video
+  }
+  film.ctx.fillStyle = '#ffffff';
+  film.ctx.fillRect(0, 0, film.w, film.bandH + film.picH);
+  film.ctx.drawImage(renderer.domElement, 0, film.bandH, film.w, film.picH);
+  film.ctx.drawImage(band, 0, 0);
+}
+// A big picture drawn small in one step comes out jagged (ברוך, 30.12:
+// "הלוגו רובוכיף לא ברור ולא חד"), so it is halved until it is near its size.
+function shrunkLogo(w, h) {
+  let [x, y, sw, sh] = LOGO_CROP.map((v, i) => v * (i % 2 ? videoLogo.naturalHeight : videoLogo.naturalWidth));
+  let from = videoLogo;
+  for (;;) {
+    const last = sw / 2 <= w, c = document.createElement('canvas');
+    c.width = last ? w : Math.round(sw / 2); c.height = last ? h : Math.round(sh / 2);
+    const x2 = c.getContext('2d');
+    x2.imageSmoothingQuality = 'high';
+    x2.drawImage(from, x, y, sw, sh, 0, 0, c.width, c.height);
+    if (last) return c;
+    from = c; x = y = 0; sw = c.width; sh = c.height;
+  }
+}
+function drawVideoBand(film) {
+  const w = film.w, bandH = film.bandH, band = document.createElement('canvas');
+  band.width = w; band.height = bandH;
+  const ctx = band.getContext('2d');
   ctx.fillStyle = '#1565c0';
   ctx.fillRect(0, 0, w, bandH);
-  const line = Math.max(3, Math.round(bandH * 0.05));
+  const line = Math.max(3, Math.round(bandH * 0.04));
   ctx.fillStyle = '#64b5f6';
   ctx.fillRect(0, bandH - line, w, line);
-  const pad = Math.round(bandH * 0.07), midY = (bandH - line) / 2;
+  const pad = Math.round(bandH * 0.05), midY = (bandH - line) / 2;
   let right = w;
   if (videoLogo.complete && videoLogo.naturalWidth) {
     const chipH = bandH - line - pad * 2, lh = chipH - pad;
-    const lw = lh * videoLogo.naturalWidth / videoLogo.naturalHeight;
-    right = w - pad - (lw + pad);
+    const lw = Math.round(lh * LOGO_CROP[2] * videoLogo.naturalWidth / (LOGO_CROP[3] * videoLogo.naturalHeight));
+    right = w - pad * 3 - lw;
     ctx.fillStyle = '#ffffff';
-    roundRectPath(ctx, right, pad, lw + pad, chipH, pad);
+    roundRectPath(ctx, right, pad, lw + pad * 2, chipH, pad * 1.5);
     ctx.fill();
-    ctx.drawImage(videoLogo, right + pad / 2, pad * 1.5, lw, lh);
+    ctx.drawImage(shrunkLogo(lw, lh), right + pad, pad + Math.round(pad / 2));
   }
   // קליקסכיף at the other end of the band
   let left = 0;
@@ -62520,9 +62714,10 @@ function drawVideoFrame(film) {
     left = pad * 2 + lw;
   }
   // the name: shrunk to fit between the logos, then cut with an ellipsis
+  if (!film.name) return band;
   const avail = right - left - pad * 6;
   const setFont = px => { ctx.font = '800 ' + px + 'px "Segoe UI", Arial, sans-serif'; };
-  let fs = Math.round(bandH * 0.46), text = film.name;
+  let fs = Math.round(bandH * 0.42), text = film.name;
   setFont(fs);
   while (ctx.measureText(text).width > avail && fs > bandH * 0.26) setFont(--fs);
   if (ctx.measureText(text).width > avail) {
@@ -62535,6 +62730,7 @@ function drawVideoFrame(film) {
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(text, (left + right) / 2, midY);
+  return band;
 }
 function recordVideo(seconds) {
   seconds = Math.max(1, Math.min(30, seconds || 10));
@@ -62550,7 +62746,7 @@ function recordVideo(seconds) {
   if (window.__prog) window.__prog.leave(true);
   setRotMode(false);     // no rings in the video
   if (['face', 'solo', 'part'].includes(editMode)) setEditMode(null);     // no marks in the video
-  const name = currentModelName();
+  const name = knownModelName();
   const saved = {
     camPos: camera.position.clone(), target: controls.target.clone(),
     motorsOn: motorsOn, lampsLit: lampsLit, ropeLift: ropeLift,
@@ -62562,27 +62758,28 @@ function recordVideo(seconds) {
   // many frames after the restore, so the camera would drift away
   // from its saved spot (found by the session-29 restore check)
   controls.enableDamping = false;
-  // cap the recording buffer at ~1280px wide (the CSS size — what
-  // the user sees — is untouched, and resize() restores the buffer)
+  // the picture is filmed 1280px wide (1088 when it is upright) on every
+  // screen, so the name and the logo are sharp (the CSS size — what the
+  // user sees — is untouched, and resize() restores the buffer)
   const canvas = renderer.domElement;
-  if (canvas.width > 1280) {
-    const s = 1280 / canvas.width;
-    renderer.setSize(Math.round(canvas.width * s), Math.round(canvas.height * s), false);
+  const pr = renderer.getPixelRatio(), shape = canvas.width / canvas.height;
+  if (shape >= 0.6) {
+    const w = shape > 1 ? 1280 : 1088;
+    renderer.setSize(w / pr, w / shape / pr, false);
   }
   // on a phone the open side panel leaves the 3D view a thin strip
-  // (70px wide): film a proper 720x900 portrait picture instead, from
+  // (70px wide): film a proper 1088x1360 portrait picture instead, from
   // the same angle, the distance adjusted to the wider picture. The
   // strip on screen shows it fitted, not stretched.
-  if (canvas.width / canvas.height < 0.6) {
-    const pr = renderer.getPixelRatio();
+  if (shape < 0.6) {
     const halfFov = () => {
       const v = THREE.MathUtils.degToRad(camera.fov / 2);
       return Math.min(v, Math.atan(Math.tan(v) * camera.aspect));
     };
     const before = halfFov();
-    renderer.setSize(720 / pr, 900 / pr, false);
+    renderer.setSize(1088 / pr, 1360 / pr, false);
     canvas.style.objectFit = 'contain';
-    camera.aspect = 720 / 900;
+    camera.aspect = 1088 / 1360;
     camera.updateProjectionMatrix();
     camera.position.sub(controls.target)
       .multiplyScalar(Math.sin(before) / Math.sin(halfFov())).add(controls.target);
@@ -62596,14 +62793,25 @@ function recordVideo(seconds) {
   const film = makeVideoFilm(name);
   renderer.render(scene, camera);
   drawVideoFrame(film);   // the first recorded frame is already complete
-  const stream = film.canvas.captureStream(30);
-  let mime = '';
-  const heard = !!window.__sound && window.__sound.film(stream);     // the model's sound, if it has one
-  for (const t of [...(heard ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8']), 'video/webm'])
-    if (MediaRecorder.isTypeSupported(t)) { mime = t; break; }
-  const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : undefined);
+  const bitrate = Math.min(8000000, 120000000 / seconds);   // up to about 15MB, which WhatsApp sends
+  const codec = videoH264[film.canvas.width * film.canvas.height <= 2088960 ? '28' : '32'];
   const chunks = [];
-  rec.addEventListener('dataavailable', e => { if (e.data && e.data.size) chunks.push(e.data); });
+  let rec = null;
+  if (codec) {
+    try { rec = h264Recorder(film, codec, bitrate, seconds, blob => finishVideo(state, blob, name)); }
+    catch (e) { rec = null; }
+  }
+  const own = !!rec;
+  if (!own) {
+    const stream = film.canvas.captureStream(30);
+    const heard = !!window.__sound && window.__sound.film(stream);     // the model's sound, if it has one
+    const mime = [...(heard ? ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.42E028,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus']
+      : ['video/mp4;codecs=avc1.640028', 'video/mp4;codecs=avc1.42E028', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8']), 'video/webm', 'video/mp4'].find(t => MediaRecorder.isTypeSupported(t));
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: bitrate } : undefined);
+    rec.addEventListener('dataavailable', e => { if (e.data && e.data.size) chunks.push(e.data); });
+    rec.addEventListener('stop', () => finishVideo(state,
+      new Blob(chunks, { type: (rec.mimeType || mime || 'video/webm').split(';')[0] }), name));
+  }
   videoBox.classList.add('show', 'rec');
   videoBox.classList.remove('done');
   videoDl.classList.remove('show');
@@ -62612,13 +62820,12 @@ function recordVideo(seconds) {
     cancelled: false, lastShownSec: -1, promise: null, resolve: null, timer: null };
   videoRec = state;
   state.promise = new Promise(res => { state.resolve = res; });
-  rec.addEventListener('stop', () => finishVideo(state, chunks, name));
   state.timer = setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, seconds * 1000);
-  rec.start(200);
+  if (own) rec.frame(); else rec.start(200);
   videoSizeLock = true;
   return state.promise;
 }
-function finishVideo(state, chunks, name) {
+function finishVideo(state, blob, name) {
   if (videoRec !== state) return;
   videoRec = null;
   clearTimeout(state.timer);
@@ -62640,13 +62847,22 @@ function finishVideo(state, chunks, name) {
     state.resolve(null);
     return;
   }
-  const blob = new Blob(chunks, { type: 'video/webm' });
+  if (!blob) {           // the encoder gave up: film again with MediaRecorder
+    for (const k of Object.keys(videoH264)) delete videoH264[k];
+    state.resolve(recordVideo(state.seconds));
+    return;
+  }
+  const mp4 = blob.type === 'video/mp4';
+  if (window.__lastVideo) URL.revokeObjectURL(window.__lastVideo.url);
   const url = URL.createObjectURL(blob);
   videoDl.href = url;
-  videoDl.download = name + '.webm';
+  videoDl.download = (name || 'קליקסכיף') + (mp4 ? '.mp4' : '.webm');
+  videoDl.textContent = state.rec.frame ? '⬇ הורד סרטון (מתאים לוואטסאפ)' : '⬇ הורד סרטון';
   videoDl.classList.add('show');
   videoBox.classList.add('done');
-  videoMsg.textContent = 'הסרטון מוכן ✓';
+  videoMsg.textContent = state.rec.silent ? 'הסרטון מוכן ✓ בלי צליל, כי הדפדפן הזה לא יודע להוסיף צליל לסרטון לוואטסאפ'
+    : mp4 ? 'הסרטון מוכן ✓'
+    : 'הסרטון מוכן ✓ הדפדפן הזה יוצר קובץ WebM, שוואטסאפ לא מקבל. לקובץ שמתאים לוואטסאפ פתחו את האתר בכרום או בספארי מעודכנים.';
   window.__lastVideo = { size: blob.size, type: blob.type, name: videoDl.download, url: url };
   state.resolve(window.__lastVideo);
 }
@@ -62664,7 +62880,16 @@ function videoTick(now) {
 }
 document.getElementById('videoBtn').addEventListener('click', () => {
   // long enough for a whole sequence (recordVideo stops at 30s)
-  recordVideo(Math.max(10, currentId === 'paint_model' ? Math.ceil(longestSeqMs() / 1000) : 0));
+  const go = () => recordVideo(Math.max(10, currentId === 'paint_model' ? Math.ceil(longestSeqMs() / 1000) : 0));
+  if (videoRec || currentId !== 'paint_model' || !paintRoot || knownModelName()) { go(); return; }
+  // a model that was never saved has no name yet, and the video shows it
+  pSheet((s, close) => {
+    const input = pEl('input', { type: 'text', maxlength: 40, id: 'videoName', 'aria-label': 'שם הדגם', autocomplete: 'off', enterkeyhint: 'done' });
+    const start = () => { const n = input.value.trim(); close(); if (n) { paintModelName = n; updatePaintInfo(); } go(); };
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) start(); });
+    s.append(pEl('h3', {}, '🎬 איך קוראים לדגם?'), pEl('p', {}, 'השם יופיע בראש הסרטון. בלי שם יופיעו רק הלוגואים.'), input,
+      pEl('div', { cls: 'pSheetBtns' }, pBtn('צור סרטון', start), pBtn('ביטול', close)));
+  });
 });
 
 // ================= rotate the model by degrees (ברוך, 29.12) =================
@@ -63498,13 +63723,22 @@ function buildCompMesh(type, lampColor, orient, led, opts) {
 // "הורד תמונה" in the header (3D view): a PNG with the model render,
 // the RoboKeff logo in the top corner and the model's name in bold.
 let paintModelName = null;   // name of a loaded SAVED model; a fresh
-                             // generation clears it (generateFromBoard),
-                             // so an unsaved freehand model exports as
+                             // generation takes the name of the model open
+                             // on the board, so only a freehand model that
+                             // was never saved exports as
                              // 'דגם קליקס שלי'
-function currentModelName() {
-  if (currentId === 'paint_model') return paintModelName || 'דגם קליקס שלי';
+function currentModelName() { return knownModelName() || 'דגם קליקס שלי'; }
+function knownModelName() {       // '' for a model that has no name yet
+  if (currentId === 'paint_model') return paintModelName || '';
   const m = DATA.models.find(x => x.id === currentId);
-  return m ? m.name : 'דגם קליקס שלי';
+  return m ? m.name : '';
+}
+// the name of the model that is open on the board (see openModel)
+function openModelName() {
+  if (!openModel) return null;
+  const own = library.find(e => 'saved:' + e.id === openModel);
+  const en = own || galleryEntries().find(e => checkKey(e) === openModel);
+  return en ? en.name : null;
 }
 const EXPORT_IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -64776,7 +65010,7 @@ function generateFromBoard() {
   set.snd = boardSound;
   buildPaintModelFromSet(set);
   model3dStale = false;
-  paintModelName = null;   // a fresh generation is an unsaved model
+  paintModelName = openModelName();   // null: a drawing that was never saved
   updatePaintInfo();
 }
 function showPaintModel() {
@@ -66111,8 +66345,10 @@ function saveModelWithName(name, from) {
   } else library.push(entry);
   if (shown) progModelNow().of = 'saved:' + entry.id;
   else setOpenModel('saved:' + entry.id);
+  if (shown || !model3dStale) paintModelName = name;      // what is in the 3D view has this name now
   saveLibrary();
   renderLibrary();
+  updatePaintInfo();
   return true;
 }
 // Loading restores the LIVE board state (painting / erasing / components /
@@ -73898,6 +74134,53 @@ function soundCtx() {
   if (!soundOut) { soundOut = progAudio.createGain(); soundOut.connect(progAudio.destination); }
   return progAudio;
 }
+// Lays one round of a sound on an audio context, from time `at` (0 = now).
+function sndOnce(ctx, out, snd, at, repeat) {
+  if (snd.fx) {
+    if (!fxCache.has(snd.fx)) {
+      const data = fxRender(snd.fx), ab = ctx.createBuffer(1, data.length, FX_RATE);
+      ab.getChannelData(0).set(data);
+      fxCache.set(snd.fx, ab);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = fxCache.get(snd.fx);
+    src.loop = !!(repeat && FX[snd.fx][4]);
+    src.connect(out);
+    src.start(at);
+    return { nodes: [src], loop: src.loop, sec: src.buffer.duration };
+  }
+  const nodes = [];
+  let sec = 0;
+  at = Math.max(at, ctx.currentTime) + 0.05;
+  for (const [f, beats] of snd.melody.notes) {
+    const len = beats * 60 / snd.melody.bpm, fade = Math.min(len / 8, 0.02);
+    if (f) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(0.25, at + fade);
+      g.gain.setValueAtTime(0.25, at + len - fade);
+      g.gain.linearRampToValueAtTime(0, at + len);
+      o.connect(g).connect(out);
+      o.start(at);
+      o.stop(at + len);
+      nodes.push(o);
+    }
+    at += len;
+    sec += len;
+  }
+  return { nodes: nodes, loop: false, sec: sec };
+}
+// the same sound, repeating, for a video of so many seconds
+function sndRender(snd, seconds) {
+  const ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, Math.round(seconds * 48000), 48000);
+  for (let at = 0; at < seconds;) {
+    const run = sndOnce(ctx, ctx.destination, snd, at, true);
+    if (run.loop) break;
+    at += run.sec + 1.2;
+  }
+  return ctx.startRendering();
+}
 // snd: what a model keeps (cleanSnd). Returns { stop } or null. over() runs when it ended by itself
 function playSnd(snd, repeat, over) {
   try {
@@ -73907,43 +74190,10 @@ function playSnd(snd, repeat, over) {
     let timer = 0, stopped = false;
     const once = () => {
       if (stopped) return;
-      let sec = 0;
-      if (snd.fx) {
-        if (!fxCache.has(snd.fx)) {
-          const data = fxRender(snd.fx), ab = ctx.createBuffer(1, data.length, FX_RATE);
-          ab.getChannelData(0).set(data);
-          fxCache.set(snd.fx, ab);
-        }
-        const src = ctx.createBufferSource();
-        src.buffer = fxCache.get(snd.fx);
-        src.loop = !!(repeat && FX[snd.fx][4]);
-        src.connect(soundOut);
-        src.start();
-        live.add(src);
-        src.onended = () => live.delete(src);
-        if (src.loop) return;
-        sec = src.buffer.duration;
-      } else {
-        let at = ctx.currentTime + 0.05;
-        for (const [f, beats] of snd.melody.notes) {
-          const len = beats * 60 / snd.melody.bpm, fade = Math.min(len / 8, 0.02);
-          if (f) {
-            const o = ctx.createOscillator(), g = ctx.createGain();
-            o.frequency.value = f;
-            g.gain.setValueAtTime(0, at);
-            g.gain.linearRampToValueAtTime(0.25, at + fade);
-            g.gain.setValueAtTime(0.25, at + len - fade);
-            g.gain.linearRampToValueAtTime(0, at + len);
-            o.connect(g).connect(soundOut);
-            o.start(at);
-            o.stop(at + len);
-            live.add(o);
-            o.onended = () => live.delete(o);
-          }
-          at += len;
-          sec += len;
-        }
-      }
+      const run = sndOnce(ctx, soundOut, snd, 0, repeat);
+      for (const o of run.nodes) { live.add(o); o.onended = () => live.delete(o); }
+      if (run.loop) return;
+      const sec = run.sec;
       timer = setTimeout(() => { if (repeat) once(); else { stopped = true; if (over) over(); } }, (sec + (repeat ? 1.2 : 0.05)) * 1000);
     };
     once();
@@ -74011,6 +74261,14 @@ soundPlayBtn.addEventListener('click', () => {
 window.__sound = {
   wake: () => { if (shownSound()) soundCtx(); },
   tick: soundTick,
+  // for the MP4 writer: seconds -> the model's sound as an AudioBuffer
+  toFile: () => {
+    const snd = shownSound();
+    if (!snd || (snd.fx && !Object.hasOwn(FX, snd.fx))) return null;
+    soundStop();             // on the device too it starts with the video
+    soundOff = false;
+    return seconds => sndRender(snd, seconds);
+  },
   // the recording hears the model's sound from its beginning
   film: stream => {
     if (!shownSound() || !soundCtx()) return false;
