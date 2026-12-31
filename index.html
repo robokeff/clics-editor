@@ -68184,8 +68184,8 @@ function groupPoint(e) {           // the nearest cell, also when the finger lea
   return { r: Math.max(0, Math.min(ROWS - 1, q.r)), c: Math.max(0, Math.min(COLS - 1, q.c)) };
 }
 function startGroupDrag(e) {
-  const at = cellAtPoint(e.clientX, e.clientY);
-  if (!at) return;
+  painting = false;                // also from the gap between cells, a drag here never paints
+  const at = groupPoint(e);
   groupDrag = { from: at, to: at };
   drawGroup();
 }
