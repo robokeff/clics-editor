@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="74">
+<meta name="site-version" content="76">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -1860,6 +1860,34 @@
   .pSlide output { min-width: 72px; text-align: center; }
   .pStep { display: flex; align-items: center; justify-content: center; gap: 24px; font-size: 32px; font-weight: 800; }
   .pSheetBtns { display: flex; gap: 8px; margin-top: 16px; }
+  /* sounds: the window, the melody keyboard, the buttons in the panel */
+  #sidePanel header #soundBtn { grid-column: 1 / -1; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 44px; overflow-wrap: anywhere; }
+  #sidePanel header #soundPlayBtn { grid-column: 1 / -1; min-height: 44px; background: #e9f7ee; border-color: #a9d8b8; color: #1b5e33; }
+  #sidePanel header #soundPlayBtn[hidden] { display: none; }
+  .sSheet .sTabs { margin: 0 0 12px; }
+  .sGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
+  .pSheet .sGrid button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 78px; padding: 6px 4px; font-size: 14.5px; line-height: 1.2; }
+  .sGrid button b { font-size: 26px; line-height: 1.15; }
+  .sGrid button i { position: absolute; top: 4px; inset-inline-start: 7px; font-style: normal; color: #1b7a3d; }
+  .pSheet .sGrid button[aria-pressed="true"] { border-color: #2457f5; background: #e8eeff; box-shadow: inset 0 0 0 1px #2457f5; }
+  .sNow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; padding: 6px 10px; background: #e9f7ee; border-radius: 12px; font-size: 15.5px; }
+  .pSheet .sNow button { min-height: 40px; padding: 4px 14px; font-size: 15px; }
+  .sSheet .sFoot { position: sticky; bottom: -16px; margin: 14px -16px -16px; padding: 10px 16px 14px; background: #fff; border-top: 1px solid #dde4f0; }
+  .sFoot .pSheetBtns { margin-top: 0; } .sFoot .pChips + .pSheetBtns { margin-top: 10px; }
+  .pSheet button:disabled { opacity: .45; cursor: default; }
+  .sBpm { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: 15.5px; }
+  .sBpm input { flex: 1; min-width: 0; min-height: 40px; }
+  .sKeys { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 14px; }
+  .pSheet .sKeys button { min-height: 54px; padding: 2px; font-size: 16px; }
+  .pSheet .sKeys button.black { background: #14213d; border-color: #14213d; color: #fff; }
+  .pSheet .sKeys button.rest { grid-column: 1 / -1; min-height: 44px; }
+  .pSheet .sNotes button { min-height: 36px; font-size: 14px; }
+  .pSheet textarea { width: 100%; font-size: 16px; padding: 10px; border: 1.5px solid #8fa5ba; border-radius: 12px; }
+  #lettersPassModal { z-index: 70; }      /* it can open over a sheet */
+  #ledShared[hidden], #ledSharedLabel[hidden], #ledShareRow[hidden] { display: none; }
+  #ledShared button { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  #ledShared canvas { display: block; }
   .pSheetBtns button { flex: 1; min-height: 50px; font-size: 17px; }
   .pSheetBtns.two { flex-wrap: wrap; } .pSheetBtns.two button { flex: 1 1 45%; font-size: 15.5px; }
   .pLines { background: #eef2fb; border-radius: 12px; padding: 10px; font-size: 15px; line-height: 1.6; }
@@ -2289,6 +2317,8 @@
       <button id="progBtn">🧩 תכנות אלפא</button>
       <button id="wordBtn3d">✍️ כתיבת מילה</button>
       <button id="rotateModelBtn">🔄 סובב דגם</button>
+      <button id="soundBtn">🔊 צלילים</button>
+      <button id="soundPlayBtn" hidden>▶ השמע צליל</button>
     </header>
     <div id="editbar">
       <button id="addOne3d">➕ הוסף קליקס בודד</button>
@@ -2731,9 +2761,15 @@
     </div>
     <div class="ledLabel">דוגמאות מוכנות:</div>
     <div id="ledPresets" class="ledRow"></div>
+    <div class="ledLabel" id="ledSharedLabel" hidden>מאגר משותף:</div>
+    <div id="ledShared" class="ledRow" hidden></div>
     <div class="ledRow">
       <select id="ledGallerySel" aria-label="ציור שמור מהגלריה"><option value="">בחירה מהגלריה…</option></select>
       <button id="ledGallerySaveBtn">💾 שמור בגלריה</button>
+    </div>
+    <div class="ledRow" id="ledShareRow" hidden>
+      <button id="ledShareBtn" type="button">📤 למאגר המשותף</button>
+      <button id="ledUnshareBtn" type="button">🗑 מחק מהמשותף</button>
     </div>
     <div class="modalText" id="ledMsg">לחצו או גררו כדי לצייר על המסך.</div>
     <div class="modalBtns">
@@ -59583,6 +59619,17 @@ function validSize(z) {
     z.cols >= MIN_SIZE && z.cols <= MAX_COLS && z.rows >= MIN_SIZE && z.rows <= MAX_ROWS
     ? { cols: z.cols, rows: z.rows } : null;
 }
+// The sound of a model (see "sounds" below), kept as `snd` with the board
+// and with the 3D set: { fx: id } or { melody: { name, bpm, notes: [[Hz, beats]] } }.
+// Read before the rest of the script runs, so it leans on nothing else.
+function cleanSnd(v) {
+  if (!v || typeof v !== 'object') return null;
+  if (typeof v.fx === 'string' && /^[a-z]{1,20}$/.test(v.fx)) return { fx: v.fx };
+  const m = v.melody;
+  if (!m || !(m.bpm >= 40 && m.bpm <= 240) || !Array.isArray(m.notes) || !m.notes.length || m.notes.length > 128 ||
+    !m.notes.every(n => Array.isArray(n) && (n[0] === 0 || (n[0] >= 100 && n[0] <= 4000)) && n[1] >= 0.25 && n[1] <= 4)) return null;
+  return { melody: { name: String(m.name || 'המנגינה שלי').slice(0, 80), bpm: m.bpm, notes: m.notes.map(n => [n[0], n[1]]) } };
+}
 function layersFromSaved(parsed) {
   if (Array.isArray(parsed)) {           // oldest format: board only
     if (validBoard(parsed)) return { layers: [{ b: parsed, comps: [] }], activeLayer: 0, ropes: [] };
@@ -59607,7 +59654,7 @@ function layersFromSaved(parsed) {
         }
         cleanSeqs(cp);
       }
-      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes), size: validSize(parsed.size),
+      return { layers: ls, activeLayer: a, ropes: validRopes(parsed.ropes), size: validSize(parsed.size), snd: cleanSnd(parsed.snd),
         of: typeof parsed.of === 'string' ? parsed.of : null };
     }
     if (validBoard(parsed.b)) {          // single-layer format
@@ -59628,6 +59675,7 @@ function loadState() {
 function boardStateJSON() {
   const o = { layers: layers, activeLayer: activeLayer, ropes: ropes };
   if (chosenSize) o.size = chosenSize;
+  if (boardSound) o.snd = boardSound;
   if (openModel) o.of = openModel;
   return JSON.stringify(o);
 }
@@ -59798,6 +59846,8 @@ let chosenSize = initState.size || null;
 // back into it (askSave). Kept with the drawing, so undo and a reload
 // bring it back too.
 let openModel = initState.of || null;
+let boardSound = initState.snd || null;   // the sound of the board's model
+let modelSound = null;                    // and of the one shown in 3D
 function baseSize() { return chosenSize || { cols: BASE_COLS, rows: BASE_ROWS }; }
 let ropePick = null;   // session 27: the winch motor chosen by the rope tool, awaiting its load tap
 // `board` / `components` always reference the ACTIVE layer's data;
@@ -59843,6 +59893,7 @@ function resetToSingleLayer(cols = baseSize().cols, rows = baseSize().rows) {
   layers = [emptyLayer(cols, rows)];
   activeLayer = 0;
   ropes = [];
+  boardSound = null;
   board3dEdits = false;
   layerHidden = [];
   bindActive();
@@ -61003,6 +61054,7 @@ function applySnapshot(snap) {
   activeLayer = norm.activeLayer;
   ropes = norm.ropes || [];
   chosenSize = norm.size || null;
+  boardSound = norm.snd || null;
   openModel = norm.of || null;
   bindActive();
   saveBoard();
@@ -62333,6 +62385,7 @@ function setMotorsOn(on) {
     if (springs.every(sp => sp.riders.every(rd => rd.fall))) resetSprings();   // the machine is empty: fill it again
   }
   motorsOn = !!on;
+  if (on && window.__sound) window.__sound.wake();
   document.body.classList.toggle('motorsOn', motorsOn);
   motorsBtn.textContent = motorsOn ? '⏹ עצור מנועים' : '⚙️ הפעל מנועים';
   motorsBtn.classList.toggle('active', motorsOn);
@@ -62390,6 +62443,7 @@ window.addEventListener('keyup', e => {
 });
 function tickMotors(now) {
   videoTick(now);
+  if (window.__sound) window.__sound.tick();
   if (!motorsOn) { lastMotorTick = now; return; }
   const dt = Math.min(0.05, Math.max(0, (now - lastMotorTick) / 1000));
   lastMotorTick = now;
@@ -62564,7 +62618,8 @@ function recordVideo(seconds) {
   drawVideoFrame(film);   // the first recorded frame is already complete
   const stream = film.canvas.captureStream(30);
   let mime = '';
-  for (const t of ['video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'])
+  const heard = !!window.__sound && window.__sound.film(stream);     // the model's sound, if it has one
+  for (const t of [...(heard ? ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus'] : ['video/webm;codecs=vp9', 'video/webm;codecs=vp8']), 'video/webm'])
     if (MediaRecorder.isTypeSupported(t)) { mime = t; break; }
   const rec = new MediaRecorder(stream, mime ? { mimeType: mime, videoBitsPerSecond: 4000000 } : undefined);
   const chunks = [];
@@ -63727,7 +63782,8 @@ function currentPaintSet() {
       return o;
     }),
     ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells })),
-    rot: modelRot(paintRoot).slice()
+    rot: modelRot(paintRoot).slice(),
+    snd: modelSound
   };
 }
 // a ready-made board design's rows (template, pixel model, design)
@@ -63746,6 +63802,7 @@ function swapGalleryEntryIntoViewer(en) {
     const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
     const set = setFromLayers(norm ? norm.layers : [emptyLayer()]);
     if (norm && norm.ropes) set.ropes = norm.ropes;
+    if (norm && norm.snd) set.snd = norm.snd;
     buildPaintModelFromSet(set);
     return;
   }
@@ -64549,6 +64606,7 @@ function fallRider(rd, dt) {
   rd.group.matrixWorldNeedsUpdate = true;
 }
 function buildPaintModelFromSet(set) {
+  modelSound = cleanSnd(set.snd);
   if (window.__prog) window.__prog.leave();   // a program runs on the model it started with
   restartSeqs();
   if (paintRoot) {
@@ -64692,6 +64750,7 @@ function serializePaintModel() {
   const out = { cubes: cubes, comps: comps,
     ropes: paintRopes.map(rec => ({ motor: rec.motorCell, anchor: rec.anchorCell, cells: rec.cells })) };
   if (isRotated(paintRoot)) out.rot = modelRot(paintRoot).slice();
+  if (modelSound) out.snd = modelSound;
   return out;
 }
 // every layer becomes one depth step: layer k (0-based) -> gz = k,
@@ -64735,6 +64794,7 @@ function generateFromBoard() {
   }
   const set = setFromLayers(layers);
   set.ropes = JSON.parse(JSON.stringify(ropes));
+  set.snd = boardSound;
   buildPaintModelFromSet(set);
   model3dStale = false;
   paintModelName = null;   // a fresh generation is an unsaved model
@@ -65834,12 +65894,14 @@ function pushUndo3d(preSnap) {
 }
 function applySnapshot3d(snap, force) {
   const set = JSON.parse(snap);
+  delete set.snd;            // undoing a cube leaves the model's sound as it is now
   clearFaceMarks();
   // a step that only turned the model: turn it back and leave the
   // parts (paired wheels, spinners, ropes) as they are
   const now = JSON.parse(snapshot3d());
   const rot = cleanRot(set.rot);
   delete now.rot;
+  delete now.snd;
   if (!force && JSON.stringify(now) === JSON.stringify(Object.assign({}, set, { rot: undefined }))) {
     applyModelRot(paintRoot, rot);
     return;
@@ -66079,7 +66141,7 @@ function entryNow(name, from) {
     name: name,
     date: new Date().toISOString(),
     board: shown ? progBoardOf(shown)
-      : JSON.parse(JSON.stringify({ layers: layers, activeLayer: activeLayer, ropes: ropes })),
+      : JSON.parse(JSON.stringify({ layers: layers, activeLayer: activeLayer, ropes: ropes, snd: boardSound || undefined })),
     model3d: shown || ((!model3dStale && paintRoot) ? serializePaintModel() : null)
   };
 }
@@ -66093,7 +66155,7 @@ function saveModelWithName(name, from) {
     entry.id = library[idx].id;
     // it opened in 3D, and the board changed since: it goes on opening there
     if (library[idx].model3d && !entry.model3d)
-      entry.model3d = Object.assign(setFromLayers(entry.board.layers), { ropes: JSON.parse(JSON.stringify(ropes)) });
+      entry.model3d = Object.assign(setFromLayers(entry.board.layers), { ropes: JSON.parse(JSON.stringify(ropes)) }, boardSound ? { snd: boardSound } : null);
     library[idx] = entry;
   } else library.push(entry);
   if (shown) progModelNow().of = 'saved:' + entry.id;
@@ -66119,6 +66181,7 @@ function loadEntry(entry, of) {      // of: see openModel
   layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
   ropes = norm && norm.ropes ? norm.ropes : [];
+  boardSound = cleanSnd(entry.model3d && entry.model3d.snd) || (norm && norm.snd) || null;
   openModel = of || null;
   bindActive();
   saveBoard();
@@ -68085,6 +68148,7 @@ function viewSharedEntry(en) {
   board3dEdits = false;
   layerHidden = [];
   activeLayer = norm ? norm.activeLayer : 0;
+  boardSound = cleanSnd(en.entry.model3d && en.entry.model3d.snd) || (norm && norm.snd) || null;
   openModel = null;
   bindActive();
   saveBoard();
@@ -69079,6 +69143,7 @@ function openLedEditor(cp, mesh) {         // mesh: a part of the 3D model, and 
   const seq = normalizeLedSeq(cp.ledSeq);
   ledMsgEl.textContent = 'לחצו או גררו כדי לצייר על המסך.';
   refreshLedGallerySel();
+  ledSharedRow();
   ledEditorEl.classList.add('open');
   ledStrip.open(seq ? seq.frames.map(f => ({ name: f.name, pixels: framePixels(f), ms: f.ms }))
     : [{ name: (cp.led && cp.led.name) || 'הציור שלי', pixels: ledPixelsOf(cp.led), ms: SEQ_NEW_MS }]);
@@ -69166,23 +69231,24 @@ document.getElementById('ledFlipYBtn').addEventListener('click', () => ledFlip('
   const host = document.getElementById('ledPresets');
   for (const preset of LED_PRESETS) {
     const d = normalizeLedDrawing(preset);
-    if (!d) continue;
-    const b = document.createElement('button');
-    b.type = 'button';
-    const cv = document.createElement('canvas');
-    cv.width = 94; cv.height = 70;
-    const cx = cv.getContext('2d');
-    cx.scale(0.5, 0.5);
-    drawLedCanvas(cx, d.pixels);
-    b.appendChild(cv);
-    const label = document.createElement('span');
-    label.textContent = d.name;
-    b.appendChild(label);
-    b.addEventListener('click', () => {
-      if (ledEdit) setLedPicture(d);
-    });
-    host.appendChild(b);
+    if (d) host.appendChild(ledPictureBtn(d));
   }
+}
+// a ready picture as a button: into the chosen place of the screen
+function ledPictureBtn(d) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  const cv = document.createElement('canvas');
+  cv.width = 94; cv.height = 70;
+  const cx = cv.getContext('2d');
+  cx.scale(0.5, 0.5);
+  drawLedCanvas(cx, d.pixels);
+  b.appendChild(cv);
+  const label = document.createElement('span');
+  label.textContent = d.name;
+  b.appendChild(label);
+  b.addEventListener('click', () => { if (ledEdit) setLedPicture(d); });
+  return b;
 }
 ledGallerySel.addEventListener('change', () => {
   if (!ledEdit || ledGallerySel.value === '') return;
@@ -70509,7 +70575,7 @@ window.addEventListener('touchmove', e => { if (progDrag) e.preventDefault(); },
 
 // ----- the palette -----
 function progPalette(into) {
-  const ds = [...readLedGallery(), ...LED_PRESETS].slice(0, 12);
+  const ds = allDrawings().slice(0, 16);
   const groups = [
     ['תנועה', [...Object.keys(PROG_ACTIONS).filter(a => a !== 'beep').map(PB.a), PB.on('forward'), PB.on('backward'), PB.stop()]],
     ['תנועה מדויקת', [PB.turn('turnRight', 90), PB.turn('turnLeft', 90), PB.turn('turnRight', 45), PB.turn('turnLeft', 45), PB.cm(30),
@@ -70521,7 +70587,7 @@ function progPalette(into) {
       PB.iff('touchExt', 'less', 1, []), PB.until('touchExt', 'less', 1), PB.iff('tiltX', 'greater', 30, []), PB.iff('color', 'equal', 1, []), PB.until('color', 'equal', 1), PB.iff('sound', 'greater', 60, []), PB.until('sound', 'greater', 60)]],
     ['🎤 פקודות קוליות', [{ t: 'waitVoice', tx: 'קדימה' }, PB.hear('ימינה'), PB.hear('עצור')]],
     ['ציורים, טקסט ומנגינות', [PB.tx('שלום', 0.4), PB.tx('Hello', 0.4), { t: 'seqScreen' }, ...ds.map(d => ({ t: 'drawing', d: d, ds: 2 })),
-      ...PROG_MELODIES.map((m, i) => PB.ml(i))]]
+      ...allMelodies().map(x => ({ t: 'melody', ml: x.m }))]]
   ];
   pSheet((s, close) => {
     s.append(pEl('h3', {}, 'הוספת בלוק'));
@@ -70599,11 +70665,11 @@ function progEdit(b) {
         pBtn(t, () => { b.sc = v; b.ds = d; redraw(); }, '', { 'aria-pressed': String(b.sc === v) }))),
       pEl('h4', {}, b.sc ? 'שניות לכל צעד' : 'שניות לכל אות'), slide('ds', 0.05, 2, 0.05, ''));
     else if (b.t === 'drawing') s.append(pEl('h4', {}, 'איזה ציור?'), pEl('div', { cls: 'pChips' },
-      [...readLedGallery(), ...LED_PRESETS.map(normalizeLedDrawing)].slice(0, 30).map(d => pBtn([pLedThumb(d.pixels), d.name], set('d', d), '',
+      allDrawings().map(d => pBtn([pLedThumb(d.pixels), d.name], set('d', d), '',
         { 'aria-pressed': String(b.d.name === d.name && String(b.d.pixels) === String(d.pixels)) }))),
       pEl('h4', {}, 'כמה זמן להציג את הציור?'), slide('ds', 0.5, 20, 0.5, ' שניות'));
-    else if (b.t === 'melody') s.append(pEl('div', { cls: 'pChips' }, PROG_MELODIES.map((m, i) =>
-      pBtn(m[2] + ' ' + m[0], set('ml', progMelody(i)), '', { 'aria-pressed': String(b.ml.name === m[0]), title: m[3] }))));
+    else if (b.t === 'melody') s.append(pEl('div', { cls: 'pChips' }, allMelodies().map(x =>
+      pBtn(x.icon + ' ' + x.m.name, set('ml', x.m), '', { 'aria-pressed': String(b.ml.name === x.m.name), title: x.title }))));
     else if (b.t === 'waitVoice' || b.t === 'ifVoice') s.append(word('tx', 30, 'מה אומרים'),
       pEl('div', { cls: 'pChips', css: { 'margin-top': '8px' } }, ['קדימה', 'אחורה', 'ימינה', 'שמאלה', 'עצור', 'רקוד', 'אדום', 'שלום'].map(w => pBtn(w, set('tx', w)))),
       p('בזמן ההרצה מופיע כפתור לכל מילה, ולחיצה עליו היא כמו לומר אותה.' +
@@ -71896,7 +71962,7 @@ const progHasParts = () => progRig().has.size > 0;
 function progSetOfEntry(en) {
   if (en.entry.model3d) return JSON.parse(JSON.stringify(en.entry.model3d));
   const n = entryLayers(JSON.parse(JSON.stringify(en.entry)));
-  return n && Object.assign(setFromLayers(n.layers), { ropes: n.ropes || [] });
+  return n && Object.assign(setFromLayers(n.layers), { ropes: n.ropes || [], snd: n.snd });
 }
 const progSavedModel = en => ({ name: en.name, en: en, get thumb() { return entryCover(en); }, set: progSetOfEntry(en) });
 // The example robots are in the gallery too (Baruch, 30.12: "אני לא רואה
@@ -71965,6 +72031,7 @@ function progAddParts() {
     activeLayer = Math.max(0, layers.findIndex(L => L.comps.length));
     ropes = st.ropes;
     chosenSize = null;
+    boardSound = cleanSnd(st.snd);
     openModel = of || null;
     bindActive();
     saveBoard();
@@ -72003,7 +72070,7 @@ function progBoardOf(set) {
     delete o.x; delete o.y; delete o.z;
     if (ls[cells[i].layer]) ls[cells[i].layer].comps.push(o);
   });
-  return { layers: ls, activeLayer: 0, ropes: JSON.parse(JSON.stringify(set.ropes || [])) };
+  return { layers: ls, activeLayer: 0, ropes: JSON.parse(JSON.stringify(set.ropes || [])), snd: cleanSnd(set.snd) || undefined };
 }
 
 // ----- opening and closing -----
@@ -72933,6 +73000,7 @@ function homeToBoard(ex, st = homeExampleState(ex), of = null) {
   activeLayer = Math.max(0, layers.findIndex(L => L.comps.length));   // open on the parts
   ropes = st.ropes || [];
   chosenSize = st.size || null;
+  boardSound = cleanSnd(st.snd);
   openModel = of;
   bindActive();
   saveBoard();
@@ -73710,7 +73778,7 @@ async function saveModelsForAll(models, doneText, keep) {
 }
 
 // ----- everyone's gallery: sending and reading (see shareState) -----
-let shareBusy = false, sharedAt = 0, sharedLoading = false;
+let sendBusy = false, sharedAt = 0, sharedLoading = false;
 function shareModel(id) {
   shareEdit(o => { if (!o.wait.includes(id)) o.wait.push(id); });
   shareSend(true);
@@ -73724,7 +73792,7 @@ function sharedRefresh() {
 }
 // tell: the person has just saved and wants to know
 async function shareSend(tell) {
-  if (shareBusy) { shareBusy = tell ? 'tell' : shareBusy; return; }
+  if (sendBusy) { sendBusy = tell ? 'tell' : sendBusy; return; }
   if (!shareState().wait.length) return;
   const byAdmin = adminOn && !!lettersPassword, code = entryOk.code();
   if (!byAdmin && !code) {
@@ -73736,7 +73804,7 @@ async function shareSend(tell) {
     } else showToast('נשמר במכשיר. אצל כולם הוא יופיע אחרי הכניסה הבאה עם הקוד.');
     return;
   }
-  shareBusy = true;
+  sendBusy = true;
   lettersPassOk.disabled = true;
   const done = [];
   let why = '', passErr = '';
@@ -73771,8 +73839,8 @@ async function shareSend(tell) {
       break;
     }
   }
-  const again = shareBusy === 'tell';
-  shareBusy = false;
+  const again = sendBusy === 'tell';
+  sendBusy = false;
   lettersPassOk.disabled = false;
   if (done.length) sharedRefresh(); else updateAdminBar();
   if (passErr) { lettersWaiting = () => shareSend(true); askLettersPass(passErr); return; }
@@ -73886,6 +73954,543 @@ document.querySelectorAll('.adminShareMine').forEach(b => b.addEventListener('cl
     }, 'pStopText'), pBtn('ביטול', close))));
 }));
 updateAdminBar();
+
+// ===== sounds (Baruch, 30.12: "בתצוגה התלת מימדית תוסיף צלילים ממאגר שמתאים לדגמים") =====
+// Every sound is computed here from oscillators and noise: no recordings,
+// so nothing to download and no licence of anyone else.
+// fx(id) -> Float32Array, one channel at FX_RATE. Same bytes every time.
+const FX_RATE = 24000;
+const FX_TAU = Math.PI * 2;
+function fxNoise(seed) {           // a small repeatable random source, -1..1
+  let s = seed || 7;
+  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2147483648 - 1; };
+}
+// two-pole filter, one sample at a time: type 'lp' | 'hp' | 'bp'
+function fxFilter(type, freq, q) {
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0, b0, b1, b2, a1, a2, last = -1;
+  return (x, f = freq) => {
+    if (f !== last) {
+      last = f;
+      const w = FX_TAU * Math.min(f, FX_RATE * 0.45) / FX_RATE, c = Math.cos(w), al = Math.sin(w) / (2 * (q || 0.8)), a0 = 1 + al;
+      if (type === 'bp') { b0 = al / a0; b1 = 0; b2 = -b0; }
+      else if (type === 'lp') { b1 = (1 - c) / a0; b0 = b2 = b1 / 2; }
+      else { b1 = -(1 + c) / a0; b0 = b2 = -b1 / 2; }
+      a1 = -2 * c / a0; a2 = (1 - al) / a0;
+    }
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1; x1 = x; y2 = y1; y1 = y;
+    return y;
+  };
+}
+const fxOsc = {
+  sin: p => Math.sin(FX_TAU * p), saw: p => 2 * (p % 1) - 1, sq: p => p % 1 < 0.5 ? 1 : -1,
+  tri: p => 4 * Math.abs(p % 1 - 0.5) - 1, pulse: p => p % 1 < 0.18 ? 1 : -0.22
+};
+// adds a voice to buf. f: Hz or t -> Hz. env: [attack, release] around dur, or u -> level (u is 0..1)
+function fxVoice(buf, at, dur, wave, f, gain, env, shape) {
+  const n = Math.round(dur * FX_RATE), from = Math.round(at * FX_RATE), osc = typeof wave === 'string' ? fxOsc[wave] : null;
+  const level = typeof env === 'function' ? env : (() => { const [a, r] = env || [0.008, 0.03];
+    return u => Math.min(1, u * dur / a, (1 - u) * dur / r); })();
+  let p = 0;
+  for (let i = 0; i < n && from + i < buf.length; i++) {
+    const t = i / FX_RATE;
+    let x;
+    if (osc) { p += (typeof f === 'function' ? f(t) : f) / FX_RATE; x = osc(p); } else x = wave(t);
+    if (shape) x = shape(x, t);
+    buf[from + i] += x * gain * Math.max(0, level(i / n));
+  }
+}
+const fxBuf = sec => new Float32Array(Math.round(sec * FX_RATE));
+const fxDecay = k => u => Math.exp(-k * u) * Math.min(1, u * 200) * Math.min(1, (1 - u) * 30);
+const fxHump = u => Math.sin(Math.PI * u);
+// noise through a filter; f: Hz or t -> Hz
+const fxHiss = (seed, type, f, q) => { const r = fxNoise(seed), flt = fxFilter(type, 1000, q);
+  return t => flt(r(), typeof f === 'function' ? f(t) : f); };
+// a voice of an animal: a buzzing throat through two mouth resonances
+function fxThroat(buf, at, dur, pitch, m1, m2, gain, env, rough) {
+  const a = fxFilter('bp', 700, 4), b = fxFilter('bp', 1500, 6), r = fxNoise(11);
+  fxVoice(buf, at, dur, 'saw', pitch, gain, env, (x, t) => {
+    x += r() * (rough || 0.1);
+    const u = t / dur;
+    return 2.2 * a(x, m1(u)) + 1.4 * b(x, m2(u)) + x * 0.06;
+  });
+}
+// makes a buffer end where it begins, so it can repeat without a click
+function fxLoop(buf, sec) {
+  const m = Math.round(sec * FX_RATE), n = buf.length - m, out = buf.slice(0, n);
+  for (let i = 0; i < m; i++) { const k = i / m; out[i] = buf[i] * Math.sqrt(k) + buf[n + i] * Math.sqrt(1 - k); }
+  return out;
+}
+function fxEngine(sec, rpm, bright, rough) {      // firing pulses with a little unevenness
+  // body + pipe: a phone's speaker has no bass, so the pipe carries the sound there
+  const b = fxBuf(sec), r = fxNoise(5), lp = fxFilter('lp', bright, 0.9), body = fxFilter('bp', 130, 1.2), pipe = fxFilter('bp', 520, 1.4);
+  let p = 0, kick = 1;
+  for (let i = 0; i < b.length; i++) {
+    const was = Math.floor(p);
+    p += rpm(i / FX_RATE) / FX_RATE;
+    if (Math.floor(p) !== was) kick = 0.82 + 0.18 * r();
+    const u = p % 1, x = kick * Math.exp(-9 * u) * Math.sin(FX_TAU * u * 3) + r() * rough * Math.exp(-4 * u);
+    b[i] = Math.tanh(1.6 * (lp(x) + 0.7 * body(x) + 6 * pipe(x)));
+  }
+  return b;
+}
+function fxNotes(list, wave, gain, env) {      // [Hz, start, length]
+  const b = fxBuf(Math.max(...list.map(n => n[1] + n[2])) + 0.05);
+  for (const [f, at, d] of list) fxVoice(b, at, d, wave, f, gain, env || fxDecay(3));
+  return b;
+}
+function fxBell(buf, at, dur, f, gain) {
+  for (const [m, g, k] of [[1, 1, 4], [2.01, 0.5, 6], [2.76, 0.4, 8], [5.4, 0.18, 14]]) fxVoice(buf, at, dur, 'sin', f * m, gain * g, fxDecay(k));
+}
+function fxBoom(buf, at, dur, gain, seed) {
+  fxVoice(buf, at, dur, fxHiss(seed || 3, 'lp', t => 220 + 2600 * Math.exp(-5 * t / dur), 0.7), 0, gain * 1.6, fxDecay(5));
+  fxVoice(buf, at, dur, 'sin', t => 38 + 90 * Math.exp(-9 * t), gain, fxDecay(4.5));
+}
+function fxHorn(sec, fs) {
+  const b = fxBuf(sec), lp = fxFilter('lp', 2200, 0.8);
+  for (const f of fs) fxVoice(b, 0, sec, 'saw', f, 0.3, [0.03, 0.08]);
+  return b.map(x => lp(x));
+}
+// name, picture, group, maker, loop: can run on without a gap
+const FX_GROUPS = ['כלי רכב', 'רובוטים', 'חיות', 'טבע ואווירה', 'משחק ואותות'];
+const FX = {
+  car: ['מכונית נוסעת', '🚗', 0, () => fxLoop(fxEngine(2.4, () => 44, 1300, 0.25), 0.4), true],
+  race: ['מכונית מרוץ', '🏎️', 0, () => fxEngine(3, t => t < 1 ? 60 + 95 * t : t < 1.15 ? 155 - 400 * (t - 1) : t < 2.2 ? 95 + 75 * (t - 1.15) : 174 - 60 * (t - 2.2), 2600, 0.3).map((x, i, a) => x * Math.min(1, (a.length - i) / 6000))],
+  truck: ['משאית', '🚚', 0, () => fxLoop(fxEngine(2.4, () => 27, 900, 0.45), 0.4), true],
+  tractor: ['טרקטור', '🚜', 0, () => fxLoop(fxEngine(2.4, () => 15, 1300, 0.5), 0.4), true],
+  horn: ['צופר', '📯', 0, () => { const h = fxHorn(0.35, [349, 440]), b = fxBuf(1); b.set(h); b.set(h, Math.round(0.48 * FX_RATE)); return b; }],
+  reverse: ['נסיעה לאחור', '⚠️', 0, () => { const b = fxBuf(1); fxVoice(b, 0, 0.5, 'sin', 1250, 0.6); return b; }, true],
+  police: ['סירנת משטרה', '🚓', 0, () => { const b = fxBuf(4); fxVoice(b, 0, 4, 'tri', t => 960 - 380 * Math.cos(FX_TAU * t / 2), 0.6, () => 1); return b; }, true],
+  ambulance: ['אמבולנס', '🚑', 0, () => { const b = fxBuf(2); for (let i = 0; i < 2; i++) { fxVoice(b, i, 0.5, 'tri', 784, 0.6); fxVoice(b, i + 0.5, 0.5, 'tri', 587, 0.6); } return b; }, true],
+  fire: ['כבאית', '🚒', 0, () => { const b = fxBuf(3); for (const [i, f] of [[0, 435], [0.75, 580], [1.5, 435], [2.25, 580]]) { fxVoice(b, i, 0.75, 'saw', f, 0.25); fxVoice(b, i, 0.75, 'tri', f * 2, 0.25); } return b; }, true],
+  train: ['רכבת נוסעת', '🚂', 0, () => { const b = fxBuf(2); for (let i = 0; i < 8; i++) fxVoice(b, i * 0.25, 0.22, fxHiss(20 + i, 'bp', i % 4 ? 900 : 620, 0.9), 0, i % 4 ? 0.8 : 1.5, u => Math.min(1, u * 14) * Math.exp(-4 * u) * Math.min(1, (1 - u) * 10)); return b; }, true],
+  whistle: ['צפירת רכבת', '🚉', 0, () => { const b = fxBuf(1.9); for (const [at, d] of [[0, 0.45], [0.62, 1.2]]) { for (const f of [311, 370, 466]) fxVoice(b, at, d, 'tri', t => f * (1 - 0.05 * Math.exp(-12 * t)), 0.25, [0.06, 0.15]); fxVoice(b, at, d, fxHiss(9, 'bp', 1400, 1), 0, 0.25, [0.05, 0.15]); } return b; }],
+  ship: ['צופר אונייה', '🚢', 0, () => { const b = fxBuf(2.4); for (const [f, g] of [[98, 0.5], [147, 0.3], [196, 0.2]]) fxVoice(b, 0, 2.4, 'saw', f, g, [0.15, 0.5]); const lp = fxFilter('lp', 900, 0.7); return b.map(x => lp(x)); }],
+  plane: ['מטוס', '✈️', 0, () => { const b = fxBuf(3.5); fxVoice(b, 0, 3.5, fxHiss(4, 'lp', 700, 0.7), 0, 1.4, () => 1); fxVoice(b, 0, 3.5, 'saw', t => 118 + 1.5 * Math.sin(FX_TAU * t * 2), 0.16, () => 1); fxVoice(b, 0, 3.5, 'sin', 1900, 0.06, () => 1); return fxLoop(b, 0.5); }, true],
+  heli: ['מסוק', '🚁', 0, () => { const b = fxBuf(2); for (let i = 0; i < 24; i++) { fxVoice(b, i / 12, 1 / 12, fxHiss(30 + i % 2, 'bp', 560, 0.8), 0, 1.7, u => Math.min(1, u * 12) * Math.exp(-5 * u) * Math.min(1, (1 - u) * 12)); fxVoice(b, i / 12, 1 / 12, 'sin', t => 150 - 700 * t, 0.5, u => Math.exp(-5 * u) * Math.min(1, u * 20, (1 - u) * 12)); } return b; }, true],
+  rocket: ['שיגור טיל', '🚀', 0, () => { const b = fxBuf(4), e = u => Math.min(1, u * 5) * Math.min(1, (1 - u) * 2.2); fxVoice(b, 0, 4, fxHiss(6, 'lp', t => 300 + 420 * t, 0.7), 0, 1.7, e); const r = fxNoise(8); let k = 0; fxVoice(b, 0, 4, 'sin', () => 46, 0.5, e, x => { k += (r() - k) * 0.002; return x * (1 + 8 * k); }); return b; }],
+  beep: ['ביפ', '🤖', 1, () => fxNotes([[1047, 0, 0.2]], 'sin', 0.7, [0.01, 0.03])],
+  talk: ['רובוט מדבר', '🗣️', 1, () => { const b = fxBuf(1.5), r = fxNoise(41); for (let i = 0; i < 11; i++) { const f = 520 + 420 * r(), g = f * (1 + 0.45 * r()); fxVoice(b, i * 0.13, 0.11, 'sq', t => f + (g - f) * t / 0.11, 0.3); fxVoice(b, i * 0.13, 0.11, 'sin', f * 2, 0.3); } return b; }],
+  happy: ['רובוט שמח', '😊', 1, () => { const b = fxBuf(0.9); fxVoice(b, 0, 0.16, 'tri', t => 600 + 2500 * t, 0.6); fxVoice(b, 0.2, 0.16, 'tri', t => 800 + 3200 * t, 0.6); fxVoice(b, 0.42, 0.42, 'tri', t => 1400 + 160 * Math.sin(FX_TAU * 14 * t), 0.6, [0.01, 0.15]); return b; }],
+  sad: ['רובוט עצוב', '😢', 1, () => { const b = fxBuf(1.4); fxVoice(b, 0, 0.45, 'tri', t => 700 - 420 * t, 0.6); fxVoice(b, 0.55, 0.8, 'tri', t => 540 - 330 * t + 14 * Math.sin(FX_TAU * 6 * t), 0.6, [0.02, 0.3]); return b; }],
+  servo: ['מנוע רובוט', '⚙️', 1, () => { const b = fxBuf(1.6), lp = fxFilter('lp', 2600, 0.8), f = t => t < 0.7 ? 230 + 190 * Math.min(1, t * 6) : 230 + 120 * Math.min(1, (t - 0.8) * 6); fxVoice(b, 0, 0.7, 'saw', f, 0.35, [0.03, 0.06]); fxVoice(b, 0.8, 0.7, 'saw', t => f(t + 0.8), 0.35, [0.03, 0.06]); return b.map(x => lp(x)); }, true],
+  power: ['הדלקה', '🔋', 1, () => { const b = fxBuf(1.5); fxVoice(b, 0, 1.1, 'tri', t => 110 * Math.pow(8, t / 1.1), 0.5, [0.05, 0.1]); fxBell(b, 1.05, 0.45, 1319, 0.4); return b; }],
+  off: ['כיבוי', '🔌', 1, () => { const b = fxBuf(1.3); fxVoice(b, 0, 1.3, 'tri', t => 880 * Math.pow(0.08, t / 1.3), 0.6, [0.02, 0.35]); return b; }],
+  laser: ['לייזר', '🔫', 1, () => { const b = fxBuf(0.75); for (const at of [0, 0.22, 0.44]) fxVoice(b, at, 0.2, 'sq', t => 220 + 2300 * Math.exp(-16 * t), 0.35, fxDecay(3)); return b; }],
+  radar: ['מכ״ם', '📡', 1, () => { const b = fxBuf(2); fxVoice(b, 0, 1.4, 'sin', 1180, 0.65, fxDecay(6)); fxVoice(b, 0.55, 1, 'sin', 1180, 0.14, fxDecay(6)); return b; }, true],
+  alarm: ['אזעקה', '🚨', 1, () => { const b = fxBuf(1.2); for (const i of [0, 0.6]) fxVoice(b, i, 0.6, 'saw', t => 420 + 900 * t, 0.4, [0.01, 0.03]); return b; }, true],
+  dog: ['כלב', '🐶', 2, () => { const b = fxBuf(1.1); for (const at of [0, 0.5]) { fxThroat(b, at, 0.24, t => 210 + 260 * Math.sin(Math.PI * Math.min(1, t / 0.2)) , u => 520 + 520 * fxHump(u), u => 1150 + 500 * fxHump(u), 1, u => Math.min(1, u * 12) * Math.pow(1 - u, 1.3), 0.6); } return b; }],
+  cat: ['חתול', '🐱', 2, () => { const b = fxBuf(1.1); fxThroat(b, 0, 1, t => 440 + 230 * Math.sin(Math.PI * Math.min(1, t * 0.95)) + 9 * Math.sin(FX_TAU * 7 * t), u => 480 + 750 * Math.sin(Math.PI * Math.pow(u, 0.8)), u => 2500 - 1100 * u, 1, u => Math.min(1, u * 9) * Math.min(1, (1 - u) * 3), 0.05); return b; }],
+  bird: ['ציפור', '🐦', 2, () => { const b = fxBuf(1.8); for (const [at, d, f, g] of [[0, 0.12, 3100, 4200], [0.17, 0.12, 3100, 4200], [0.34, 0.28, 4300, 2900], [0.9, 0.1, 3600, 4500], [1.04, 0.1, 3600, 4500], [1.18, 0.4, 3900, 3500]]) fxVoice(b, at, d, 'sin', t => f + (g - f) * t / d + 260 * Math.sin(FX_TAU * 28 * t), 0.5, fxHump); return b; }],
+  duck: ['ברווז', '🦆', 2, () => { const b = fxBuf(1.1); for (const at of [0, 0.34, 0.68]) fxThroat(b, at, 0.25, t => 250 - 160 * t, () => 1050, () => 1900, 1.1, u => Math.min(1, u * 14) * Math.pow(1 - u, 0.7), 0.35); return b; }],
+  frog: ['צפרדע', '🐸', 2, () => { const b = fxBuf(1.2); for (const [at, d, r] of [[0, 0.32, 46], [0.55, 0.5, 40]]) { let k = 0; fxVoice(b, at, d, 'saw', 175, 1, fxHump, (x, t) => { k = (t * r) % 1; return x * Math.exp(-5 * k); }); } const f1 = fxFilter('bp', 620, 3), f2 = fxFilter('bp', 1500, 4); return b.map(x => 1.6 * f1(x) + f2(x)); }],
+  cow: ['פרה', '🐮', 2, () => { const b = fxBuf(1.8); fxThroat(b, 0, 1.7, t => 118 + 45 * Math.sin(Math.PI * Math.min(1, t / 1.7)), u => 260 + 420 * Math.min(1, u * 3), u => 750 + 350 * Math.min(1, u * 3), 1, u => Math.min(1, u * 9, (1 - u) * 3.5), 0.1); return b; }],
+  roar: ['שאגת אריה', '🦁', 2, () => { const b = fxBuf(2.2), r = fxNoise(17); let k = 0; fxThroat(b, 0, 2.1, t => { k += (r() - k) * 0.02; return 78 + 45 * Math.sin(Math.PI * t / 2.1) + 130 * k; }, u => 330 + 380 * fxHump(u), u => 850 + 500 * fxHump(u), 1, u => Math.min(1, u * 5) * Math.min(1, (1 - u) * 2.2), 1.1); return b; }],
+  bee: ['דבורה', '🐝', 2, () => { const b = fxBuf(2.6), lp = fxFilter('bp', 700, 0.8); fxVoice(b, 0, 2.6, 'saw', t => 215 + 16 * Math.sin(FX_TAU * t * 1.3) + 6 * Math.sin(FX_TAU * t * 9), 0.5, () => 1); return fxLoop(b.map(x => 2 * lp(x)), 0.4); }, true],
+  wind: ['רוח', '🌬️', 3, () => { const b = fxBuf(4.6); fxVoice(b, 0, 4.6, fxHiss(12, 'bp', t => 520 + 260 * Math.sin(FX_TAU * t / 4) + 90 * Math.sin(FX_TAU * t / 1.3), 2.2), 0, 2, t => 1); return fxLoop(b, 0.6); }, true],
+  rain: ['גשם', '🌧️', 3, () => { const b = fxBuf(3.4), r = fxNoise(31); fxVoice(b, 0, 3.4, fxHiss(13, 'hp', 1800, 0.7), 0, 0.28, () => 1); for (let i = 0; i < 120; i++) { const f = 1700 + 1500 * Math.abs(r()); fxVoice(b, Math.abs(r()) * 3.3, 0.03, 'sin', t => f * (1 + 8 * t), 0.1 + 0.1 * Math.abs(r()), fxDecay(5)); } return fxLoop(b, 0.4); }, true],
+  sea: ['גלי ים', '🌊', 3, () => { const b = fxBuf(6); fxVoice(b, 0, 6, fxHiss(14, 'lp', t => 420 + 1900 * Math.pow(Math.sin(Math.PI * t / 6), 3), 0.6), 0, 1, u => 0.15 + 0.85 * Math.pow(Math.sin(Math.PI * u), 2.2)); return b; }, true],
+  thunder: ['רעם', '⛈️', 3, () => { const b = fxBuf(3.4); fxBoom(b, 0, 1.2, 0.8, 51); fxBoom(b, 0.35, 1.8, 0.6, 52); fxBoom(b, 1, 2.3, 0.4, 53); return b.map(x => Math.tanh(2.5 * x)); }],
+  water: ['בועות מים', '🫧', 3, () => { const b = fxBuf(2.4), r = fxNoise(61); for (let i = 0; i < 26; i++) { const f = 330 + 500 * Math.abs(r()), d = 0.06 + 0.07 * Math.abs(r()); fxVoice(b, i * 0.088 + 0.02 * r() + 0.02, d, 'sin', t => f * (1 + 5 * t), 0.5, fxHump); } return b; }, true],
+  magic: ['קסם', '✨', 3, () => { const b = fxBuf(2); [523, 659, 784, 1047, 1319, 1568, 2093, 2637].forEach((f, i) => fxBell(b, i * 0.09, 0.8, f, 0.25)); return b; }],
+  win: ['ניצחון', '🏆', 4, () => fxNotes([[523, 0, 0.16], [659, 0.16, 0.16], [784, 0.32, 0.16], [1047, 0.48, 0.7], [784, 0.48, 0.7], [659, 0.48, 0.7]], 'tri', 0.4, [0.01, 0.1])],
+  lose: ['לא הצליח', '😬', 4, () => fxNotes([[392, 0, 0.25], [370, 0.28, 0.25], [349, 0.56, 0.25], [330, 0.84, 0.8]], 'tri', 0.6, [0.02, 0.12])],
+  coin: ['מטבע', '🪙', 4, () => fxNotes([[988, 0, 0.09], [1319, 0.09, 0.45]], 'sq', 0.35)],
+  jump: ['קפיצה', '🦘', 4, () => { const b = fxBuf(0.4); fxVoice(b, 0, 0.35, 'sq', t => 240 + 1700 * t, 0.35, [0.01, 0.12]); return b; }],
+  spring: ['קפיץ', '🌀', 4, () => { const b = fxBuf(1); fxVoice(b, 0, 1, 'tri', t => 260 + 150 * t + 130 * Math.sin(FX_TAU * 17 * t) * Math.exp(-2.5 * t), 0.6, fxDecay(3.5)); return b; }],
+  boom: ['פיצוץ', '💥', 4, () => { const b = fxBuf(1.8); fxBoom(b, 0, 1.8, 0.9, 71); return b.map(x => Math.tanh(2.5 * x)); }],
+  bell: ['פעמון', '🔔', 4, () => { const b = fxBuf(1.8); fxBell(b, 0, 1.8, 880, 0.55); return b; }],
+  clock: ['שעון מתקתק', '⏰', 4, () => { const b = fxBuf(2); for (let i = 0; i < 4; i++) { fxVoice(b, i * 0.5, 0.04, 'sin', i % 2 ? 1700 : 2300, 0.7, fxDecay(6)); fxVoice(b, i * 0.5, 0.02, fxHiss(80 + i, 'bp', 3200, 2), 0, 1.2, fxDecay(5)); } return b; }, true],
+  drum: ['תופים', '🥁', 4, () => { const b = fxBuf(2); for (const at of [0, 0.75, 1, 1.75]) fxVoice(b, at, 0.25, 'sin', t => 52 + 110 * Math.exp(-28 * t), 0.9, fxDecay(4)); for (const at of [0.5, 1.5]) { fxVoice(b, at, 0.2, fxHiss(90, 'hp', 1500, 0.7), 0, 0.5, fxDecay(5)); fxVoice(b, at, 0.15, 'tri', 190, 0.4, fxDecay(5)); } for (let i = 0; i < 8; i++) fxVoice(b, i * 0.25, 0.05, fxHiss(91, 'hp', 7000, 0.7), 0, 0.35, fxDecay(5)); return b; }, true],
+  clap: ['מחיאות כפיים', '👏', 4, () => { const b = fxBuf(2.6), r = fxNoise(95); for (let i = 0; i < 150; i++) { const u = Math.abs(r()); fxVoice(b, u * 2.45, 0.04, fxHiss(100 + i, 'bp', 1000 + 900 * Math.abs(r()), 1.6), 0, (0.6 + 0.5 * Math.abs(r())) * Math.min(1, u * 6, (1 - u) * 2.5), fxDecay(5)); } return b; }]
+};
+function fxRender(id) {      // the same loudness for all, never clipped
+  // no deep bass: a phone cannot play it, and it only eats the loudness
+  const low = fxFilter('hp', 150, 0.7), b = FX[id][3]().map(x => low(x));
+  let top = 0, sum = 0;
+  for (const x of b) { top = Math.max(top, Math.abs(x)); sum += x * x; }
+  const k = Math.min(0.85 / top, 0.2 / Math.sqrt(sum / b.length));
+  for (let i = 0; i < b.length; i++) b[i] *= k;
+  return b;
+}
+
+// ----- the shared library (Baruch, 30.12: "מאגר משותף ... גם מאגר משותף ציור לד") -----
+// Melodies and LED drawings for everyone, in this site and in the Aikeff
+// app: supabase/clics_library.sql. Both sides keep the same two formats
+// (robokeff-melody, robokeff-led-drawing). Everyone reads; adding and
+// deleting take the management password, like the letters.
+const LS_SHARED_KEY = 'clicsSharedLibraryV1', LS_MELODIES_KEY = 'robokeff-melodies-v1';     // the app's own name for it
+let sharedLib = { melodies: [], drawings: [] };
+function useSharedLib(v) {
+  if (!v || typeof v !== 'object') return;
+  sharedLib = { melodies: (Array.isArray(v.melodies) ? v.melodies : []).map(progCleanMelody).filter(Boolean),
+    drawings: (Array.isArray(v.drawings) ? v.drawings : []).map(normalizeLedDrawing).filter(Boolean) };
+  entryStore.set(LS_SHARED_KEY, sharedLib);
+  ledSharedRow();
+}
+useSharedLib(entryStore.get(LS_SHARED_KEY));
+clicsRpc('library_get').then(useSharedLib).catch(() => { });
+let shareBusy = false;
+// items: [{ kind: 'melody' | 'drawing', name, item }], item null deletes
+async function shareItems(items, doneText, after) {
+  if (shareBusy) return;
+  lettersWaiting = () => shareItems(items, doneText, after);
+  if (!lettersPassword) {
+    if (!entryState) await entryLoad();   // is there a password yet
+    askLettersPass();
+    return;
+  }
+  shareBusy = lettersPassOk.disabled = true;
+  let r = null;
+  try { r = await clicsRpc('library_set', { p_admin: lettersPassword, p_items: items }); } catch (e) { if (e.refused) r = { state: 'refused' }; }
+  shareBusy = lettersPassOk.disabled = false;
+  if (r && r.state === 'ok') {
+    lettersWaiting = null;
+    lettersPassEl.classList.remove('open');
+    if (entryState) entryState.hasAdmin = true;
+    useSharedLib(r.library);
+    if (after) after();
+    showToast(doneText);
+    return;
+  }
+  if (r && lettersErrors[r.state]) { lettersPassword = ''; askLettersPass(lettersErrors[r.state]); return; }
+  const err = !r ? 'אין חיבור לשירות. נסו שוב.' : r.state === 'full' ? 'המאגר המשותף מלא: עד 300 פריטים מכל סוג' :
+    r.state === 'refused' ? 'המאגר המשותף עוד לא הופעל' : 'השמירה לכולם לא הצליחה';
+  if (lettersPassEl.classList.contains('open')) lettersPassErr.textContent = err;
+  else showToast(err);
+}
+// in the LED editor: the shared drawings, and two buttons for the admin
+function ledSharedRow() {
+  const host = document.getElementById('ledShared');
+  host.replaceChildren(...sharedLib.drawings.map(d => ledPictureBtn(d)));
+  host.hidden = document.getElementById('ledSharedLabel').hidden = !sharedLib.drawings.length;
+  document.getElementById('ledShareRow').hidden = !adminOn;
+}
+document.getElementById('ledShareBtn').addEventListener('click', () => {
+  const d = ledEdit && makeLedDrawing(ledNameInput.value, ledEdit.pixels);
+  if (!d) return;
+  if (!d.pixels.some(Boolean)) { ledMsgEl.textContent = 'הציור ריק. ציירו משהו קודם.'; return; }
+  shareItems([{ kind: 'drawing', name: d.name, item: d }], '"' + d.name + '" במאגר המשותף ✓');
+});
+document.getElementById('ledUnshareBtn').addEventListener('click', () => {
+  const name = ledNameInput.value.trim();
+  if (!sharedLib.drawings.some(d => d.name === name)) { ledMsgEl.textContent = 'בוחרים קודם ציור מהמאגר המשותף.'; return; }
+  pAsk('למחוק את "' + name + '" מהמאגר המשותף?', 'הציור ייעלם אצל כולם, באתר ובאפליקציה.', 'למחוק',
+    () => shareItems([{ kind: 'drawing', name: name, item: null }], '"' + name + '" נמחק מהמאגר המשותף'));
+});
+
+// ----- melodies: the Aikeff app's gallery (its 10 songs are PROG_MELODIES) -----
+function readMelodies() {
+  const v = entryStore.get(LS_MELODIES_KEY);
+  return Array.isArray(v) ? v.map(progCleanMelody).filter(Boolean) : [];
+}
+function storeMelodies(list) {
+  try { localStorage.setItem(LS_MELODIES_KEY, JSON.stringify(list)); return true; }
+  catch (e) { showToast('אין מקום לשמור את המנגינה במכשיר'); return false; }
+}
+const readyMelodies = () => PROG_MELODIES.map((m, i) => ({ icon: m[2], title: m[3], m: progMelody(i) }));
+const allMelodies = () => [...readyMelodies(),
+  ...sharedLib.melodies.map(m => ({ icon: '🌐', title: 'מהמאגר המשותף', m: m })),
+  ...readMelodies().map(m => ({ icon: '🎵', title: 'המנגינות שלי', m: m }))];
+const allDrawings = () => [...readLedGallery(), ...sharedLib.drawings, ...LED_PRESETS.map(normalizeLedDrawing)];
+const melodyNotes = m => m.notes.map(n => [n.frequency, n.beats * 60 / m.bpm]);
+const melodyFrom = s => progCleanMelody({ type: 'robokeff-melody', schema: 1, name: s.name, bpm: s.bpm, notes: s.notes.map(n => ({ frequency: n[0], beats: n[1] })) });
+
+// ----- playing -----
+let soundOut = null, soundTape = null;     // everything goes through soundOut; a video listens on soundTape
+const fxCache = new Map();
+function soundCtx() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  // an iPhone in silent mode mutes web pages, unless they say they play media
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { }
+  if (!progAudio) progAudio = new AC();
+  if (progAudio.state !== 'running') progAudio.resume().catch(() => { });
+  if (!soundOut) { soundOut = progAudio.createGain(); soundOut.connect(progAudio.destination); }
+  return progAudio;
+}
+// snd: what a model keeps (cleanSnd). Returns { stop } or null. over() runs when it ended by itself
+function playSnd(snd, repeat, over) {
+  try {
+    const ctx = soundCtx();
+    if (!ctx || (snd.fx && !Object.hasOwn(FX, snd.fx))) return null;
+    const live = new Set();
+    let timer = 0, stopped = false;
+    const once = () => {
+      if (stopped) return;
+      let sec = 0;
+      if (snd.fx) {
+        if (!fxCache.has(snd.fx)) {
+          const data = fxRender(snd.fx), ab = ctx.createBuffer(1, data.length, FX_RATE);
+          ab.getChannelData(0).set(data);
+          fxCache.set(snd.fx, ab);
+        }
+        const src = ctx.createBufferSource();
+        src.buffer = fxCache.get(snd.fx);
+        src.loop = !!(repeat && FX[snd.fx][4]);
+        src.connect(soundOut);
+        src.start();
+        live.add(src);
+        src.onended = () => live.delete(src);
+        if (src.loop) return;
+        sec = src.buffer.duration;
+      } else {
+        let at = ctx.currentTime + 0.05;
+        for (const [f, beats] of snd.melody.notes) {
+          const len = beats * 60 / snd.melody.bpm, fade = Math.min(len / 8, 0.02);
+          if (f) {
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0, at);
+            g.gain.linearRampToValueAtTime(0.25, at + fade);
+            g.gain.setValueAtTime(0.25, at + len - fade);
+            g.gain.linearRampToValueAtTime(0, at + len);
+            o.connect(g).connect(soundOut);
+            o.start(at);
+            o.stop(at + len);
+            live.add(o);
+            o.onended = () => live.delete(o);
+          }
+          at += len;
+          sec += len;
+        }
+      }
+      timer = setTimeout(() => { if (repeat) once(); else { stopped = true; if (over) over(); } }, (sec + (repeat ? 1.2 : 0.05)) * 1000);
+    };
+    once();
+    return { stop: () => { stopped = true; clearTimeout(timer); for (const o of live) { try { o.stop(); } catch (e) { } } live.clear(); } };
+  } catch (e) { return null; }      // no sound on this device
+}
+
+// ----- the model's own sound: it plays while the model moves -----
+const LS_BUILTIN_SOUNDS = 'clicsBuiltinSoundsV1';      // the two models that have no drawing
+let builtinSounds = entryStore.get(LS_BUILTIN_SOUNDS) || {};
+const shownSound = () => currentId === 'paint_model' ? modelSound : cleanSnd(builtinSounds[currentId]);
+const sndKey = s => s ? JSON.stringify(s) : '';
+const sndName = s => !s ? '' : s.fx ? (Object.hasOwn(FX, s.fx) ? FX[s.fx][1] + ' ' + FX[s.fx][0] : '') : '🎵 ' + s.melody.name;
+function setShownSound(snd) {
+  if (currentId !== 'paint_model') {
+    if (snd) builtinSounds[currentId] = snd; else delete builtinSounds[currentId];
+    entryStore.set(LS_BUILTIN_SOUNDS, builtinSounds);
+  } else {
+    modelSound = snd;
+    // a model chosen for Alpha is not the board's drawing
+    if (!progModelNow()) {
+      const snap = snapshotState();
+      boardSound = snd;
+      pushUndoIfChanged(snap);
+      try { localStorage.setItem(LS_KEY, boardStateJSON()); } catch (e) { boardUnsaved = true; }
+    }
+  }
+  soundButtons();
+}
+let soundByHand = false;       // the play button, for a model that stands still
+let soundRun = null;           // { key, player } of the model's sound now
+let soundSheetOpen = false;
+const soundBtn = document.getElementById('soundBtn'), soundPlayBtn = document.getElementById('soundPlayBtn');
+function soundButtons() {
+  const s = shownSound(), name = sndName(s), on = soundByHand || (motorsOn && !!s);
+  const text = name ? '🔊 צלילים · ' + name : '🔊 צלילים';
+  if (soundBtn.textContent !== text) soundBtn.textContent = text;
+  soundPlayBtn.hidden = !name;
+  soundPlayBtn.textContent = on ? '⏹ עצור צליל' : '▶ השמע צליל';
+}
+function soundStop() { if (soundRun) { if (soundRun.player) soundRun.player.stop(); soundRun = null; } }
+// every frame: starts and stops the model's sound with what is on the screen
+let soundLook = '', soundOff = false;
+function soundTick() {
+  const s = shownSound(), key = sndKey(s), body = document.body.classList;
+  if (!motorsOn) soundOff = false;
+  const away = document.hidden || soundSheetOpen || body.contains('paintOpen') || body.contains('homeOpen') || body.contains('progRun');
+  if (body.contains('paintOpen') || body.contains('homeOpen') || !s) soundByHand = false;
+  const want = !!s && !away && (soundByHand || (motorsOn && !soundOff));
+  if (soundRun && (!want || soundRun.key !== key)) soundStop();
+  if (want && !soundRun) soundRun = { key: key, player: playSnd(s, true) };
+  const look = currentId + key + soundByHand + motorsOn + soundOff;
+  if (look !== soundLook) {
+    soundLook = look;
+    soundButtons();
+    if (soundOff) soundPlayBtn.textContent = '▶ השמע צליל';
+  }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { soundStop(); if (soundTry) soundTry.stop(); } });
+soundPlayBtn.addEventListener('click', () => {
+  soundCtx();                        // a phone allows sound only from a touch
+  if (soundRun) { soundByHand = false; soundOff = motorsOn; } else { soundByHand = !motorsOn; soundOff = false; }
+  soundTick();
+});
+window.__sound = {
+  wake: () => { if (shownSound()) soundCtx(); },
+  tick: soundTick,
+  // the recording hears the model's sound from its beginning
+  film: stream => {
+    if (!shownSound() || !soundCtx()) return false;
+    soundStop();
+    soundOff = false;
+    if (!soundTape) { soundTape = progAudio.createMediaStreamDestination(); soundOut.connect(soundTape); }
+    stream.addTrack(soundTape.stream.getAudioTracks()[0].clone());
+    soundTick();
+    return true;
+  }
+};
+
+// ----- which sounds suit this model: by its name, then by its parts -----
+const FX_WORDS = [[/מרוץ|ספורט/, 'race'], [/משטרה|שוטר|ניידת/, 'police'], [/אמבולנס/, 'ambulance'], [/כבא/, 'fire'], [/משאית|מערבל|אוטובוס/, 'truck reverse'],
+  [/טרקטור|מחפר|דחפור/, 'tractor reverse'], [/מכונית|רכב(?!ת)|אוטו|ג׳?יפ|נוסע|מונית/, 'car horn'], [/רכבת|קטר/, 'train whistle'], [/אונ[יי]|ספינה|סיר|מפרש/, 'ship sea'],
+  [/צוללת|דג|לוויתן|דולפין|כריש|תמנון|סרטן/, 'water sea'], [/מסוק|רחפן/, 'heli'], [/מטוס/, 'plane'], [/טיל|רקטה|חללית|חלל|לוויין|עב.ם/, 'rocket laser radar'],
+  [/רובוט/, 'talk happy servo'], [/כלב/, 'dog'], [/חתול/, 'cat'], [/ציפור|תוכי|ינשוף|אפרוח|פינגווין/, 'bird'], [/ברווז|ברבור/, 'duck'], [/צפרדע/, 'frog'],
+  [/פרה|שור/, 'cow'], [/אריה|נמר|דינוזאור|דרקון|דוב|מפלצת/, 'roar'], [/דבור|פרפר|חיפושית/, 'bee'], [/עץ|פרח|עלה|צמח/, 'wind bird'], [/מטרי|ענן|גשם/, 'rain thunder'],
+  [/לב|כוכב|נסיכה|כתר|חד.קרן|קשת|יהלום/, 'magic win'], [/גביע|מדלי/, 'win clap'], [/מנוף|מעלית|עגורן/, 'servo reverse'], [/מגדלור/, 'ship sea'], [/פעמון/, 'bell'],
+  [/שעון/, 'clock'], [/תוף|גיטרה|פסנתר/, 'drum'], [/פצצה|תותח|טנק/, 'boom'], [/מטבע|אוצר/, 'coin'], [/מכ.ם|אנטנה/, 'radar'], [/קפיץ|ממתקים/, 'spring coin']];
+function fxSuit() {
+  const name = currentModelName(), out = new Set();
+  for (const [re, ids] of FX_WORDS) if (re.test(name)) ids.split(' ').forEach(x => out.add(x));
+  if (currentId === 'paint_model') {
+    const has = new Set(paintCompMeshes.map(m => m.userData.comp));
+    if (has.has('wheel') || has.has('bigwheel')) ['car', 'horn', 'truck', 'reverse'].forEach(x => out.add(x));
+    if (has.has('gripper') || has.has('motor')) out.add('servo');
+    if (has.has('dist')) out.add('radar');
+    if (paintRopes.length) out.add('servo');
+    if (springs.length) out.add('spring');
+    if (has.has('controller')) ['beep', 'talk', 'power'].forEach(x => out.add(x));
+    if (has.has('lamp')) ['police', 'alarm'].forEach(x => out.add(x));
+  }
+  if (out.size < 4) ['talk', 'happy', 'magic', 'win'].forEach(x => out.add(x));
+  return [...out].slice(0, 12);
+}
+
+// ----- the sounds window -----
+let soundTab = 'suit', soundPick = null, soundTry = null;      // soundPick: { snd, from }
+function soundTryStop() { if (soundTry) { soundTry.stop(); soundTry = null; } }
+function openSounds(tab) {
+  if (videoRec) { showToast('קודם מסיימים את הקלטת הסרטון'); return; }
+  if (tab) soundTab = tab;
+  soundPick = null;
+  let draw = null, playing = '';
+  const tryIt = (snd, from) => {
+    const key = sndKey(snd), again = playing === key;
+    soundTryStop();
+    playing = '';
+    soundPick = { snd: snd, from: from };
+    if (!again) {
+      const mine = soundTry = playSnd(snd, false, () => { if (soundTry === mine) { soundTry = null; playing = ''; draw(); } });
+      if (mine) playing = key; else showToast('אי אפשר להשמיע צלילים בדפדפן הזה');
+    }
+    draw();
+  };
+  pSheet((s, close, redraw) => {
+    draw = redraw;
+    const now = shownSound(), picked = soundPick && sndKey(soundPick.snd);
+    const card = (icon, name, snd, from, title) => {
+      const key = sndKey(snd);
+      return pBtn([pEl('b', {}, playing === key ? '⏹' : icon), pEl('span', {}, name), now && sndKey(now) === key && pEl('i', {}, '✓')].filter(Boolean),
+        () => tryIt(snd, from), '', { 'aria-pressed': String(picked === key), title: title || '' });
+    };
+    const fxCards = ids => pEl('div', { cls: 'sGrid' }, ids.map(id => card(FX[id][1], FX[id][0], { fx: id }, 'fx')));
+    const mlCards = (list, from) => pEl('div', { cls: 'sGrid' }, list.map(x => card(x.icon, x.m.name, sndOfMelody(x.m), from, x.title)));
+    const tabs = [['suit', '⭐ מתאים לדגם'], ['melody', '🎵 מנגינות'], ...FX_GROUPS.map((g, i) => [i, g])];
+    s.classList.add('sSheet');
+    s.append(pEl('h3', {}, '🔊 צלילים'),
+      now ? pEl('div', { cls: 'sNow' }, pEl('span', {}, 'הצליל של הדגם: ', pEl('b', {}, sndName(now))),
+        pBtn('הסר', () => { setShownSound(null); redraw(); })) : '',
+      pEl('div', { cls: 'pChips sTabs', role: 'tablist' }, tabs.map(([id, t]) => pBtn(t, () => { soundTab = id; soundPick = null; soundTryStop(); playing = ''; redraw(); s.scrollTop = 0; }, '',
+        { role: 'tab', 'aria-selected': String(soundTab === id), 'aria-pressed': String(soundTab === id) }))));
+    if (soundTab === 'suit') s.append(fxCards(fxSuit()));
+    else if (soundTab !== 'melody') s.append(fxCards(Object.keys(FX).filter(id => FX[id][2] === soundTab)));
+    else {
+      const mine = readMelodies();
+      s.append(pEl('div', { cls: 'pChips' }, pBtn('🎹 כתיבת מנגינה', () => openComposer(null)), pBtn('📋 הדבקה מ־Aikeff', pasteMelody)));
+      if (mine.length) s.append(pEl('h4', {}, 'המנגינות שלי'), mlCards(mine.map(m => ({ icon: '🎵', m: m })), 'mine'));
+      if (sharedLib.melodies.length) s.append(pEl('h4', {}, 'מאגר משותף'), mlCards(sharedLib.melodies.map(m => ({ icon: '🌐', m: m })), 'shared'));
+      s.append(pEl('h4', {}, 'שירים מוכנים'), mlCards(readyMelodies(), 'ready'));
+    }
+    const p = soundPick, m = p && p.snd.melody && melodyFrom(p.snd.melody);
+    s.append(pEl('div', { cls: 'sFoot' },
+      m && pEl('div', { cls: 'pChips' },
+        pBtn(p.from === 'mine' ? '✎ עריכה' : '✎ עריכת עותק', () => openComposer(m)),
+        pBtn('📋 העתקה ל־Aikeff', () => copyText(JSON.stringify(m), 'המנגינה הועתקה. באפליקציה: "הדבקת קובץ"')),
+        p.from === 'mine' && adminOn && pBtn('📤 למאגר המשותף', () => shareItems([{ kind: 'melody', name: m.name, item: m }], '"' + m.name + '" במאגר המשותף ✓', () => { if (soundSheetOpen) draw(); })),
+        p.from === 'mine' && pBtn('🗑 מחיקה', () => pAsk('למחוק את "' + m.name + '"?', 'המנגינה תימחק מהמכשיר הזה.', 'למחוק',
+          () => { storeMelodies(readMelodies().filter(x => x.name !== m.name)); openSounds('melody'); })),
+        p.from === 'shared' && adminOn && pBtn('🗑 מחיקה אצל כולם', () => pAsk('למחוק את "' + m.name + '" מהמאגר המשותף?', 'המנגינה תיעלם אצל כולם, באתר ובאפליקציה.', 'למחוק',
+          () => shareItems([{ kind: 'melody', name: m.name, item: null }], '"' + m.name + '" נמחקה מהמאגר המשותף')))),
+      pEl('div', { cls: 'pSheetBtns' },
+        pBtn('✓ צרף לדגם', () => { setShownSound(p.snd); close(); showToast('הצליל צורף לדגם. הוא יישמע בהפעלת המנועים ובסרטון'); }, 'pMain', { disabled: !p }),
+        pBtn('סגירה', close))));
+  }, () => { soundSheetOpen = false; soundTryStop(); });
+  soundSheetOpen = true;
+}
+soundBtn.addEventListener('click', () => { soundCtx(); openSounds(); });
+const sndOfMelody = m => ({ melody: { name: m.name, bpm: m.bpm, notes: m.notes.map(n => [n.frequency, n.beats]) } });
+function pasteMelody() {
+  pSheet((s, close) => {
+    const box = pEl('textarea', { rows: 5, dir: 'ltr', 'aria-label': 'קובץ מנגינה', spellcheck: 'false' }), err = pEl('p', { cls: 'pMiss', role: 'alert', hidden: true });
+    s.append(pEl('h3', {}, '📋 הדבקת מנגינה מ־Aikeff'), pEl('p', {}, 'באפליקציה, במסך המנגינות, לוחצים "העתקת קובץ", ומדביקים כאן.'), box, err,
+      pEl('div', { cls: 'pSheetBtns' }, pBtn('הוסף', () => {
+        let m = null;
+        try { m = progCleanMelody(JSON.parse(box.value)); } catch (e) { }
+        if (!m) { err.hidden = false; err.textContent = 'זה לא קובץ מנגינה של Robokeff'; return; }
+        if (saveMelody(m)) openSounds('melody');
+      }, 'pMain'), pBtn('ביטול', () => openSounds('melody'))));
+  });
+}
+function saveMelody(m) {
+  const list = readMelodies(), i = list.findIndex(x => x.name === m.name);
+  if (i >= 0) list[i] = m;
+  else if (list.length >= 100) { showToast('עד 100 מנגינות בגלריה'); return false; }
+  else list.push(m);
+  if (!storeMelodies(list)) return false;
+  showToast('"' + m.name + '" נשמרה ✓');
+  return true;
+}
+
+// ----- writing a melody: the app's keyboard -----
+let melodyDraft = null;          // { name, bpm, octave, beats, notes: [[Hz, beats]] }
+window.siteUpdate.holds.push(() => !!melodyDraft && melodyDraft.notes.length > 0);
+function openComposer(from) {
+  if (from) melodyDraft = Object.assign({ octave: 5, beats: 1 }, sndOfMelody(from).melody);
+  else if (!melodyDraft) melodyDraft = { name: 'המנגינה שלי', bpm: 110, octave: 5, beats: 1, notes: [] };
+  const d = melodyDraft, beatText = { 0.25: 'רבע', 0.5: 'חצי', 1: 'פעמה', 2: '2 פעמות', 4: '4 פעמות' };
+  pSheet((s, close, redraw) => {
+    s.classList.add('sSheet');
+    const pressed = v => ({ 'aria-pressed': String(v) });
+    const add = f => {
+      if (d.notes.length >= 128) { showToast('עד 128 תווים במנגינה'); return; }
+      d.notes.push([f, d.beats]);
+      soundTryStop();
+      if (f) soundTry = playSnd({ melody: { name: 'x', bpm: 120, notes: [[f, 0.5]] } });
+      redraw();
+    };
+    const sec = d.notes.reduce((a, n) => a + n[1], 0) * 60 / d.bpm;
+    const bpmText = pEl('b', {}, d.bpm + ' BPM');
+    const name = pEl('input', { type: 'text', maxlength: '80', 'aria-label': 'שם המנגינה', on: { input: e => { d.name = e.target.value; } } });
+    name.value = d.name;
+    const slide = pEl('input', { type: 'range', min: '40', max: '240', step: '5', 'aria-label': 'קצב',
+      on: { input: e => { d.bpm = Number(e.target.value); bpmText.textContent = d.bpm + ' BPM'; }, change: redraw } });
+    slide.value = d.bpm;
+    s.append(pEl('h3', {}, '🎹 כתיבת מנגינה'), name,
+      pEl('div', { cls: 'sBpm' }, pEl('span', {}, 'קצב'), slide, bpmText),
+      pEl('h4', {}, 'אורך התו'), pEl('div', { cls: 'pChips' }, [0.25, 0.5, 1, 2, 4].map(v => pBtn(beatText[v], () => { d.beats = v; redraw(); }, '', pressed(d.beats === v)))),
+      pEl('h4', {}, 'גובה'), pEl('div', { cls: 'pChips' }, [[4, 'נמוך'], [5, 'אמצע'], [6, 'גבוה']].map(([v, t]) => pBtn(t, () => { d.octave = v; redraw(); }, '', pressed(d.octave === v)))),
+      pEl('div', { cls: 'sKeys', dir: 'ltr' }, PROG_NOTES.map((n, i) => pBtn(n, () => add(Math.round(440 * Math.pow(2, ((d.octave + 1) * 12 + i - 69) / 12))), n.includes('♯') ? 'black' : '', { dir: 'rtl' })),
+        pBtn('הפסקה', () => add(0), 'rest')),
+      pEl('p', { 'aria-live': 'polite' }, d.notes.length ? d.notes.length + ' תווים · ' + sec.toFixed(1) + ' שניות. לחיצה על תו מוחקת אותו.' : 'לחצו על הקלידים כדי להוסיף תווים.'),
+      pEl('div', { cls: 'pChips sNotes' }, d.notes.map((n, i) => pBtn(progNoteLabel(n[0]) + ' · ' + n[1], () => { d.notes.splice(i, 1); redraw(); }, '', { 'aria-label': 'מחיקת ' + progNoteLabel(n[0]) }))),
+      pEl('div', { cls: 'sFoot' },
+        d.notes.length > 0 && pEl('div', { cls: 'pChips' },
+          pBtn('▶ נגינה', () => { soundTryStop(); soundTry = playSnd({ melody: d }); }), pBtn('⏹ עצירה', soundTryStop),
+          pBtn('↶ מחיקת אחרון', () => { d.notes.pop(); redraw(); }), pBtn('ניקוי', () => { d.notes = []; redraw(); })),
+        pEl('div', { cls: 'pSheetBtns' }, pBtn('💾 שמירה', () => {
+          const m = melodyFrom({ name: d.name.trim() || 'המנגינה שלי', bpm: d.bpm, notes: d.notes });
+          if (!m) return;
+          if (sec > 300) { showToast('המנגינה ארוכה מדי: עד 5 דקות'); return; }
+          if (saveMelody(m)) { melodyDraft = null; openSounds('melody'); }
+        }, 'pMain', { disabled: !d.notes.length }), pBtn('חזרה לצלילים', () => openSounds('melody')))));
+  }, () => { soundSheetOpen = false; soundTryStop(); });
+  soundSheetOpen = true;
+}
+window.__paintTest.sound = { fx: FX, render: fxRender, now: () => modelSound, board: () => boardSound, playing: () => !!soundRun, suit: fxSuit, set: setShownSound,
+  shared: () => sharedLib, useShared: useSharedLib, melodies: readMelodies };
 
 window.__paintTest.home = { open: openHomeExample, lesson: openHomeLesson, ids: Object.keys(HOME_EXAMPLES), state: id => homeExampleState(HOME_EXAMPLES[id]) };
 
