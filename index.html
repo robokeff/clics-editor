@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="77">
+<meta name="site-version" content="80">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -28,8 +28,6 @@
   #sidePanel header h1 .brandLight { display: block; width: min(210px, 62%); height: auto; margin: 0 auto 4px; }
   .brandPair { display: flex; align-items: center; justify-content: center; gap: 16px; }
   .brandPair .brandLight { height: 48px; width: auto; min-width: 0; }
-  #instrHead .brandLight { height: 38px; width: auto; }
-  @media (max-width: 600px) { #instrHead .brandLight { display: none; } }
 </style>
 <style id="wide-board">
   /* a board too wide for the screen slides sideways inside its place;
@@ -258,8 +256,8 @@
   #instructions.open { display: block; }
   #instrHead { position: sticky; top: 0; background: #fff; border-bottom: 2px solid #d7dee5;
     display: flex; align-items: center; gap: 12px; padding: 10px 14px; z-index: 2; }
-  #instrHead #instrLogo { height: 38px; max-width: 34vw; object-fit: contain; }
-  #instrHead #instrName { font-size: 22px; font-weight: 800; color: #0b3f74; flex: 1; }
+  /* the logos and the title are on the page itself, big (instrSheetHead) */
+  #instrHead #instrName { visibility: hidden; height: 0; overflow: hidden; flex: 1; }
   #instrHead button { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px;
     border-radius: 10px; border: 2px solid #0b5cad; background: #eaf3fc; color: #0b3f74; cursor: pointer; padding: 4px 12px; }
   /* one upright A4 page (see layInstrSheet): #instrBody holds the page as
@@ -270,10 +268,18 @@
   .instrSheet.onScreen { padding: 14px; border: 1px solid #d7dee5; border-radius: 14px; }
   .instrSheet.forPrint { display: none; }
   .instrSheet.forPrint.measuring { display: flex; position: absolute; visibility: hidden; top: 0; right: 0; }
-  .instrSheetHead { flex: none; display: flex; align-items: center; gap: 14px; height: 42px; border-bottom: 2px solid #0b5cad; padding-bottom: 6px; box-sizing: border-box; }
-  .instrSheetHead img { height: 34px; max-width: 200px; object-fit: contain; }
-  .instrSheetHead div { flex: 1; min-width: 0; font-size: 20px; font-weight: 800; color: #0b3f74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .instrSteps { flex: 1 1 0; min-height: 0; display: flex; flex-wrap: wrap; gap: 10px; align-content: space-evenly; justify-content: space-evenly; }
+  .instrSheetHead { flex: none; border-bottom: 2px solid #0b5cad; padding-bottom: 8px; }
+  .instrLogos { display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 68px; }
+  .instrLogos img { height: 100%; min-width: 0; max-width: 60%; object-fit: contain; }
+  .instrSheetTitle { margin-top: 6px; font-size: 40px; line-height: 1.15; font-weight: 800; color: #0b3f74; text-align: center; overflow-wrap: anywhere; }
+  .onScreen .instrLogos { height: 76px; }
+  .onScreen .instrSheetTitle { font-size: 44px; }
+  @media (max-width: 600px) { .onScreen .instrSheetTitle { font-size: 34px; } }
+  .instrModel { flex: 1 1 0; min-height: 0; display: flex; gap: 10px; }
+  .instrModel.over { flex-direction: column; }
+  .instr3d { flex: none; display: flex; align-items: center; justify-content: center; }
+  .instr3d canvas { display: block; }
+  .instrSteps { flex: 1 1 0; min-width: 0; min-height: 0; display: flex; flex-wrap: wrap; gap: 10px; align-content: space-evenly; justify-content: space-evenly; }
   .instrStepTitle { height: 22px; line-height: 22px; font-size: 15px; font-weight: 800; color: #0b3f74; text-align: center; white-space: nowrap; }
   .instrStep canvas { display: block; margin: 0 auto; }
   .instrParts { flex: none; border-top: 2px solid #d7dee5; padding-top: .4em; line-height: 1.25; }
@@ -284,6 +290,101 @@
     -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .instrPic { width: 2.3em; height: 2.3em; object-fit: contain; flex: none; }
   .instrTotal { font-weight: 800; color: #0b3f74; margin-top: .4em; }
+  /* ---- building in steps (see splitIntoBoxes) ---- */
+  .bsOpen { display: block; width: 100%; max-width: 794px; min-height: 52px; margin: 0 auto 12px; padding: 8px 14px; border: none; border-radius: 14px;
+    background: #1b7a3d; color: #fff; font-family: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
+  #buildSteps { display: none; position: fixed; inset: 0; z-index: 57; background: #f4f7fa; color: #102a43; outline: none;
+    grid-template: auto auto minmax(0, 1fr) auto auto / minmax(0, 1fr); }
+  #buildSteps.open { display: grid; }
+  #bsHead { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #fff; border-bottom: 1px solid #d7dee5; }
+  #bsName { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; color: #0b3f74; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #buildSteps button { font-family: inherit; font-weight: 700; cursor: pointer; }
+  #bsHead button, #bsPrev { min-height: 44px; padding: 4px 12px; font-size: 16px; border-radius: 12px; border: 1.5px solid #c3d0dc; background: #fff; color: #0b3f74; }
+  #bsStrip { display: flex; gap: 6px; padding: 8px 12px; overflow-x: auto; background: #fff; scrollbar-width: none; }
+  #bsStrip::-webkit-scrollbar { display: none; }
+  #bsStrip button { flex: 0 0 auto; min-width: 46px; height: 44px; padding: 0 9px; border-radius: 12px; border: 2px solid #d7dee5; background: #f4f7fa; color: #33475c; font-size: 15px; white-space: nowrap; }
+  #bsStrip button.done { background: #e8f6ec; border-color: #7bbf8d; color: #1e5c2e; }
+  #bsStrip button.now { background: #0b5cad; border-color: #0b5cad; color: #fff; }
+  #bsPic { position: relative; min-height: 0; overflow: hidden; }
+  #bsPic canvas { position: absolute; inset: 0; display: block; touch-action: none; }
+  #bsInfo { max-height: 38dvh; overflow-y: auto; padding: 10px 14px; background: #fff; border-top: 1px solid #d7dee5; }
+  #bsCount { font-size: 14px; font-weight: 700; color: #54687b; }
+  #bsTitle { margin: 2px 0; font-size: 22px; line-height: 1.2; font-weight: 800; color: #0b3f74; }
+  #bsText { margin: 0 0 8px; font-size: 16px; line-height: 1.4; }
+  .bsPieces { display: flex; flex-direction: column; gap: 5px; }
+  .bsNeed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 15px; }
+  .bsNeed b { min-width: 3.4em; color: #0b3f74; }
+  .bsChip { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px 2px 10px; border-radius: 99px; background: #eef3f8; font-weight: 700; }
+  .bsChip i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid #8fa0b0; box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #bsNav { display: flex; gap: 10px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; }
+  #bsNav button { min-height: 54px; border-radius: 14px; font-size: 18px; }
+  #bsPrev { flex: 0 0 30%; }
+  #bsPrev:disabled { opacity: .4; cursor: default; }
+  #bsNext { flex: 1; border: none; background: #1b7a3d; color: #fff; }
+  #bsCanvas { position: absolute; inset: 0; }
+  #bsPhases { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; pointer-events: none; }
+  #bsPhases button { pointer-events: auto; min-height: 40px; padding: 2px 11px; border-radius: 99px; border: 2px solid #c3d0dc; background: #ffffffe0; color: #33475c; font-size: 14px; }
+  #bsPhases button.now { background: #f57c00; border-color: #f57c00; color: #fff; }
+  #bsPhases button[aria-pressed="true"] { box-shadow: 0 0 0 3px #0b3f74; }
+  #bsNeeds { display: flex; align-items: center; gap: 14px; }
+  .bsPlan { flex: none; }
+  /* the printed pages, laid out off the screen first to see what fits */
+  #bsPaper { display: none; }
+  #bsPaper.measuring { display: block; position: absolute; visibility: hidden; top: 0; right: 0; width: 716px; }
+  .bsPage { box-sizing: border-box; width: 716px; height: 1000px; overflow: hidden; display: flex; flex-direction: column; gap: 9px; background: #fff; color: #102a43;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .bsPageHead { flex: none; display: flex; align-items: center; gap: 18px; padding-bottom: 7px; border-bottom: 7px solid #00979d; }
+  .bsPageHead img { height: 62px; max-width: 170px; object-fit: contain; }
+  .bsPageHead h2 { margin: 0; font-size: 27px; line-height: 1.15; color: #00979d; }
+  .bsPageHead span { font-size: 14px; }
+  .bsList { flex: none; padding: 8px 14px; border-radius: 10px; background: #ecf6f8; font-size: 13px; line-height: 1.45; font-weight: 700; text-align: center; }
+  .bsRows { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+  .bsRow { flex: none; display: grid; gap: 8px; }
+  .bsRow.half { grid-template-columns: 1fr 1fr; }
+  .bsRow.small { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .bsRow img { display: block; width: 100%; }
+  .bsRow.half > .bsCard img { height: 200px; object-fit: contain; }
+  .bsRow.small img { height: 122px; object-fit: contain; }
+  .bsRow.box { padding: 6px 10px; border: 1.5px solid #cfe3e6; border-radius: 10px; }
+  .bsRow.half .bsPhasePics { grid-template-columns: 1fr 1fr; }
+  .bsRowHead { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: 15px; font-weight: 800; color: #00979d; }
+  .bsNum { display: inline-block; min-width: 22px; height: 22px; line-height: 22px; border-radius: 11px; background: #f57c00; color: #fff; text-align: center; font-size: 13px; }
+  .bsRowHead .bsPieces { flex-flow: row wrap; gap: 1px 12px; color: #102a43; }
+  .bsRowHead .bsNeed { font-size: 11.5px; gap: 2px 5px; }
+  .bsRowHead .bsNeed b { min-width: 0; }
+  .bsRowHead .bsChip { padding: 0 3px; background: none; }
+  .bsRowHead .bsChip i { width: 11px; height: 11px; }
+  .bsPhasePics { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 170px)); justify-content: space-evenly; gap: 6px; align-items: end; }
+  .bsPhasePics img, .bsPlanBox { height: 112px; object-fit: contain; }
+  .bsPlanBox { display: flex; align-items: center; justify-content: center; }
+  .bsRow.big .bsPhasePics { grid-template-columns: 1fr 1fr; }
+  .bsRow.big .bsPhasePics :is(img, .bsPlanBox) { height: 220px; }
+  .bsRow.small .bsCap { font-size: 12px; }
+  .bsCap { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 13.5px; font-weight: 800; line-height: 1.2; color: #00979d; text-align: center; }
+  .bsEnd { flex: none; padding: 11px; border-radius: 10px; background: #ffd740; font-size: 15px; font-weight: 800; text-align: center; }
+  .bsFoot { flex: none; font-size: 11px; color: #7b8894; text-align: center; }
+  @media (min-width: 900px), (orientation: landscape) and (max-height: 560px) {
+    #buildSteps { grid-template: auto auto minmax(0, 1fr) auto / minmax(260px, 30%) minmax(0, 1fr); }
+    #bsHead, #bsStrip { grid-column: 1 / -1; }
+    #bsInfo { grid-area: 3 / 1; max-height: none; border-top: none; border-inline-end: 1px solid #d7dee5; padding: 18px; }
+    #bsNav { grid-area: 4 / 1; border-inline-end: 1px solid #d7dee5; }
+    #bsPic { grid-area: 3 / 2 / 5 / 3; }
+  }
+  @media (min-width: 900px) { #bsTitle { font-size: 28px; } #bsText { font-size: 19px; margin-bottom: 16px; } .bsNeed { font-size: 18px; } .bsPieces { gap: 12px; } }
+  @media (orientation: landscape) and (max-height: 560px) {
+    #bsHead { padding: 3px 12px; } #bsStrip { padding: 3px 12px; } #bsInfo { padding: 6px 12px; } #bsNav { padding: 5px 12px; }
+    #bsTitle { font-size: 18px; } #bsText { font-size: 14px; } #bsNav button { min-height: 44px; font-size: 15px; }
+  }
+  @media (max-width: 420px) { #bsHead #bsPrint span { display: none; } }
+  @media print {
+    body:has(#buildSteps.open) #instructions { display: none !important; }
+    #buildSteps.open { display: block !important; position: static; background: #fff; }
+    #buildSteps.open > :not(#bsPaper) { display: none !important; }
+    #buildSteps.open #bsPaper { display: block; }
+    .bsPage { break-after: page; break-inside: avoid; }
+    .bsPage:last-child { break-after: auto; }
+    html:has(#buildSteps.open), body:has(#buildSteps.open) { height: auto !important; min-height: 0 !important; overflow: visible !important; background: #fff !important; }
+  }
   /* ---- session 22: the letter and digit editor ---- */
   #letterEditor { display: none; position: fixed; inset: 0; z-index: 58; background: rgba(20, 30, 40, 0.55);
     align-items: center; justify-content: center; }
@@ -1508,7 +1609,6 @@
     .homeCard p { font-size: 15.5px; }
     .homeCtas { width: min(100%, 420px); margin-inline: auto; }
     #instrHead { flex-wrap: wrap; gap: 8px; }
-    #instrHead #instrName { font-size: 17px; }
   }
   @media (max-width: 345px) { #paintMain #paintTopRow { gap: 4px; } #paintMain #paintTopRow button { flex: 1 1 auto; font-size: 12px; padding: 4px 2px; min-width: 0; }
     .gcard .gBtn { font-size: 10.5px; } .gcard .gBtn.gView { font-size: 13px; } }
@@ -2852,13 +2952,29 @@
 <div id="instructions">
   <div id="instrHead">
     <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
-    <img id="instrLogo" alt="רובוכיף">
-    <img class="brandLight" alt="קליקסכיף">
     <div id="instrName"></div>
     <button id="instrPrint">🖨 הדפס</button>
     <button id="instrClose">סגור</button>
   </div>
   <div id="instrBody"></div>
+</div>
+<div id="buildSteps" tabindex="-1" role="dialog" aria-label="בנייה בשלבים">
+  <div id="bsHead">
+    <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
+    <div id="bsName"></div>
+    <button type="button" id="bsPrint" aria-label="הדפס הוראות">🖨<span> הדפס הוראות</span></button>
+    <button type="button" id="bsClose">סגור</button>
+  </div>
+  <div id="bsStrip"></div>
+  <div id="bsPic"><div id="bsCanvas"></div><div id="bsPhases"></div></div>
+  <div id="bsInfo" aria-live="polite">
+    <div id="bsCount"></div>
+    <h2 id="bsTitle"></h2>
+    <p id="bsText"></p>
+    <div id="bsNeeds"></div>
+  </div>
+  <div id="bsNav"><button type="button" id="bsPrev">הקודם</button><button type="button" id="bsNext"></button></div>
+  <div id="bsPaper"></div>
 </div>
 <div id="toast"></div>
 <div id="letterEditor">
@@ -64289,24 +64405,20 @@ function readyRows(en) {
 }
 function swapGalleryEntryIntoViewer(en) {
   if (en.kind === 'model3d') { showModel(en.id); return; }
-  if (en.kind === 'saved' && en.entry.model3d) {
-    buildPaintModelFromSet(JSON.parse(JSON.stringify(en.entry.model3d)));
-    return;
-  }
+  buildPaintModelFromSet(setForEntry(en));
+}
+// any drawing of the gallery as a 3D set; a built-in model only if it is made of whole cubes
+function setForEntry(en) {
+  if (en.kind === 'model3d') return builtinSet(DATA.models.find(x => x.id === en.id));
+  if (en.kind === 'saved' && en.entry.model3d) return JSON.parse(JSON.stringify(en.entry.model3d));
   if (en.kind === 'saved') {
     const norm = entryLayers(JSON.parse(JSON.stringify(en.entry)));
     const set = setFromLayers(norm ? norm.layers : [emptyLayer()]);
     if (norm && norm.ropes) set.ropes = norm.ropes;
     if (norm && norm.snd) set.snd = norm.snd;
-    buildPaintModelFromSet(set);
-    return;
+    return set;
   }
-  const rows = readyRows(en);
-  const cubes = [];
-  for (let r = 0; r < rows.length; r++)
-    for (let c = 0; c < rows[r].length; c++)
-      if (rows[r][c]) cubes.push({ gx: c, gy: r, gz: 0, color: rows[r][c] });
-  buildPaintModelFromSet({ cubes: cubes, comps: [] });
+  return setFromLayers([{ b: readyRows(en), comps: [] }]);
 }
 function exportGalleryEntry(en) {
   const prevId = currentId;
@@ -67812,13 +67924,15 @@ function coverGeo(cu, at) {
   if (!coverGeos.has(k)) coverGeos.set(k, open.length < CUBE_FACES.length ? buildCubeGeometry(cu.color, open) : new THREE.BufferGeometry());
   return coverGeos.get(k);
 }
-function renderCover(set) {
-  if (!coverScene) {
-    coverScene = new THREE.Scene();
-    const sun = new THREE.DirectionalLight(0xffffff, 2.8), side = fill.clone();
-    sun.position.set(0.9, 1.6, -0.6);
-    coverScene.add(new THREE.HemisphereLight(0xffffff, 0x8fa8bc, 0.95), sun, side);
-  }
+function coverStage() {
+  if (coverScene) return;
+  coverScene = new THREE.Scene();
+  const sun = new THREE.DirectionalLight(0xffffff, 2.8), side = fill.clone();
+  sun.position.set(0.9, 1.6, -0.6);
+  coverScene.add(new THREE.HemisphereLight(0xffffff, 0x8fa8bc, 0.95), sun, side);
+}
+function renderCover(set, w = COVER_W, h = COVER_H) {
+  coverStage();
   const kept = [paintRoot, paintTilt, paintCubes, paintCompMeshes, wheelPivots, freeWheels, turntableSpinners, springs, springsTold, paintRopes, ropeLift];
   const root = new THREE.Group(), own = [];
   try {
@@ -67844,7 +67958,7 @@ function renderCover(set) {
     root.quaternion.copy(quatFromRot(cleanRot(set.rot)));
     root.updateMatrixWorld(true);
     coverScene.add(root);
-    return renderModelForExport(COVER_W, COVER_H, coverScene, root);
+    return renderModelForExport(w, h, coverScene, root);
   } finally {
     root.removeFromParent();
     root.traverse(o => { if (o.geometry && !own.includes(o)) o.geometry.dispose(); });
@@ -69658,12 +69772,12 @@ function builtinInstrData(model) {
     let w = 1, h = 1;
     for (const u of list) {
       if (u.cy !== cy) continue;
-      const col = Math.round((u.cx - minCx) / 5.9), row = Math.round((u.cz - minCz) / 5.9);
+      const col = Math.round((u.cx - minCx) / PITCH), row = Math.round((u.cz - minCz) / PITCH);   // 5.9 left a gap in a tall model
       const front = u.tiles.find(t => t.n[1] > 0.9) || u.tiles.find(t => t.n[2] > 0.9) || u.tiles[0];
       cells[row + ',' + col] = front.color;
       w = Math.max(w, col + 1); h = Math.max(h, row + 1);
     }
-    return { cells: cells, comps: [], w: w, h: h };
+    return { cells: cells, comps: [], w: w, h: h, depth: Math.round((cy - depths[depths.length - 1]) / PITCH) };
   });
   const colorTiles = {};
   for (const t of model.tiles) colorTiles[t.color] = (colorTiles[t.color] || 0) + 1;
@@ -69673,7 +69787,24 @@ function builtinInstrData(model) {
     totalTiles: model.tiles.length
   });
 }
+// a built-in model as a 3D set, or null when it is not made of whole cubes
+function builtinSet(model) {
+  const data = model && builtinInstrData(model);
+  if (!data || data.totalCubes * 6 !== data.totalTiles) return null;
+  const right = Math.max(...data.steps.map(st => st.w)) - 1;     // these models are not mirrored, see faceLikeBoard
+  return { comps: [], cubes: data.steps.flatMap(st => Object.entries(st.cells).map(([k, color]) => {
+    const [r, c] = k.split(',').map(Number);
+    return { gx: right - c, gy: r, gz: st.depth, color: color };
+  })) };
+}
 function instructionsDataForEntry(en) {
+  const data = instrDataOf(en);
+  // what the 3D picture shows: a built-in model or a set of cubes and parts
+  if (data) data.solid = en.kind === 'model3d' ? { id: en.id } : { set: coverSet(en) };
+  if (data) data.set = () => setForEntry(en);     // for building in steps
+  return data;
+}
+function instrDataOf(en) {
   if (en.kind === 'model3d') {
     const m = DATA.models.find(x => x.id === en.id);
     return m ? builtinInstrData(m) : null;
@@ -69858,6 +69989,16 @@ function colorName(id) {
   return p ? p.name : (COLOR_NAMES[id] || id);
 }
 const instrEl = document.getElementById('instructions');
+// a part in words, with what sets it apart
+function partText(cc) {
+  return COMP_DEFS[cc.type].name + (cc.type === 'lamp' && !cc.seqText ? ' (' + colorName(cc.color || 'yellow') + ')' : '') +
+    (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
+    (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
+    (LIES.has(cc.type) && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
+    (cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
+    (cc.seqText ? ' · ' + (cc.type === 'turntable' ? '' : cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + cc.seqText
+      : cc.ledName ? ' · עם ציור LED "' + cc.ledName + '"' : '');
+}
 function instrParts(data) {
   const parts = document.createElement('div');
   parts.className = 'instrParts';
@@ -69873,15 +70014,8 @@ function instrParts(data) {
       rgbCss(id) + '"></span>' + escHtml(colorName(id)) + ' — ' + data.colorTiles[id] + ' אריחים</div>';
   }
   for (const cc of data.compCounts) {
-    const d = COMP_DEFS[cc.type];
     html += '<div class="instrPartRow"><canvas class="instrPic"></canvas><span>' +
-      d.name + (cc.type === 'lamp' && !cc.seqText ? ' (' + escHtml(colorName(cc.color || 'yellow')) + ')' : '') +
-      (cc.type === 'motor' ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
-      (cc.type === 'bigwheel' ? ' (זוג על ציר פלוס)' : '') +
-      (LIES.has(cc.type) && cc.orient ? (cc.orient === 'h' ? ' (מאונך)' : ' (מאוזן)') : '') +
-      (cc.rot ? ' (מסובב ' + cc.rot * 90 + '°)' : '') +
-      (cc.seqText ? ' · ' + (cc.type === 'turntable' ? '' : cc.type === 'lamp' ? 'רצף צבעים: ' : 'רצף תמונות במסך: ') + escHtml(cc.seqText)
-        : cc.ledName ? ' · עם ציור LED "' + escHtml(cc.ledName) + '"' : '') +
+      escHtml(partText(cc)) +
       ' ×\u00a0' + cc.count + '</span></div>';
   }
   if (data.ropeCount) {
@@ -69904,20 +70038,28 @@ function layInstrSheet(sheet, data, W, H, print) {
   sheet.replaceChildren();
   sheet.style.width = W + 'px';
   sheet.style.height = H + 'px';
-  if (print) {
-    const head = document.createElement('div');
-    head.className = 'instrSheetHead';
-    const nm = document.createElement('div');
-    nm.textContent = 'דף הוראות · ' + data.name;
-    if (LOGO && LOGO.logo) { const im = document.createElement('img'); im.alt = ''; im.src = LOGO.logo; head.append(im); }
-    head.append(nm);
-    const bi = document.createElement('img'); bi.alt = ''; bi.src = BRAND.light; head.append(bi);
-    sheet.append(head);
+  const head = document.createElement('div'), logos = document.createElement('div'), nm = document.createElement('div');
+  head.className = 'instrSheetHead';
+  logos.className = 'instrLogos';
+  for (const [src, alt] of [[LOGO && LOGO.logo, 'רובוכיף'], [BRAND.light, 'קליקסכיף']]) if (src) {
+    const im = document.createElement('img');
+    im.alt = alt;
+    im.src = src;
+    logos.append(im);
   }
+  nm.className = 'instrSheetTitle';
+  nm.textContent = 'דף הוראות · ' + data.name;
+  head.append(logos, nm);
+  sheet.append(head);
+  const size = parseFloat(getComputedStyle(nm).fontSize);      // a long name: smaller, up to two lines
+  for (let px = size; px > size * 0.45 && nm.offsetHeight > (px === size ? 1.3 : 2.5) * px; px -= 2) nm.style.fontSize = px - 2 + 'px';
   const stepsEl = document.createElement('div');
   stepsEl.className = 'instrSteps';
   const parts = instrParts(data), rows = parts.querySelector('.instrPartRows');
-  sheet.append(stepsEl, parts);
+  const model = document.createElement('div');
+  model.className = 'instrModel';
+  model.append(stepsEl);
+  sheet.append(model, parts);
   const fits = (from, to, share) => {
     for (let px = from; px >= to; px -= 0.5) {
       parts.style.fontSize = px + 'px';
@@ -69930,13 +70072,43 @@ function layInstrSheet(sheet, data, W, H, print) {
     sheet.style.height = H + parts.offsetHeight - H * 0.42 + 'px';
   const n = data.steps.length, gap = 10, title = n > 1 ? 22 : 0;
   const springs = instrSprings(data), f = instrFrame(data, springs);
-  const aw = stepsEl.clientWidth, ah = stepsEl.clientHeight;
-  let q = 0;
-  for (let k = 1; k <= n; k++) {
-    const lines = Math.ceil(n / k);
-    q = Math.max(q, Math.min(((aw - gap * (k - 1)) / k - 3) / f.w, ((ah - gap * (lines - 1)) / lines - title - 3) / f.h));
+  // on a phone the big title must not squeeze the model: the page grows
+  if (!print && model.clientHeight < W * 0.95) sheet.style.height = sheet.offsetHeight + W * 0.95 - model.clientHeight + 'px';
+  const aw = model.clientWidth, ah = model.clientHeight;
+  const square = (w, h) => {           // the largest square of the layers in w x h
+    let q = 0;
+    for (let k = 1; k <= n; k++) {
+      const lines = Math.ceil(n / k);
+      q = Math.max(q, Math.min(((w - gap * (k - 1)) / k - 3) / f.w, ((h - gap * (lines - 1)) / lines - title - 3) / f.h));
+    }
+    return Math.max(1, Math.min(q, 150));
+  };
+  let q = square(aw, ah);
+  const pic = data.pic;
+  if (pic) {                           // beside the layers or over them, whichever leaves both largest
+    let best = null;
+    for (const over of [true, false]) for (let part = 0.25; part < 0.56; part += 0.05) {
+      const w = over ? aw : (aw - gap) * part, h = over ? (ah - gap) * part : ah;
+      const pw = Math.min(w, h * pic.width / pic.height), sq = over ? square(aw, ah - h - gap) : square(aw - w - gap, ah);
+      const score = pw * pw * pic.height / pic.width * sq * sq;
+      if (!best || score > best.score) best = { score: score, over: over, w: w, h: h, pw: pw, q: sq };
+    }
+    q = best.q;
+    model.classList.toggle('over', best.over);
+    const box = document.createElement('div'), cv = document.createElement('canvas');
+    box.className = 'instr3d';
+    box.style.width = best.w + 'px';
+    box.style.height = best.h + 'px';
+    cv.width = pic.width;
+    cv.height = pic.height;
+    cv.style.width = best.pw + 'px';
+    cv.style.height = best.pw * pic.height / pic.width + 'px';
+    cv.setAttribute('role', 'img');
+    cv.setAttribute('aria-label', 'הדגם בתלת־ממד');
+    cv.getContext('2d').drawImage(pic, 0, 0);
+    box.append(cv);
+    model.prepend(box);
   }
-  q = Math.max(1, Math.min(q, 150));
   data.steps.forEach((st, i) => {
     const div = document.createElement('div');
     div.className = 'instrStep';
@@ -69949,6 +70121,43 @@ function layInstrSheet(sheet, data, W, H, print) {
     div.appendChild(drawStepCanvas(data, st, f, springs, q));
     stepsEl.appendChild(div);
   });
+}
+// The model in 3D (Baruch, 30.12: "גם תמונה תלת מימדת של הדגם בזוית
+// שיראו את התלת מימד"), from its front corner and a little above, cut to
+// the model. null where the device has no 3D: the page does without it.
+function instrPicture(solid) {
+  if (!solid || coverBroken || (solid.set && !solid.set.cubes.length && !solid.set.comps.length)) return null;
+  const S = 1200;
+  let gl = null, root = null;
+  try {
+    if (solid.set) gl = renderCover(Object.assign({}, solid.set, { rot: null }), S, S);   // upright, like the layers
+    else {
+      coverStage();
+      root = roots[solid.id].clone();
+      root.position.set(0, 0, 0);
+      root.quaternion.identity();
+      coverScene.add(root);
+      gl = renderModelForExport(S, S, coverScene, root);
+    }
+    if (exportRenderer.getContext().isContextLost()) return null;
+  } catch (e) { return null; }
+  finally { if (root) root.removeFromParent(); }
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(gl, 0, 0, S, S);
+  const px = ctx.getImageData(0, 0, S, S).data;
+  let x0 = S, x1 = -1, y0 = S, y1 = -1;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (px[(y * S + x) * 4 + 3] > 8) {
+    if (x < x0) x0 = x; if (x > x1) x1 = x;
+    if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  if (x1 < 0) return null;
+  const out = document.createElement('canvas');
+  out.width = x1 - x0 + 1;
+  out.height = y1 - y0 + 1;
+  out.getContext('2d').drawImage(cv, -x0, -y0);
+  return out;
 }
 let instrShown = null;               // { data, W } on the screen now
 function layInstrScreen(data) {
@@ -69965,10 +70174,13 @@ function openInstructions(data) {
   if (!data) return;
   data = Object.assign({}, data, { steps: data.steps.filter(st => st.comps.length || st.sides || Object.keys(st.cells).length) });
   window.__lastInstrData = data;
+  data.pic = instrPicture(data.solid);
   document.getElementById('instrName').textContent = 'דף הוראות · ' + data.name;
-  if (LOGO && LOGO.logo) document.getElementById('instrLogo').src = LOGO.logo;
   const body = document.getElementById('instrBody');
   body.innerHTML = '<div class="instrSheet onScreen"></div><div class="instrSheet forPrint measuring"></div>';
+  const cubes = data.set && (data.set() || { cubes: [] }).cubes;
+  if (cubes && cubes.some(cu => !singleFace(cleanOpen(cu.open))))
+    body.prepend(pBtn('🧱 לבנות בשלבים: תיבות, חיבור ורכיבים', () => openBuildSteps(data), 'bsOpen'));
   instrEl.classList.add('open');
   instrEl.scrollTop = 0;
   instrShown = null;
@@ -69988,12 +70200,961 @@ document.getElementById('instrBtn').addEventListener('click', () => {
   if (currentId === 'paint_model') {
     const sm = serializePaintModel();
     const data = finalizeInstr(currentModelName(), stepsFromSet(sm));
+    data.set = () => sm;
     if (sm.ropes && sm.ropes.length) { data.ropeCount = sm.ropes.length; data.ropes = validRopes(sm.ropes); }
+    data.solid = { set: sm };
     openInstructions(data);
   } else if (currentId) {
     const m = DATA.models.find(x => x.id === currentId);
-    if (m) openInstructions(builtinInstrData(m));
+    if (m) openInstructions(Object.assign(builtinInstrData(m), { solid: { id: m.id }, set: () => builtinSet(m) }));
   }
+});
+
+// ----- building in steps, box after box (Baruch, 30.12: "הוראות הרכבה
+// לילדים לפי שלבים: בונים תיבות בגדלים שונים, מחברים אותן ומוסיפים את
+// הרכיבים. קל לילדים ליצור תיבה בגובה 1 בכל גודל") -----
+// A model is split into closed boxes of height 1, of any outline, as on
+// Baruch's own pages (the apple, the crane, the two-motor car): a flat
+// base, the perimeter around it, reinforcements inside a big one, motors
+// while it is still open, and the closing side. Then the boxes are joined
+// by number, the joints drawn in gray as on his crane, and the other parts
+// come last. A box is hollow, so this takes fewer pieces than the one-page
+// sheet, which counts 6 for every cube.
+// Axes here are the tilt's own: x = gx, y = gz (front is +), z = gy (up).
+const BOX_DIRS = [[0, 0, 1], [0, 1, 0], [1, 0, 0], [-1, 0, 0], [0, -1, 0], [0, 0, -1]];
+const BOX_FACE = d => { const i = d.findIndex(Boolean); return 'xyz'[i] + (d[i] > 0 ? '+' : '-'); };
+const boxKey = p => p[0] + ',' + p[1] + ',' + p[2];
+// cubes: [{ at: [x,y,z], color, open }] -> boxes [{ min, size, axis, cubes }],
+// axis = the direction in which the box is 1 high
+function splitIntoBoxes(cubes) {
+  const side = (c, i, k) => { const p = c.at.slice(); p[i] += k; return boxKey(p); };
+  // the connected flat pieces of one plane
+  const plates = (left, a) => {
+    const u = (a + 1) % 3, v = (a + 2) % 3, seen = new Set(), out = [];
+    for (const c0 of left.values()) {
+      if (seen.has(c0)) continue;
+      const own = [c0];
+      seen.add(c0);
+      for (const c of own) for (const q of [side(c, u, 1), side(c, u, -1), side(c, v, 1), side(c, v, -1)].map(k => left.get(k)))
+        if (q && !seen.has(q)) { seen.add(q); own.push(q); }
+      out.push(own);
+    }
+    return out;
+  };
+  // a frame of thin bars around a hole (the crane's columns and arm) is no box: it is built bar by bar
+  const isFrame = (own, a, all) => {
+    const u = (a + 1) % 3, v = (a + 2) % 3, at = new Set(own.map(c => boxKey(c.at)));
+    let pairs = 0, squares = 0;
+    for (const c of own) {
+      const R = at.has(side(c, u, 1)), U = at.has(side(c, v, 1)), p = c.at.slice();
+      p[u]++; p[v]++;
+      pairs += R + U;
+      if (R && U && at.has(boxKey(p))) squares++;
+    }
+    return (all || own.length - pairs + squares < 1) && squares * 5 < own.length;      // Euler: 1 less for every hole
+  };
+  // a part of another colour that hangs on a neck of one Clics is a box of its own (the crane's weight)
+  const necks = (own, a) => {
+    const at = new Map(own.map(c => [boxKey(c.at), c])), u = (a + 1) % 3, v = (a + 2) % 3;
+    const near = c => [side(c, u, 1), side(c, u, -1), side(c, v, 1), side(c, v, -1)].map(k => at.get(k)).filter(Boolean);
+    const seen = new Set();
+    for (const c0 of own) {
+      if (seen.has(c0)) continue;
+      const part = [c0];
+      seen.add(c0);
+      let edges = 0;
+      for (const c of part) for (const q of near(c)) {
+        if (q.color !== c.color) edges++;
+        else if (!seen.has(q)) { seen.add(q); part.push(q); }
+      }
+      if (edges !== 1 || part.length < 6 || own.length - part.length < 6) continue;
+      const mine = new Set(part);
+      return [part, ...necks(own.filter(c => !mine.has(c)), a)];
+    }
+    return [own];
+  };
+  const whole = new Map(cubes.map(c => [boxKey(c.at), c])), inFrame = [0, 1, 2].map(a => new Set(plates(whole, a).filter(own => isFrame(own, a)).flat()));
+  const straight = own => [0, 1, 2].filter(i => own.some(c => c.at[i] !== own[0].at[i])).length < 2;
+  const bars = (own, a) => {                  // the arm and the crossbars first, then the columns between them
+    const left = new Map(own.map(c => [boxKey(c.at), c])), out = [];
+    while (left.size) {
+      let best = [], top = 0;
+      for (const c of left.values()) for (const i of [(a + 1) % 3, (a + 2) % 3]) {
+        const bar = [];
+        for (let k = 0, q; (q = left.get(side(c, i, k))); k++) bar.push(q);
+        const score = bar.length + (i < 2 && bar.length > 2 ? 100 : 0);
+        if (score > top) { best = bar; top = score; }
+      }
+      best.forEach(c => left.delete(boxKey(c.at)));
+      out.push(best);
+    }
+    return out;
+  };
+  const attempt = lean => {
+    const left = new Map(cubes.map(c => [boxKey(c.at), c])), out = [];
+    while (left.size) {
+      let best = null;
+      for (let a = 0; a < 3; a++) for (const own of plates(left, a)) {
+        const frame = inFrame[a].has(own[0]) && isFrame(own, a, true), score = own.length * lean[a] *
+          (frame ? 0.4 : straight(own) && own.some(c => inFrame[(a + 1) % 3].has(c) || inFrame[(a + 2) % 3].has(c)) ? 0.05 : 1);
+        if (!best || score > best.score) best = { score: score, own: own, a: a, frame: frame };
+      }
+      best.own.forEach(c => left.delete(boxKey(c.at)));
+      out.push(...(best.frame ? bars(best.own, best.a) : necks(best.own, best.a)).map(own => {
+        const min = [0, 1, 2].map(i => Math.min(...own.map(c => c.at[i])));
+        return { cubes: own, min: min, size: min.map((m, i) => Math.max(...own.map(c => c.at[i])) - m + 1), axis: best.a };
+      }));
+    }
+    return out;
+  };
+  // few boxes, no tiny ones, and rather lying than standing
+  const cost = list => list.reduce((n, b) => n + 1 + (b.cubes.length === 1 ? 0.4 : 0), 0);
+  const list = [[1, 1, 1], [1, 1, 1.7], [1, 1.7, 1], [1.7, 1, 1], [1, 1, 4], [1, 4, 1], [4, 1, 1]].map(attempt)
+    .reduce((a, b) => cost(b) < cost(a) ? b : a);
+  for (const b of list) {                     // a straight bar lies as it stands in the model, if it lies there
+    const thin = [2, 1, 0].filter(i => b.size[i] === 1);
+    if (!thin.includes(b.axis) || thin.length > 1) b.axis = thin[0];
+    b.bar = thin.length > 1;
+    b.full = b.size[0] * b.size[1] * b.size[2] === b.cubes.length;
+  }
+  return list;
+}
+// the order of joining: from the bottom up, every box touching what is
+// already joined and with a free way in. dir = the side it comes from
+function orderBoxes(boxes) {
+  const rest = boxes.slice(), done = [], filled = new Map();
+  const low = b => b.min[2], put = (b, extra) => {
+    rest.splice(rest.indexOf(b), 1);
+    Object.assign(b, extra, { n: done.length + 1 });
+    done.push(b);
+    for (const c of b.cubes) filled.set(boxKey(c.at), b);
+  };
+  put(boxes.slice().sort((a, b) => low(a) - low(b) || b.cubes.length - a.cubes.length)[0], { dir: null, to: [] });
+  const span = 2 + Math.max(...[0, 1, 2].map(i => Math.max(...boxes.map(b => b.min[i] + b.size[i])) - Math.min(...boxes.map(b => b.min[i]))));
+  while (rest.length) {
+    let best = null;
+    for (const b of rest) BOX_DIRS.forEach((d, di) => {
+      const to = new Set();
+      let touch = 0, free = true;
+      for (const c of b.cubes) {
+        const near = filled.get(boxKey(c.at.map((v, i) => v - d[i])));
+        if (near) { touch++; to.add(near); }
+        for (let k = 1; free && k <= span; k++) if (filled.has(boxKey(c.at.map((v, i) => v + d[i] * k)))) free = false;
+      }
+      if (!touch) return;
+      const score = (free ? 1000 : 0) - low(b) * 20 + Math.min(touch, 15) - di * 0.1;
+      if (!best || score > best.score) best = { score: score, b: b, dir: d, to: [...to] };
+    });
+    if (best) put(best.b, { dir: best.dir, to: best.to });
+    else put(rest.slice().sort((a, b) => low(a) - low(b) || b.cubes.length - a.cubes.length)[0], { dir: BOX_DIRS[0], to: [] });
+  }
+  // every neighbour, also those at the other sides
+  for (const b of done) b.to = b.to.filter(x => x.n < b.n).sort((x, y) => x.n - y.n);
+  return done;
+}
+// how a box lies on the table: [across, away from the child, up]
+function boxLay(b) { return b.axis === 2 ? [0, 1, 2] : b.axis === 1 ? [0, 2, 1] : [1, 2, 0]; }
+// boxes with the same size and colours are built together
+function boxPattern(b) {
+  const [u, v] = boxLay(b), w = b.size[u], h = b.size[v];
+  if (b.cubes.some(c => c.open.length)) return 'own' + b.n;
+  const g = Array.from({ length: h }, () => Array(w));
+  for (const c of b.cubes) g[c.at[v] - b.min[v]][c.at[u] - b.min[u]] = c.color;
+  const turn = m => m[0].map((_, i) => m.map(r => r[i]).reverse());
+  const all = [];
+  for (let m = g.map(r => Array.from(r, x => x || '')), k = 0; k < 4; k++, m = turn(m)) all.push(m, m.map(r => r.slice().reverse()));
+  return all.map(m => m.map(r => r.join(',')).join('/')).sort()[0];
+}
+// the pieces of a box: [{ side: 'base' | 'lid' | 'wall', face, cube }]
+function boxPieces(b) {
+  const own = new Set(b.cubes.map(c => boxKey(c.at))), out = [];
+  for (const c of b.cubes) for (const d of BOX_DIRS) {
+    const face = BOX_FACE(d);
+    if (own.has(boxKey(c.at.map((v, i) => v + d[i]))) || c.open.includes(face)) continue;
+    out.push({ cube: c, face: face, dir: d, side: !d[b.axis] ? 'wall' : d[b.axis] > 0 ? 'lid' : 'base' });
+  }
+  return out;
+}
+// Reinforcements: walls that stand inside a big box, between base and lid.
+// Baruch's apple of 33 has 4 and his base of 25 has none; 2 for every 16
+// Clics, from 30 up, is Claude's reading of these two.
+function boxBraces(b) {
+  if (b.cubes.length < 30) return [];
+  const [u, v] = boxLay(b), at = new Map(b.cubes.map(c => [boxKey(c.at), c])), spots = [];
+  const next = (c, i, k) => { const p = c.at.slice(); p[i] += k; return at.get(boxKey(p)); };
+  const inner = c => next(c, u, 1) && next(c, u, -1) && next(c, v, 1) && next(c, v, -1);
+  for (const c of b.cubes) for (const i of [u, v]) {
+    const q = next(c, i, 1);
+    if (!q || !(inner(c) || inner(q))) continue;
+    const dir = [0, 0, 0], mid = c.at.slice();
+    dir[i] = 1; mid[i] += 0.5;
+    spots.push({ cube: c, dir: dir, face: BOX_FACE(dir), mid: mid, turn: i });
+  }
+  const deep = spots.filter(s => inner(s.cube) && inner(next(s.cube, s.turn, 1)));
+  const far = (p, q) => Math.hypot(...p.map((x, i) => x - q[i])), centre = b.min.map((m, i) => m + (b.size[i] - 1) / 2);
+  const out = [], n = 2 * Math.floor(b.cubes.length / 16);
+  if (deep.length >= n * 2) spots.splice(0, spots.length, ...deep);     // away from the walls
+  while (out.length < n && spots.length) {
+    const score = s => out.length ? Math.min(...out.map(o => far(o.mid, s.mid) + (o.turn === s.turn ? 0 : 0.6))) - far(s.mid, centre) * 0.9 : -far(s.mid, centre);
+    const best = spots.reduce((x, y) => score(y) > score(x) + 1e-9 ? y : x);
+    spots.splice(spots.indexOf(best), 1);
+    out.push(best);
+  }
+  return out;
+}
+// where two boxes meet: the cells of the bigger one, drawn in gray. Two
+// boxes that lie on each other nearly all over need no such mark.
+function boxJoints(boxes) {
+  const owner = new Map(boxes.flatMap(b => b.cubes.map(c => [boxKey(c.at), b]))), pairs = new Map();
+  for (const a of boxes) for (const c of a.cubes) for (const d of BOX_DIRS) {
+    const b = owner.get(boxKey(c.at.map((v, i) => v + d[i])));
+    if (!b || b === a) continue;
+    const k = Math.min(a.n, b.n) + ',' + Math.max(a.n, b.n), big = a.cubes.length > b.cubes.length || (a.cubes.length === b.cubes.length && a.n < b.n);
+    if (!big) continue;
+    if (!pairs.has(k)) pairs.set(k, { box: a, other: b, cubes: new Set() });
+    pairs.get(k).cubes.add(c);
+  }
+  return [...pairs.values()].filter(j => j.cubes.size <= j.box.cubes.length * 0.6);
+}
+const BUILD_PART_ORDER = ['motor', 'turntable', 'wheel', 'bigwheel', 'controller', 'gripper', 'dist', 'colorsensor', 'tilt', 'mic', 'buttonmod', 'sensor', 'lamp'];
+function buildPlan(set) {
+  const cubes = [], singles = [];
+  const seen = new Set();
+  for (const cu of set.cubes) {
+    const c = { at: [cu.gx, cu.gz, cu.gy], color: cu.color, open: cleanOpen(cu.open) };
+    if (seen.has(boxKey(c.at))) continue;
+    seen.add(boxKey(c.at));
+    (singleFace(c.open) ? singles : cubes).push(c);
+  }
+  if (!cubes.length) return null;
+  const boxes = orderBoxes(splitIntoBoxes(cubes)), kinds = new Map();
+  for (const b of boxes) Object.assign(b, { pieces: boxPieces(b), braces: boxBraces(b), motors: [] });
+  const joints = boxJoints(boxes), owner = new Map(boxes.flatMap(b => b.cubes.map(c => [boxKey(c.at), b])));
+  // a motor with one half inside a cube goes in before its box is closed
+  set.comps.forEach((cp, i) => {
+    if (cp.type !== 'motor') return;
+    const at = compCellOf(cp), d = compDims(cp), cells = [];
+    for (let x = 0; x < d.w; x++) for (let y = 0; y < d.h; y++) cells.push(faceCell(partFace(cp), at.col + x, at.row + y, at.layer));
+    const own = cells.map(q => owner.get(boxKey([q[0], q[2], q[1]])));
+    if (own.filter(Boolean).length === 1) own.find(Boolean).motors.push(i);
+  });
+  for (const b of boxes) {
+    const k = b.motors.length ? 'own' + b.n : boxPattern(b);
+    if (!kinds.has(k)) kinds.set(k, []);
+    kinds.get(k).push(b);
+  }
+  const steps = [{ kind: 'all' }];
+  for (const same of kinds.values()) steps.push({ kind: 'box', box: same[0], same: same });
+  for (const b of boxes.slice(1)) steps.push({ kind: 'join', box: b });
+  if (singles.length) steps.push({ kind: 'single' });
+  const groups = new Map(), inside = new Set(boxes.flatMap(b => b.motors));
+  set.comps.forEach((cp, i) => {
+    if (inside.has(i)) return;
+    const x = instrComp(cp, compCellOf(cp)), text = partText(x);
+    if (!groups.has(cp.type)) groups.set(cp.type, { kind: 'part', type: cp.type, list: [], sorts: new Map() });
+    const g = groups.get(cp.type);
+    g.list.push(i);
+    if (!g.sorts.has(text)) g.sorts.set(text, { text: text, part: x.part, n: 0 });
+    g.sorts.get(text).n++;
+  });
+  const rank = t => { const i = BUILD_PART_ORDER.indexOf(t); return i < 0 ? 99 : i; };
+  steps.push(...[...groups.values()].sort((a, b) => rank(a.type) - rank(b.type)));
+  if (set.ropes && set.ropes.length) steps.push({ kind: 'rope', count: set.ropes.length });
+  steps.push({ kind: 'done' });
+  return { boxes: boxes, singles: singles, joints: joints, steps: steps, parts: set.comps.map(cp => partOf(cp, 0, 0)) };
+}
+function boxSizeText(b) {
+  if (!b.full) return 'בצורה של ' + b.cubes.length + ' קליקסים';
+  const [u, v] = boxLay(b), s = [b.size[u], b.size[v]].sort((x, y) => y - x);
+  return 'בגודל \u2066' + s[0] + '×' + s[1] + '\u2069';
+}
+const boxNames = list => list.length === 1 ? 'תיבה ' + list[0].n
+  : 'תיבות ' + list.slice(0, -1).map(b => b.n).join(', ') + ' ו־' + list[list.length - 1].n;
+const clicsCount = n => n === 1 ? 'קליקס אחד' : n + ' קליקסים';
+function buildStepText(plan, st) {
+  const b = st.box;
+  if (st.kind === 'all') return plan.boxes.length === 1
+    ? ['הדגם הוא תיבה אחת', 'בונים אותה על השולחן: בסיס, היקף וסגירה.']
+    : ['הדגם בנוי מ־' + plan.boxes.length + ' תיבות', 'קודם בונים את כל התיבות, אחר כך מחברים אותן לפי המספרים. מקומות החיבור מסומנים באפור. כדאי להדביק על כל תיבה מדבקה עם המספר שלה.'];
+  if (st.kind === 'box') return [(st.same.length > 1 ? 'בונים ' + st.same.length + ' תיבות זהות: ' + boxNames(st.same).replace('תיבות ', '') : 'בונים את תיבה ' + b.n),
+    'תיבה ' + boxSizeText(b) + ', בגובה 1. ' + (b.bar && b.cubes.length > 1 ? 'מחברים משטח של \u2066' + b.cubes.length + '×4\u2069, מקפלים אותו לארבע פאות וסוגרים את שני הקצוות.'
+      : 'מחברים את הבסיס, מוסיפים את ההיקף מסביב' + (b.braces.length ? ', חיזוקים בפנים' : '') + (b.motors.length ? (b.motors.length > 1 ? ', מכניסים את המנועים' : ', מכניסים את המנוע') : '') + ' וסוגרים.')];
+  if (st.kind === 'join') return b.to.length
+    ? ['מחברים את תיבה ' + b.n + ' אל ' + boxNames(b.to), plan.joints.some(j => j.box === b && b.to.includes(j.other) || j.other === b && b.to.includes(j.box)) ? 'מצמידים לפי החץ אל המקום האפור, ולוחצים עד שהקליקסים נתפסים.' : 'מצמידים לפי החץ, ולוחצים עד שהקליקסים נתפסים.']
+    : ['מניחים את תיבה ' + b.n + ' במקומה', 'היא לא נוגעת בתיבות שכבר חיברנו. שמים אותה במקום שבתמונה.'];
+  if (st.kind === 'single') return ['מוסיפים ' + (plan.singles.length === 1 ? 'קליקס בודד' : plan.singles.length + ' קליקסים בודדים'), 'מחברים כל קליקס במקום המסומן.'];
+  if (st.kind === 'part') return ['מוסיפים ' + COMP_DEFS[st.type].name + (st.list.length > 1 ? ' × ' + st.list.length : ''), 'מחברים במקום שהחץ מראה.'];
+  if (st.kind === 'rope') return ['קושרים את החבל', 'קושרים כמו בתמונה, מהמנוע אל הקובייה.'];
+  return ['כל הכבוד, הדגם מוכן!', 'אפשר לסובב אותו ולבדוק שהכול במקום.'];
+}
+// what a step needs: [{ name, colors: [[id, n]] }] for Clics
+function buildStepPieces(plan, st) {
+  const by = (name, list) => {
+    const m = new Map();
+    for (const id of list) m.set(id, (m.get(id) || 0) + 1);
+    return { name: name, n: list.length, colors: [...m].sort((a, b) => b[1] - a[1]) };
+  };
+  if (st.kind === 'all') return [by('סך הכול', plan.boxes.flatMap(b => b.pieces.concat(b.braces).map(p => p.cube.color)).concat(plan.singles.map(c => c.color)))];
+  if (st.kind === 'single') return [by('קליקס בודד', plan.singles.map(c => c.color))];
+  if (st.kind !== 'box') return [];
+  if (st.box.bar && st.box.cubes.length > 1) {      // one sheet of 4 rows, and the two ends
+    const i = [0, 1, 2].find(k => st.box.size[k] > 1), ends = st.box.pieces.filter(p => p.dir[i]);
+    return [by('משטח', st.box.pieces.filter(p => !p.dir[i]).map(p => p.cube.color)), by('קצוות', ends.map(p => p.cube.color))];
+  }
+  const of = side => st.box.pieces.filter(p => p.side === side).map(p => p.cube.color);
+  return [by('בסיס', of('base')), by('היקף', of('wall')), by('חיזוקים', st.box.braces.map(p => p.cube.color)), by('סגירה', of('lid'))].filter(x => x.n);
+}
+
+// ----- the 3D picture of a step -----
+const buildEl = document.getElementById('buildSteps'), buildPic = document.getElementById('bsPic');
+const BUILD_COLORS = ['#e65100', '#00838f', '#7b1fa2', '#2e7d32', '#c2185b', '#1565c0', '#5d4037', '#9e7700'];
+const buildColor = b => BUILD_COLORS[(b.n - 1) % BUILD_COLORS.length];
+const buildPale = tileMaterial.clone();      // what was joined before: pale, so that the new box stands out
+buildPale.color.setScalar(0.42);
+buildPale.emissive.setScalar(0.42);
+const buildGray = new THREE.MeshStandardMaterial({ color: 0xb9bdc1, roughness: 0.6 });     // joints
+let build = null;                            // the open page: { plan, name, i, ... }
+// The parts and ropes of a set, mounted by the viewer's own code but on a
+// tilt of their own: the model in the 3D view stays as it is.
+function mountApart(set) {
+  const keep = [paintTilt, paintCubes, paintCompMeshes, wheelPivots, freeWheels, turntableSpinners, springs, paintRopes, ropeLift];
+  const hadRopes = document.body.classList.contains('hasRopes');
+  const tilt = new THREE.Group();
+  tilt.rotation.x = -Math.PI / 2;
+  paintTilt = tilt; paintCubes = new Map(); paintCompMeshes = []; springs = []; paintRopes = [];
+  try {
+    for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open).visible = false;
+    mountComps(set);
+    if (set.ropes) {
+      const kept = paintRopes;
+      paintRopes = [];
+      mountRopes(set.ropes);
+      if (!paintRopes.length) paintRopes = kept;
+    }
+    faceLikeBoard();
+    return { tilt: tilt, parts: paintCompMeshes, singles: [...paintCubes.values()].filter(m => singleFace(m.userData.open)),
+      ropes: paintRopes.flatMap(r => [r.line, ...r.knots]) };
+  } finally {
+    [paintTilt, paintCubes, paintCompMeshes, wheelPivots, freeWheels, turntableSpinners, springs, paintRopes, ropeLift] = keep;
+    document.body.classList.toggle('hasRopes', hadRopes);
+  }
+}
+function buildLabel(text, color, size) {     // a word or a number that is always in front
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d');
+  const font = '800 76px "Segoe UI", Arial, sans-serif';
+  ctx.font = font;
+  const w = Math.max(120, Math.ceil(ctx.measureText(text).width) + 56);
+  cv.width = w; cv.height = 120;
+  roundRectPath(ctx, 5, 5, w - 10, 110, 55);
+  ctx.fillStyle = color; ctx.fill();
+  ctx.lineWidth = 8; ctx.strokeStyle = '#ffffff'; ctx.stroke();
+  ctx.font = font; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, w / 2, 64);
+  const map = new THREE.CanvasTexture(cv);
+  map.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: map, depthTest: false, toneMapped: false, sizeAttenuation: false }));
+  s.scale.set(size * w / 120, size, 1);
+  s.renderOrder = 20;
+  return s;
+}
+const buildVec = a => new THREE.Vector3(a[0], a[1], a[2]);
+const boxCentre = b => new THREE.Vector3(...b.min.map((v, i) => (v + (b.size[i] - 1) / 2) * PITCH)).add(new THREE.Vector3(0, 0, CUBE_CZ));
+function buildPieceGeometry(p) {
+  const geo = buildCubeGeometry(p.cube.color, CUBE_FACES.filter(f => f !== p.face));
+  return geo.translate(p.cube.at[0] * PITCH, p.cube.at[1] * PITCH, p.cube.at[2] * PITCH + CUBE_CZ);
+}
+// a box as five hinged sides and a lid, in its place in the model
+function buildBoxGroup(b) {
+  const g = new THREE.Group(), sides = new Map(), c = boxCentre(b);
+  for (const p of b.pieces) {
+    // a joint's cells are meshes of their own, to turn gray
+    const joint = b.jointCubes.has(p.cube) ? boxKey(p.cube.at) : '';
+    if (!sides.has(p.face)) sides.set(p.face, { dir: p.dir, side: p.side, geos: new Map() });
+    const s = sides.get(p.face);
+    if (!s.geos.has(joint)) s.geos.set(joint, { cube: joint ? p.cube : null, list: [] });
+    s.geos.get(joint).list.push(buildPieceGeometry(p));
+  }
+  const up = new THREE.Vector3(), u = g.userData;
+  up.setComponent(b.axis, 1);
+  Object.assign(u, { walls: [], joints: [], braces: [], motors: [], ring: new THREE.Group() });
+  g.add(u.ring);
+  const mesh = (geos, at) => {
+    const m = new THREE.Mesh(mergeGeometries(geos, false), tileMaterial);
+    geos.forEach(x => x.dispose());
+    m.castShadow = m.receiveShadow = true;
+    if (at) m.position.copy(at).negate();
+    return m;
+  };
+  for (const s of sides.values()) {
+    const n = buildVec(s.dir), hinge = new THREE.Group();
+    // a wall of a rectangle turns about the edge it shares with the base
+    const at = c.clone().addScaledVector(up, -PITCH / 2);
+    if (s.side === 'wall') at.addScaledVector(n, b.size[s.dir.findIndex(Boolean)] * PITCH / 2);
+    hinge.position.copy(at);
+    for (const x of s.geos.values()) {
+      const m = mesh(x.list, at);
+      if (x.cube) u.joints.push({ mesh: m, cube: x.cube });
+      hinge.add(m);
+    }
+    (s.side === 'wall' ? u.ring : g).add(hinge);
+    if (s.side === 'wall') u.walls.push({ hinge: hinge, axis: up.clone().cross(n), long: b.size[3 - b.axis - s.dir.findIndex(Boolean)] });
+    else u[s.side] = { hinge: hinge, home: at.clone() };
+  }
+  // a bar is one sheet of 4 rows, folded: its lid hangs on a long wall
+  if (b.bar && u.lid && u.walls.length) {
+    const w = u.walls.reduce((a, x) => x.long > a.long ? x : a), top = new THREE.Group();
+    top.position.copy(up).multiplyScalar(PITCH);
+    u.lid.hinge.position.copy(u.lid.home).sub(w.hinge.position).sub(top.position);
+    top.add(u.lid.hinge);
+    w.hinge.add(top);
+    u.fold = { hinge: top, axis: w.axis };
+    delete u.lid;
+  }
+  for (const p of b.braces) { const m = mesh([buildPieceGeometry(p)]); u.braces.push(m); g.add(m); }
+  // the coloured frame around a new box
+  const frame = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: buildColor(b), toneMapped: false });
+  const half = b.size.map(v => v * PITCH / 2 + 0.55);
+  for (let a = 0; a < 3; a++) for (const i of [-1, 1]) for (const j of [-1, 1]) {
+    const dims = [0.5, 0.5, 0.5];
+    dims[a] = half[a] * 2 + 0.5;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(...dims), mat);
+    bar.position.setComponent((a + 1) % 3, i * half[(a + 1) % 3]);
+    bar.position.setComponent((a + 2) % 3, j * half[(a + 2) % 3]);
+    frame.add(bar);
+  }
+  frame.position.copy(c);
+  g.add(frame);
+  const label = buildLabel(String(b.n), buildColor(b), 0.055);
+  label.position.copy(c);
+  g.add(label);
+  Object.assign(g.userData, { frame: frame, label: label, up: up, centre: c });
+  return g;
+}
+function buildArrow(color) {                 // points to -y, its tip at the origin
+  const g = new THREE.Group(), mat = new THREE.MeshBasicMaterial({ color: color, depthTest: false, toneMapped: false });
+  const head = new THREE.Mesh(new THREE.ConeGeometry(PITCH * 0.34, PITCH * 0.6, 20), mat);
+  head.rotation.x = Math.PI;
+  head.position.y = PITCH * 0.3;
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(PITCH * 0.13, PITCH * 0.13, PITCH * 0.9, 14), mat);
+  rod.position.y = PITCH * 1.05;
+  g.add(head, rod);
+  g.traverse(o => { o.renderOrder = 15; });
+  return g;
+}
+const BUILD_GAP = 2.4 * PITCH;               // how far a new box or part starts from its place
+function buildScene(set, plan) {
+  const sc = new THREE.Scene();
+  sc.background = new THREE.Color(0xf2f7fb);
+  sc.add(new THREE.HemisphereLight(0xffffff, 0x8fa8bc, 0.95));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.5), side = new THREE.DirectionalLight(0xdfeaf5, 0.6);
+  side.position.set(-25, 14, 22);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.08;
+  const floor = new THREE.Mesh(new THREE.CircleGeometry(600, 48), new THREE.ShadowMaterial({ opacity: 0.16 }));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  const world = new THREE.Group(), tilt = new THREE.Group();
+  tilt.rotation.x = -Math.PI / 2;
+  tilt.scale.x = -1;                         // the front reads like the board, see faceLikeBoard
+  const apart = mountApart(set);
+  world.add(tilt, apart.tilt);
+  sc.add(sun, sun.target, side, floor, world);
+  for (const b of plan.boxes) b.jointCubes = new Set(plan.joints.filter(j => j.box === b).flatMap(j => [...j.cubes]));
+  const boxes = new Map(plan.boxes.map(b => [b, buildBoxGroup(b)]));
+  // the motors of a box again, inside it, for the step that builds it
+  apart.tilt.updateMatrixWorld(true);
+  const toTilt = apart.tilt.matrixWorld.clone().invert();
+  for (const [b, g] of boxes) for (const i of b.motors) {
+    const from = apart.parts[i], m = new THREE.Mesh(from.geometry, from.material), slide = new THREE.Group();
+    for (const ch of from.children) m.add(ch.clone());
+    toTilt.clone().multiply(from.matrixWorld).decompose(m.position, m.quaternion, m.scale);
+    slide.add(m);
+    g.add(slide);
+    g.userData.motors.push(slide);
+  }
+  tilt.add(...boxes.values());
+  const arrows = new THREE.Group();
+  tilt.add(arrows);
+  return { scene: sc, sun: sun, floor: floor, world: world, tilt: tilt, apart: apart, boxes: boxes, arrows: arrows };
+}
+const buildEase = t => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+function partNode(m) { return m.userData.pivot || m; }
+// sets the scene for a step. Returns pose(t), t in seconds; pose(null) =
+// the still picture that explains the step best, for paper
+function buildStage(v, plan, st, paper) {
+  const steps = plan.steps, at = steps.indexOf(st), upTo = k => steps.findIndex(x => x.kind === k);
+  const joining = st.kind === 'join', whole = !['box', 'join', 'all'].includes(st.kind);
+  for (const [b, g] of v.boxes) {
+    const u = g.userData;
+    g.visible = st.kind === 'box' ? b === st.box : joining ? b.n <= st.box.n : true;
+    g.position.set(0, 0, 0);
+    g.quaternion.identity();
+    u.walls.forEach(w => w.hinge.quaternion.identity());
+    if (u.fold) u.fold.hinge.quaternion.identity();
+    if (u.lid) { u.lid.hinge.position.copy(u.lid.home); u.lid.hinge.visible = true; }
+    u.ring.visible = true;
+    u.ring.position.set(0, 0, 0);
+    for (const m of u.braces) m.visible = false;
+    for (const m of u.motors) m.visible = false;
+    for (const j of u.joints) j.mesh.material = tileMaterial;
+    const pale = (joining && b !== st.box) || ['single', 'part', 'rope'].includes(st.kind);
+    g.traverse(o => { if (o.isMesh && (o.material === tileMaterial || o.material === buildPale)) o.material = pale ? buildPale : tileMaterial; });
+    const gray = plan.joints.filter(j => j.box === b && (st.kind === 'all' || (joining && [j.box, j.other].includes(st.box) && Math.max(j.box.n, j.other.n) === st.box.n)));
+    for (const j of u.joints) if (gray.some(x => x.cubes.has(j.cube))) j.mesh.material = buildGray;
+    u.frame.visible = joining && b === st.box;
+    // the number stands above a new or a small box, so that the box is seen
+    const above = u.frame.visible || (st.kind === 'all' && b.cubes.length <= 4);
+    u.label.center.set(0.5, above ? -0.15 : 0.5);
+    u.label.position.copy(u.centre);
+    if (above) u.label.position.z += b.size[2] * PITCH / 2;
+    u.label.visible = st.kind === 'all' ? plan.boxes.length > 1 : joining && (b === st.box || st.box.to.includes(b));
+  }
+  v.arrows.clear();
+  const single = upTo('single'), rope = upTo('rope');
+  for (const m of v.apart.singles) {
+    m.visible = whole && at >= single;
+    m.material = st.kind === 'single' || st.kind === 'done' ? tileMaterial : buildPale;
+  }
+  for (const m of v.apart.ropes) m.visible = whole && rope >= 0 && at >= rope;
+  v.apart.parts.forEach((m, i) => {
+    m.visible = st.kind === 'done' || (st.kind !== 'box' && plan.boxes.some(b => b.motors.includes(i) && v.boxes.get(b).visible)) || steps.some((x, k) => k <= at && x.kind === 'part' && x.list.includes(i));
+    const node = partNode(m);
+    if (!node.userData.home) node.userData.home = node.position.clone();
+    node.position.copy(node.userData.home);
+  });
+  v.world.position.set(0, 0, 0);
+  const look = new THREE.Vector3(-0.62, 1.5, 0.95);          // from the front, a little from the side and above
+  let pose = () => {}, span = 4, phases = null;
+  if (st.kind === 'box') {
+    // lying on the table, its bottom row near the child
+    const b = st.box, g = v.boxes.get(b), u = g.userData, [ax, ay] = boxLay(b);
+    const X = new THREE.Vector3(), Y = new THREE.Vector3();
+    X.setComponent(ax, 1); Y.setComponent(ay, 1);
+    // rows of the model's back go away from the child, and so does its top
+    const away = b.axis === 2 ? 1 : -1;
+    const m = new THREE.Matrix4().makeBasis(X, Y.multiplyScalar(away), u.up);
+    if (m.determinant() < 0) m.makeBasis(X.negate(), Y, u.up);
+    g.quaternion.setFromRotationMatrix(m.transpose());
+    g.position.copy(u.centre).negate().applyQuaternion(g.quaternion).add(new THREE.Vector3(0, 0, PITCH / 2));
+    look.set(-0.35, 1.25, 1.75);
+    phases = [{ name: 'בסיס', time: 1.8 }];
+    const folds = b.full && u.walls.length;
+    if (b.bar) Object.assign(phases[0], { name: 'משטח' });
+    phases.push({ name: b.bar ? 'מקפלים' : 'היקף', time: 2.6 });
+    if (u.braces.length) phases.push({ name: 'חיזוקים', time: 2.2 });
+    if (u.motors.length) phases.push({ name: u.motors.length > 1 ? 'מנועים' : 'מנוע', time: 2.4 });
+    if (u.lid) phases.push({ name: 'סגירה', time: 3.4 });
+    span = phases.reduce((n, p) => n + p.time, 0);
+    const order = name => phases.findIndex(p => p.name === name);
+    const down = (o, k, from) => o.position.copy(u.up).multiplyScalar((1 - k) * from * PITCH);
+    // phase i, t seconds into it (null = as it ends)
+    phases.show = (i, t) => {
+      const k = t === null ? 1 : buildEase((t - 0.3) / 1.1);
+      const flat = i === 0 ? 1 : i === 1 && folds ? 1 - k : 0;
+      u.ring.visible = i > 0 || b.bar;
+      down(u.ring, i === 1 && !folds ? k : 1, 1.8);
+      for (const w of u.walls) w.hinge.quaternion.setFromAxisAngle(w.axis, flat * Math.PI / 2);
+      if (u.fold) u.fold.hinge.quaternion.setFromAxisAngle(u.fold.axis, flat * Math.PI / 2);
+      const has = (list, at) => list.forEach(m => { m.visible = list.length > 0 && i >= at && at > 0; down(m, i === at ? k : 1, 2); });
+      has(u.braces, order('חיזוקים'));
+      has(u.motors, Math.max(order('מנוע'), order('מנועים')));
+      if (u.lid) {
+        const at = phases.length - 1;
+        u.lid.hinge.visible = i === at;
+        u.lid.hinge.position.copy(u.lid.home).addScaledVector(u.up, i === at ? (1 - k) * 2 * PITCH : 0);
+      }
+    };
+    pose = t => {
+      if (t === null) { phases.show(phases.length > 2 ? phases.length - 2 : 1, null); return; }
+      let i = 0;
+      while (i < phases.length - 1 && t >= phases[i].time) t -= phases[i++].time;
+      phases.show(i, t);
+      return i;
+    };
+  } else if (st.kind === 'all' && plan.boxes.length > 1) {
+    const mid = new THREE.Box3().setFromPoints([...v.boxes.values()].map(g => g.userData.centre)).getCenter(new THREE.Vector3());
+    span = 7;
+    pose = t => {
+      const k = t === null ? 1 : buildEase((t - 1) / 1.6) - buildEase((t - 5.4) / 1.4);
+      for (const g of v.boxes.values()) g.position.copy(g.userData.centre).sub(mid).multiply(new THREE.Vector3(1, 2, 1)).multiplyScalar(1.1 * k);
+    };
+  } else if (joining) {
+    const b = st.box, g = v.boxes.get(b), d = buildVec(b.dir);
+    if (d.y < 0) look.y *= -1;
+    if (d.x > 0) look.x *= -1;
+    if (d.z < 0) look.z = -0.5;
+    const arrow = buildArrow(buildColor(b));
+    arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d);
+    // at the middle of the side that meets the others
+    arrow.position.copy(g.userData.centre).addScaledVector(d, -b.size[b.dir.findIndex(Boolean)] * PITCH / 2 + PITCH * 0.3);
+    v.arrows.add(arrow);
+    pose = t => {
+      const k = t === null ? 1 : 1 - buildEase((t - 0.7) / 1.3);
+      g.position.copy(d).multiplyScalar(BUILD_GAP * k);
+      arrow.visible = k > 0.6;
+    };
+  } else if (st.kind === 'part') {
+    const list = st.list.map(i => v.apart.parts[i]), sum = new THREE.Vector3();
+    v.world.updateMatrixWorld(true);
+    const moves = list.map(m => {
+      const node = partNode(m), n = new THREE.Vector3(0, 1, 0);
+      if (m.userData.holder) n.applyQuaternion(m.userData.holder.quaternion);
+      sum.add(n);
+      const box = new THREE.Box3().setFromObject(m, true), c = v.tilt.worldToLocal(box.getCenter(new THREE.Vector3()));
+      const size = box.getSize(new THREE.Vector3()), thick = Math.abs(n.x) * size.x + Math.abs(n.y) * size.z + Math.abs(n.z) * size.y;
+      const arrow = buildArrow('#e65100');
+      arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      arrow.position.copy(c).addScaledVector(n, thick / 2 + PITCH * 0.25);
+      v.arrows.add(arrow);
+      // a pair on one axle goes through the model, so it does not slide in
+      return { node: node, slides: !m.children.some(ch => ch.userData.axle) || !['wheel', 'bigwheel'].includes(m.userData.comp), arrow: arrow, n: n, home: arrow.position.clone() };
+    });
+    if (sum.y < -0.1) look.y *= -1;
+    if (sum.x > 0.1) look.x *= -1;
+    if (sum.z < -0.1) look.z = -0.5;
+    pose = t => {
+      const k = t === null ? 0.7 : 1 - buildEase((t - 0.7) / 1.3);
+      for (const m of moves) {
+        m.node.position.copy(m.node.userData.home);
+        if (m.slides) m.node.position.y += BUILD_GAP * k;
+        m.arrow.position.copy(m.home).addScaledVector(m.n, (m.slides ? BUILD_GAP * k : t === null ? 0 : Math.abs(Math.sin(t * 3)) * 2));
+      }
+    };
+  } else if (st.kind === 'single') {
+    for (const m of v.apart.singles) {
+      const d = CUBE_TILES[CUBE_FACES.indexOf(singleFace(m.userData.open))].n, arrow = buildArrow('#e65100');
+      arrow.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), buildVec(d));
+      const home = m.position.clone().addScaledVector(buildVec(d), PITCH * 0.75);
+      arrow.position.copy(home);
+      arrow.userData.bob = t => arrow.position.copy(home).addScaledVector(buildVec(d), Math.abs(Math.sin((t || 0) * 3)) * 2);
+      v.arrows.add(arrow);
+    }
+    pose = t => v.arrows.children.forEach(a => a.userData.bob(t));
+  }
+  // stand on the floor, in the middle, with everything that moves in view
+  const bounds = new THREE.Box3();
+  const measure = t => measureAs(() => pose(t));
+  const measureAs = put => {
+    put();
+    v.world.updateMatrixWorld(true);
+    v.world.traverseVisible(o => {
+      if (!o.isMesh) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      bounds.union(new THREE.Box3().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld));
+    });
+  };
+  measure(span - 0.01);
+  const floorY = bounds.min.y;
+  if (phases) bounds.makeEmpty();
+  if (!phases) measure(null);
+  if (phases) phases.forEach((p, i) => measureAs(() => phases.show(i, i && !paper ? 0 : null)));
+  const c = bounds.getCenter(new THREE.Vector3());
+  v.world.position.set(-c.x, -floorY, -c.z);
+  bounds.translate(v.world.position);
+  // tilt axes -> world axes, mirrored left-right like the tilt
+  const dir = new THREE.Vector3(-look.x, look.z, -look.y).normalize();
+  const r = bounds.getSize(new THREE.Vector3()).length() / 2;
+  v.sun.position.copy(dir).multiplyScalar(r * 2).add(new THREE.Vector3(r * 0.9, r * 2.2, 0));
+  v.sun.target.position.set(0, 0, 0);
+  v.sun.target.updateMatrixWorld();
+  Object.assign(v.sun.shadow.camera, { left: -r * 1.5, right: r * 1.5, top: r * 1.5, bottom: -r * 1.5, near: 0.5, far: r * 7 });
+  v.sun.shadow.camera.updateProjectionMatrix();
+  return { pose: pose, span: span, phases: phases, bounds: bounds, dir: dir, still: ['done', 'rope'].includes(st.kind) || (st.kind === 'all' && plan.boxes.length === 1) };
+}
+function buildAim(cam, stage, aspect) {      // the whole step fits the picture, whatever its shape
+  const b = stage.bounds, c = b.getCenter(new THREE.Vector3());
+  cam.aspect = aspect;
+  cam.position.copy(c).add(stage.dir);
+  cam.lookAt(c);
+  cam.updateMatrixWorld();
+  const x = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), y = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+  const tan = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)) * 0.9;
+  let dist = 1;
+  for (const px of [b.min.x, b.max.x]) for (const py of [b.min.y, b.max.y]) for (const pz of [b.min.z, b.max.z]) {
+    const p = new THREE.Vector3(px, py, pz).sub(c);
+    dist = Math.max(dist, p.dot(stage.dir) + Math.max(Math.abs(p.dot(y)) / tan, Math.abs(p.dot(x)) / (tan * aspect)));
+  }
+  cam.position.copy(c).addScaledVector(stage.dir, dist);
+  cam.near = Math.max(0.5, dist / 60);
+  cam.far = dist * 6;
+  cam.updateProjectionMatrix();
+  return { centre: c, dist: dist };
+}
+function buildRenderer(keep) {
+  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!keep });
+  r.shadowMap.enabled = true;
+  r.shadowMap.type = THREE.PCFSoftShadowMap;
+  r.toneMapping = THREE.ACESFilmicToneMapping;
+  r.toneMappingExposure = 1.05;
+  return r;
+}
+
+// ----- the page -----
+// the box from above, flat, as it is laid on the table
+function boxPlan(plan, b, max) {
+  const [u, v] = boxLay(b), w = b.size[u], h = b.size[v], q = Math.min(max / w, max / h, 24);
+  const cv = document.createElement('canvas'), ctx = cv.getContext('2d'), D = 3;
+  cv.className = 'bsPlan';
+  cv.width = (w * q + 4) * D; cv.height = (h * q + 4) * D;
+  cv.style.width = w * q + 4 + 'px';
+  ctx.scale(D, D);
+  ctx.translate(2, 2);
+  // right and away from the child, the way buildStage lays the box
+  const X = x => (b.axis === 0 ? w - x : x) * q, Y = y => (b.axis === 2 ? y : h - y) * q;
+  const gray = new Set(plan.joints.filter(j => j.box === b).flatMap(j => [...j.cubes]));
+  for (const c of b.cubes) {
+    const x = c.at[u] - b.min[u], y = c.at[v] - b.min[v];
+    ctx.fillStyle = gray.has(c) ? '#a3a8ad' : rgbCss(c.color);
+    ctx.strokeStyle = 'rgba(16, 42, 67, .7)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.rect(Math.min(X(x), X(x + 1)), Math.min(Y(y), Y(y + 1)), q, q);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.lineCap = 'round';
+  for (const s of b.braces) {
+    const x = s.cube.at[u] - b.min[u], y = s.cube.at[v] - b.min[v], across = s.turn === u;
+    for (const [col, lw] of [['#ffffff', q * 0.3], ['#102a43', q * 0.17]]) {
+      ctx.strokeStyle = col; ctx.lineWidth = lw;
+      ctx.beginPath();
+      ctx.moveTo(X(across ? x + 1 : x + 0.12), Y(across ? y + 0.12 : y + 1));
+      ctx.lineTo(X(across ? x + 1 : x + 0.88), Y(across ? y + 0.88 : y + 1));
+      ctx.stroke();
+    }
+  }
+  return cv;
+}
+const LS_BUILD_KEY = 'clicsBuildStepV1';     // where the child stopped, for each model
+function buildPlaces() { try { return JSON.parse(localStorage.getItem(LS_BUILD_KEY)) || {}; } catch (e) { return {}; } }
+function buildRemember() {
+  const all = buildPlaces();
+  delete all[build.id];
+  if (build.i > 0 && build.i < build.plan.steps.length - 1) all[build.id] = build.i;
+  const last = Object.entries(all).slice(-30);
+  try { localStorage.setItem(LS_BUILD_KEY, JSON.stringify(Object.fromEntries(last))); } catch (e) { /* only not remembered */ }
+}
+function buildPiecesEl(plan, st) {
+  const el = pEl('div', { cls: 'bsPieces' });
+  if (st.kind === 'box') {
+    if (st.same.length > 1) el.append(pEl('div', { cls: 'bsNeed' }, 'לכל תיבה:'));
+    if (st.box.motors.length) el.append(pEl('div', { cls: 'bsNeed' }, partPicture(plan.parts[st.box.motors[0]]),
+      pEl('span', {}, COMP_DEFS.motor.name + (st.box.motors.length > 1 ? ' × ' + st.box.motors.length : ''))));
+  }
+  for (const g of buildStepPieces(plan, st))
+    el.append(pEl('div', { cls: 'bsNeed' }, pEl('b', {}, g.name + (g.colors.length > 1 || st.kind === 'all' ? ' · ' + clicsCount(g.n) : '')),
+      ...g.colors.map(([id, n]) => pEl('span', { cls: 'bsChip' }, pEl('i', { css: { background: rgbCss(id) } }), n + ' ' + colorName(id)))));
+  if (st.kind === 'part') for (const x of st.sorts.values())
+    el.append(pEl('div', { cls: 'bsNeed' }, partPicture(x.part), pEl('span', {}, x.text + (x.n > 1 ? ' × ' + x.n : ''))));
+  return el;
+}
+const BUILD_ICON = { all: '👀', box: '', join: '🔗', single: '◻', part: '⚙', rope: '🪢', done: '🏁' };
+function buildChipText(st) { return st.kind === 'box' ? '🧱' + st.same.map(b => b.n).slice(0, 3).join(',') + (st.same.length > 3 ? '…' : '') : BUILD_ICON[st.kind] + (st.kind === 'join' ? st.box.n : ''); }
+function openBuildSteps(data) {
+  const set = data.set && data.set(), plan = set && buildPlan(set);
+  if (!plan) { showToast('בדגם הזה אין קוביות, אז אין תיבות לבנות'); return; }
+  closeBuildSteps();
+  try {
+    build = { plan: plan, name: data.name, i: 0, t0: 0, view: buildScene(set, plan), renderer: buildRenderer(),
+      cam: new THREE.PerspectiveCamera(36, 1, 0.5, 2000) };
+  } catch (e) {
+    build = null;
+    console.error(e);
+    showToast('המכשיר לא הצליח לפתוח את התמונה בתלת־ממד');
+    return;
+  }
+  let h = 0;
+  for (const ch of JSON.stringify(set.cubes) + set.comps.length) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  build.id = data.name + '|' + h;
+  build.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  document.getElementById('bsCanvas').replaceChildren(build.renderer.domElement);
+  build.controls = new OrbitControls(build.cam, build.renderer.domElement);
+  build.controls.enablePan = false;
+  build.controls.addEventListener('start', () => { build.controls.autoRotate = false; });
+  document.getElementById('bsName').textContent = data.name;
+  const strip = document.getElementById('bsStrip');
+  strip.replaceChildren(...plan.steps.map((st, i) => pBtn(buildChipText(st), () => showBuildStep(i), '', { 'aria-label': 'שלב ' + (i + 1) + ': ' + buildStepText(plan, st)[0] })));
+  buildEl.classList.add('open');
+  const i = buildPlaces()[build.id];
+  showBuildStep(Number.isInteger(i) && i > 0 && i < plan.steps.length ? i : 0);
+  buildEl.focus();
+  requestAnimationFrame(buildFrame);
+}
+function closeBuildSteps() {
+  if (!build) return;
+  const b = build;
+  build = null;
+  buildEl.classList.remove('open');
+  b.controls.dispose();
+  b.view.scene.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.isSprite) { if (o.material.map && b.view.scene) o.material.map.dispose(); o.material.dispose(); }
+  });
+  b.renderer.dispose();
+  b.renderer.forceContextLoss();
+  document.getElementById('bsCanvas').replaceChildren();
+  document.getElementById('bsPaper').replaceChildren();
+}
+function showBuildStep(i) {
+  const { plan } = build, n = plan.steps.length, st = plan.steps[i];
+  build.i = i;
+  build.stage = buildStage(build.view, plan, st);
+  build.t0 = performance.now();
+  build.size = '';                           // aim the camera again
+  build.controls.autoRotate = st.kind === 'done';
+  const [title, text] = buildStepText(plan, st);
+  document.getElementById('bsCount').textContent = 'שלב ' + (i + 1) + ' מתוך ' + n;
+  document.getElementById('bsTitle').textContent = title;
+  document.getElementById('bsText').textContent = text;
+  document.getElementById('bsNeeds').replaceChildren(...(st.kind === 'box' && !st.box.bar ? [boxPlan(plan, st.box, 120)] : []), buildPiecesEl(plan, st));
+  // the stages of a box; a tap on one shows it alone, a second tap goes on
+  build.hold = -1;
+  document.getElementById('bsPhases').replaceChildren(...(build.stage.phases || []).map((p, k) => pBtn((k + 1) + ' · ' + p.name, () => {
+    build.hold = build.hold === k ? -1 : k;
+    build.t0 = performance.now();
+  })));
+  document.getElementById('bsPrev').disabled = i === 0;
+  document.getElementById('bsNext').textContent = i === 0 ? 'מתחילים' : i === n - 1 ? 'סיום' : 'סיימתי, לשלב הבא ✓';
+  const chips = document.getElementById('bsStrip').children;
+  [...chips].forEach((c, k) => {
+    c.classList.toggle('done', k < i);
+    c.classList.toggle('now', k === i);
+    if (k === i) c.setAttribute('aria-current', 'step'); else c.removeAttribute('aria-current');
+  });
+  const strip = chips[i].parentElement;      // only the strip scrolls, never the page
+  strip.scrollLeft += chips[i].getBoundingClientRect().left + chips[i].offsetWidth / 2 - strip.getBoundingClientRect().left - strip.clientWidth / 2;
+  buildRemember();
+}
+function buildFrame(now) {
+  if (!build) return;
+  requestAnimationFrame(buildFrame);
+  if (document.hidden) return;
+  const w = buildPic.clientWidth, h = buildPic.clientHeight, b = build;
+  if (!w || !h) return;
+  if (b.size !== w + 'x' + h) {
+    b.size = w + 'x' + h;
+    b.renderer.setSize(w, h);
+    const a = buildAim(b.cam, b.stage, w / h);
+    b.controls.target.copy(a.centre);
+    b.controls.minDistance = a.dist * 0.35;
+    b.controls.maxDistance = a.dist * 2;
+  }
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (calm) b.controls.autoRotate = false;
+  let t = Math.max(0, now - b.t0) / 1000, k = -1;
+  if (b.stage.phases && (calm || b.hold >= 0)) {
+    k = b.hold >= 0 ? b.hold : b.stage.phases.length - 1;
+    b.stage.phases.show(k, calm ? null : t % (b.stage.phases[k].time + 0.8));
+  } else k = b.stage.pose(calm ? null : b.stage.still ? 0 : t % b.stage.span);
+  [...document.getElementById('bsPhases').children].forEach((el, i) => {
+    el.classList.toggle('now', i === k);
+    el.setAttribute('aria-pressed', i === b.hold);
+  });
+  b.controls.update();
+  b.renderer.render(b.view.scene, b.cam);
+}
+// The printed pages follow Baruch's own sheets: logo and name over a teal
+// line, what is needed, numbered pictures, and a yellow box at the end.
+async function printBuildSteps() {
+  const b = build, paper = document.getElementById('bsPaper'), btn = document.getElementById('bsPrint');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  try {
+    const { plan } = b, r = buildRenderer(true), cam = new THREE.PerspectiveCamera(36, 1, 0.5, 2000), one = plan.boxes.length === 1;
+    r.setPixelRatio(1);
+    b.view.scene.background.set(0xffffff);
+    const shot = (st, w, h) => {              // one picture, or one for every stage of a box
+      const stage = buildStage(b.view, plan, st, true);
+      r.setSize(w, h);
+      buildAim(cam, stage, w / h);
+      const take = (put, name) => {
+        put();
+        r.render(b.view.scene, cam);
+        return { name: name, img: pEl('img', { alt: '', src: r.domElement.toDataURL('image/jpeg', 0.88) }) };
+      };
+      return stage.phases ? stage.phases.map((p, i) => take(() => stage.phases.show(i, null), p.name)) : [take(() => stage.pose(null))];
+    };
+    const num = n => pEl('b', { cls: 'bsNum' }, String(n));
+    const rows = [], steps = plan.steps;
+    const last = shot(steps[steps.length - 1], 960, 720)[0].img;
+    let row = null, pair = null, no = 0;
+    if (!one) rows.push(pEl('div', { cls: 'bsRow half' },
+      pEl('div', { cls: 'bsCard' }, last, pEl('div', { cls: 'bsCap' }, 'הדגם המוגמר')),
+      pEl('div', { cls: 'bsCard' }, shot(steps[0], 960, 720)[0].img, pEl('div', { cls: 'bsCap' }, 'התיבות והחיבורים'))));
+    for (const st of steps.slice(1, -1)) {
+      const title = buildStepText(plan, st)[0];
+      no++;
+      if (st.kind === 'box') {
+        row = null;
+        const pics = shot(st, 640, 480);
+        const el = pEl('div', { cls: 'bsRow box' + (one ? ' big' : '') },
+          pEl('div', { cls: 'bsRowHead' }, num(no), pEl('span', {}, title + ' · ' + boxSizeText(st.box)), buildPiecesEl(plan, st)),
+          pEl('div', { cls: 'bsPhasePics', css: { '--n': String(pics.length + (st.box.bar ? 0 : 1)) } },
+            !st.box.bar && pEl('div', {}, pEl('div', { cls: 'bsPlanBox' }, boxPlan(plan, st.box, one ? 210 : 105)), pEl('div', { cls: 'bsCap' }, 'דו־ממד')),
+            ...pics.map(p => pEl('div', {}, p.img, pEl('div', { cls: 'bsCap' }, p.name))),
+            one && steps.length === 3 && pEl('div', {}, last, pEl('div', { cls: 'bsCap' }, 'הדגם המוגמר'))));
+        // two folded bars share a row
+        if (st.box.bar && pair && pair.children.length < 2) pair.append(el);
+        else if (st.box.bar && !one) rows.push(pair = pEl('div', { cls: 'bsRow half' }, el));
+        else { pair = null; rows.push(el); }
+        continue;
+      }
+      if (!row || row.children.length === 4) rows.push(row = pEl('div', { cls: 'bsRow small' }));
+      row.append(pEl('div', { cls: 'bsCard' }, shot(st, 640, 480)[0].img, pEl('div', { cls: 'bsCap' }, num(no), title)));
+    }
+    if (one && steps.length > 3) rows.push(pEl('div', { cls: 'bsRow' }, pEl('div', { cls: 'bsCard' }, last, pEl('div', { cls: 'bsCap' }, 'הדגם המוגמר'))));
+    r.dispose();
+    r.forceContextLoss();
+    const kinds = steps.filter(st => st.kind === 'box'), count = new Map();
+    for (const i of plan.parts) { const t = COMP_DEFS[i.type].name; count.set(t, (count.get(t) || 0) + 1); }
+    const need = [...kinds.map(st => (one ? '' : boxNames(st.same) + ': ') + buildStepPieces(plan, st).map(g => g.name + ' ' + g.n).join(' + ')),
+      ...[...count].map(([t, n]) => t + (n > 1 ? ' × ' + n : ''))].join(' · ');
+    rows.push(pEl('div', { cls: 'bsEnd' }, one ? 'בסיס, היקף וסגירה · בהצלחה!' : 'קודם בונים את כל התיבות · מחברים במקומות האפורים · מוסיפים את הרכיבים · בהצלחה!'));
+    // as many rows on every page as really fit
+    const pages = [];
+    paper.replaceChildren();
+    paper.classList.add('measuring');
+    let page = null;
+    const open = () => {
+      page = pEl('div', { cls: 'bsPage' }, pEl('div', { cls: 'bsPageHead' }, LOGO && LOGO.logo ? pEl('img', { alt: '', src: LOGO.logo }) : null,
+        pEl('div', {}, pEl('h2', {}, b.name), pEl('span', {}, 'הוראות הרכבה · ' + (one ? 'תיבה אחת' : plan.boxes.length + ' תיבות')))),
+        pages.length ? null : pEl('div', { cls: 'bsList' }, need), pEl('div', { cls: 'bsRows' }), pEl('div', { cls: 'bsFoot' }));
+      pages.push(page);
+      paper.append(page);
+    };
+    open();
+    await Promise.all([...paper.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+    for (const el of rows) {
+      const into = page.querySelector('.bsRows');
+      into.append(el);
+      if (into.scrollHeight > into.clientHeight + 1 && into.children.length > 1) {
+        if (el.className === 'bsEnd') { el.remove(); break; }        // not worth a page
+        open();
+        page.querySelector('.bsRows').append(el);
+      }
+    }
+    pages.forEach((p, i) => { p.querySelector('.bsFoot').textContent = 'רובוכיף בע״מ · www.robokeff.co.il · 054-9985605' + (pages.length > 1 ? ' · דף ' + (i + 1) + ' מתוך ' + pages.length : ''); });
+    paper.classList.remove('measuring');
+    await Promise.all([...paper.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+    if (build === b) window.print();
+  } finally {
+    btn.disabled = false;
+    if (build === b) { b.view.scene.background.set(0xf2f7fb); showBuildStep(b.i); }
+  }
+}
+document.getElementById('bsPrev').addEventListener('click', () => { if (build.i > 0) showBuildStep(build.i - 1); });
+document.getElementById('bsNext').addEventListener('click', () => {
+  if (build.i < build.plan.steps.length - 1) showBuildStep(build.i + 1); else closeBuildSteps();
+});
+document.getElementById('bsClose').addEventListener('click', closeBuildSteps);
+document.getElementById('bsPrint').addEventListener('click', printBuildSteps);
+buildEl.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (!build) return;
+  if (e.key === 'Escape') closeBuildSteps();
+  else if (e.key === 'ArrowLeft') document.getElementById('bsNext').click();      // right to left: forward is left
+  else if (e.key === 'ArrowRight') document.getElementById('bsPrev').click();
 });
 
 // ----- letter and digit editor (session 22) -----
@@ -71200,6 +72361,7 @@ function goHome() {
   if (videoRec) { showToast('הסרטון עוד מוקלט. אפשר לעבור לדף הבית כשההקלטה נגמרת.'); return; }
   homeLeaveTools();
   closeWordView();
+  closeBuildSteps();
   instrEl.classList.remove('open');
   closeModelPage();
   document.getElementById('exportView').classList.remove('open');
@@ -71284,6 +72446,10 @@ Object.assign(window.__paintTest, {
     return en ? instructionsDataForEntry(en) : null;
   },
   instrDataCurrent: () => window.__lastInstrData || null,
+  buildPlanFor: name => {
+    const en = galleryEntries().find(e => e.name === name), set = en && setForEntry(en);
+    return set ? buildPlan(set) : null;
+  },
   instrOpen: () => instrEl.classList.contains('open'),
   modelPageState: () => ({ open: modelPageEl.classList.contains('open'),
                            name: modelPageEntry ? modelPageEntry.name : null }),
