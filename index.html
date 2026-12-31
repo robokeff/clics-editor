@@ -2041,6 +2041,15 @@
   #progPens .pDot { vertical-align: middle; }
   .pRunBtns { display: flex; gap: 8px; margin-top: 10px; position: sticky; bottom: -10px; margin-inline: -12px; padding: 6px 12px 10px; margin-bottom: -10px; background: #fff; }
   #prog .pRunBtns button { flex: 1; white-space: nowrap; padding: 4px 6px; min-height: 52px; font-size: 17px; }
+  #gripBar { position: absolute; left: 50%; transform: translateX(-50%); bottom: 46px; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 6px; background: rgba(255, 255, 255, .94);
+    border-radius: 16px; box-shadow: 0 4px 16px rgba(16, 42, 67, .25); direction: rtl; }
+  @media (max-width: 1023px) { #view3d:not(.panelOpen) #gripBar { bottom: 104px; } }      /* above #progFab */
+  #gripBar[hidden] { display: none; }
+  #gripBar button { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; min-width: 40px; padding: 4px 12px; white-space: nowrap; cursor: pointer; border-radius: 12px; border: 1.5px solid #ef6c00; background: #fff3e0; color: #7a3d00; }
+  #gripBar button:disabled { opacity: .45; cursor: default; }
+  #gripTime { display: flex; align-items: center; gap: 2px; }
+  #gripTime button { padding: 4px; border-color: #8fa5ba; background: #fff; color: #274b63; }
+  #gripSec { min-width: 56px; text-align: center; font-size: 15px; font-weight: 700; color: #14213d; }
   #progTags { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; direction: ltr; }
   #progTags span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 999px; background: #0a7d92; color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #fff; }
   #progTags span[hidden] { display: none; }
@@ -2496,7 +2505,7 @@
       <div><b>▶ הרצה על הרובוט</b>הרובוט מתחיל לפעול מיד, עד 5 דקות. לחצן ״עצור!״ גדול נשאר על המסך כל הזמן.</div>
       <div><b>💾 שמירה בבקר</b>ארבעה מקומות: <bdi>A</bdi>, <bdi>B</bdi>, <bdi>C</bdi> ו־<bdi>D</bdi>. התוכנית נשארת בבקר ופועלת גם בלי המחשב.</div>
     </div>
-    <p class="hxM5Note"><b>מאיפה מתחברים?</b> מ־Chrome או Edge במחשב, או מ־Chrome בטלפון אנדרואיד. באייפון ובאייפד כותבים תוכניות ומריצים אותן על הרובוט שבמסך, ואת החיבור לבקר עושים ממכשיר אחר. זרועות התפיסה ופקודות הקול פועלות בינתיים רק במסך.</p>
+    <p class="hxM5Note"><b>מאיפה מתחברים?</b> מ־Chrome או Edge במחשב, או מ־Chrome בטלפון אנדרואיד. באייפון ובאייפד כותבים תוכניות ומריצים אותן על הרובוט שבמסך, ואת החיבור לבקר עושים ממכשיר אחר. פקודות הקול פועלות בינתיים רק במסך. זרועות התפיסה הן מנוע, ובבקר יש שני שקעי מנוע: M1 ו־M2.</p>
     <button type="button" id="homeM5Btn" class="hxMore">📲 לבחור תוכנית לבקר</button>
   </section>
 
@@ -2654,7 +2663,7 @@
       </div>
     </div>
   </section>
-  <div id="scene"><div id="progTags" aria-hidden="true" hidden></div><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><div id="progStageBar"><button type="button" id="progStageMap"></button><button type="button" id="progStageHide" aria-label="הסתרת המפה והרחבת התכנות">✕</button></div><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
+  <div id="scene"><div id="gripBar" role="group" aria-label="זרועות תפיסה" hidden><button type="button" id="gripShut">🦾 לתפוס</button><button type="button" id="gripOpen">👐 לשחרר</button><span id="gripTime"><button type="button" id="gripLess" aria-label="פחות זמן">−</button><output id="gripSec" aria-label="כמה זמן המנוע של הזרועות פועל"></output><button type="button" id="gripMore" aria-label="יותר זמן">＋</button></span></div><div id="progTags" aria-hidden="true" hidden></div><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><div id="progStageBar"><button type="button" id="progStageMap"></button><button type="button" id="progStageHide" aria-label="הסתרת המפה והרחבת התכנות">✕</button></div><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
   <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
     <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
     <div class="rotRow" style="--ring: #e53935">
@@ -59927,6 +59936,7 @@ renderer.setAnimationLoop(() => {
   tickRotate();
   tickSolo();
   tickDup();
+  tickGrip(performance.now());
   renderer.render(scene, camera);
   if (videoRec) { drawVideoFrame(videoRec.film); if (videoRec.rec.frame) videoRec.rec.frame(); }   // same task as the render: the WebGL buffer is still readable
 });
@@ -60430,18 +60440,21 @@ function framePixels(f) { return [...f.pixels].map(ch => ch === '1'); }
 // פורט") -----
 // part.port: a motor 1-2 (M1, M2), a sensor or a lamp 1-3 (P1-P3). None =
 // not chosen. It is kept with the part, on the board and in the 3D set.
-const PORT_MAX = { motor: 2, lamp: 3, dist: 3, colorsensor: 3, tilt: 3, mic: 3, buttonmod: 3 };
+// The arms are a motor too (ברוך, 31.12: "גם התופס זה סוג של מנוע").
+const PORT_MAX = { motor: 2, gripper: 2, lamp: 3, dist: 3, colorsensor: 3, tilt: 3, mic: 3, buttonmod: 3 };
 const portMax = o => PORT_MAX[o && (o.type || o.comp)] || 0;
 const portOf = o => o && Number.isInteger(o.port) && o.port >= 1 && o.port <= portMax(o) ? o.port : 0;
 const portName = (o, n) => (portMax(o) === 2 ? 'M' : 'P') + n;
 // The sockets of all parts of a model, given left to right: Map part ->
 // 0 or its socket. One part to a socket: a copied part does not take it
-// from the first one. Motors with no choice get what is free of M1, M2.
+// from the first one. Motors with no choice get what is free of M1, M2,
+// the arms last: the controller has only these two, and wheels need them.
 function portsIn(parts) {
   const out = new Map(), taken = new Set();
   const take = (o, n) => { out.set(o, n); taken.add(portName(o, n)); };
   for (const o of parts) if (portOf(o) && !taken.has(portName(o, portOf(o)))) take(o, portOf(o));
-  for (const o of parts) if (!out.has(o)) {
+  const arms = o => (o.type || o.comp) === 'gripper';
+  for (const o of parts.filter(o => !arms(o)).concat(parts.filter(arms))) if (!out.has(o)) {
     const n = portMax(o) === 2 ? [1, 2].find(x => !taken.has('M' + x)) : 0;
     if (n) take(o, n); else out.set(o, 0);
   }
@@ -64266,7 +64279,7 @@ function turntableParts() {
 // its front, about the part's own up axis. GRIP.open/shut are the turns
 // in radians, 0 = the arms are straight and hold an object of GRIP.r.
 const GRIP = { pin: PITCH * 0.72, y: PITCH * 0.9, z: PITCH * 0.46, len: PITCH * 2.6, at: PITCH * 2.95, r: PITCH * 0.56,
-  open: 0.52, shut: -0.2 };
+  open: 0.52, shut: -0.2, rate: 0.72 };             // rate: radians a second, so all the way takes 1 second
 function gripperArms(orient) {
   const P = PITCH, claw = new THREE.Group();
   claw.userData.claw = true;
@@ -64287,6 +64300,44 @@ function gripperArms(orient) {
     claw.add(arm);
   }
   return claw;
+}
+// The motor of the arms runs for so many seconds (ברוך, 31.12: "הפעילות
+// מנוע זה לפי כמה שניות"): a short time closes or opens them only a part
+// of the way, and `end` stops them before (an object between them).
+function runGrip(mesh, shut, sec, end) {
+  const u = mesh.userData, way = GRIP.rate * sec;
+  if (u.grip === undefined) u.grip = GRIP.open;                // just built
+  const to = shut ? Math.max(end === undefined ? GRIP.shut : end, u.grip - way) : Math.min(GRIP.open, u.grip + way);
+  u.gripMove = { from: u.grip, to: to, k: 0, sec: Math.max(0.05, Math.abs(to - u.grip) / GRIP.rate) };
+}
+function stepGrip(mesh, dt) {
+  const u = mesh.userData, mv = u.gripMove;
+  if (!mv) return;
+  mv.k = Math.min(1, mv.k + dt / mv.sec);
+  setGrip(mesh, mv.from + (mv.to - mv.from) * mv.k);
+  if (mv.k === 1) u.gripMove = null;
+}
+// ----- grab and let go in the 3D view (ברוך, 31.12: "בתצוגת תלת מימד
+// צריך להופיע לתפוס ולשחרר") -----
+const gripBarEl = document.getElementById('gripBar'), gripSecEl = document.getElementById('gripSec');
+let gripSec = 1, gripAt = 0;
+function setGripSec(v) {
+  gripSec = Math.max(0.2, Math.min(5, Math.round(v * 5) / 5));
+  gripSecEl.textContent = gripSec + ' שנ׳';
+  document.getElementById('gripLess').disabled = gripSec <= 0.2;
+  document.getElementById('gripMore').disabled = gripSec >= 5;
+}
+for (const [id, fn] of [['gripShut', () => shownGrips().forEach(m => runGrip(m, true, gripSec))], ['gripOpen', () => shownGrips().forEach(m => runGrip(m, false, gripSec))],
+  ['gripLess', () => setGripSec(gripSec - 0.2)], ['gripMore', () => setGripSec(gripSec + 0.2)]]) document.getElementById(id).addEventListener('click', fn);
+setGripSec(1);
+function shownGrips() { return currentId === 'paint_model' ? paintCompMeshes.filter(m => m.userData.comp === 'gripper' && m.parent) : []; }
+function tickGrip(now) {
+  const dt = Math.min(0.25, Math.max(0, (now - gripAt) / 1000)), cls = document.body.classList;
+  gripAt = now;
+  if (cls.contains('progOpen')) { gripBarEl.hidden = true; return; }       // a program moves them
+  const list = shownGrips(), on = list.length > 0 && !editMode && !rotMode;
+  if (gripBarEl.hidden === on) gripBarEl.hidden = !on;
+  for (const m of list) stepGrip(m, dt);
 }
 function setGrip(mesh, turn) {
   mesh.userData.grip = turn;
@@ -73377,7 +73428,7 @@ function progClean(j, depth) {
   if (t === 'driveCm') { b.m = j.m === 'backward' ? 'backward' : 'forward'; b.v = progNum(Math.abs(j.v), 5, 200, 30); }
   if (t === 'driveSync') { b.m = j.m === 'backward' ? 'backward' : 'forward'; b.s = progNum(j.s, 0.5, 10, 2); }
   if (t === 'motorDeg') { b.n = j.n === 2 ? 2 : 1; b.v = progNum(j.v, -1080, 1080, 180); }
-  if (t === 'grip') b.g = pick(PROG_GRIP, j.g, 'close');
+  if (t === 'grip') { b.g = pick(PROG_GRIP, j.g, 'close'); b.s = progNum(j.s, 0.2, 5, 1); }
   if (t === 'led') b.l = pick(PROG_LED, j.l, 2);
   if (t === 'wait') b.s = progNum(j.s, 0.1, 60, 1);
   if (t === 'repeat') b.n = Math.round(progNum(j.n, 1, 100, 3));
@@ -73417,7 +73468,7 @@ function progDescribe(b) {
     case 'driveCm': return '🎯 ' + (b.m === 'backward' ? 'אחורה' : 'קדימה') + ' ישר ' + b.v + ' ס״מ';
     case 'driveSync': return '🎯 ' + (b.m === 'backward' ? 'אחורה' : 'קדימה') + ' ישר ' + progSec(b.s);
     case 'motorDeg': return '⚙️ מנוע M' + b.n + ' \u2066' + b.v + '°\u2069';
-    case 'grip': return PROG_GRIP[b.g];
+    case 'grip': return PROG_GRIP[b.g] + ' · ' + progSec(b.s);
     case 'waitVoice': return '🎤 חכה עד שאומרים "' + b.tx + '"';
     case 'ifVoice': return '🎤 אם שומעים "' + b.tx + '"';
     case 'stop': return '■ עצור';
@@ -73453,7 +73504,7 @@ function progLines(list, depth) {
 // ----- the app's course: 30 lessons -----
 const PB = {
   a: a => ({ t: 'action', a: a }), w: s => ({ t: 'wait', s: s }), led: l => ({ t: 'led', l: l }), on: m => ({ t: 'motorOn', m: m }),
-  stop: () => ({ t: 'stop' }), grip: g => ({ t: 'grip', g: g }), beep: () => ({ t: 'beep' }), tx: (s, ds, sc) => ({ t: 'text', tx: s, ds: ds || 0.6, sc: !!sc }),
+  stop: () => ({ t: 'stop' }), grip: g => ({ t: 'grip', g: g, s: 1 }), beep: () => ({ t: 'beep' }), tx: (s, ds, sc) => ({ t: 'text', tx: s, ds: ds || 0.6, sc: !!sc }),
   d: (i, ds) => ({ t: 'drawing', d: LED_PRESETS[i], ds: ds }), ml: i => ({ t: 'melody', ml: progMelody(i) }),
   rep: (n, ...b) => ({ t: 'repeat', n: n, b: b }), ever: (...b) => ({ t: 'forever', b: b }),
   iff: (sn, c, v, b, e) => ({ t: 'ifSensor', sn: sn, c: c, v: v, b: b, e: e || [] }),
@@ -74004,9 +74055,11 @@ function progEdit(b) {
     else if (b.t === 'driveSync') s.append(chips([['forward', 'קדימה'], ['backward', 'אחורה']], 'm'), slide('s', 0.5, 10, 0.5, ' שניות'));
     else if (b.t === 'motorDeg') s.append(chips([1, 2].map(n => [n, progMotorText(n)]), 'n'), pEl('h4', {}, 'כמה מעלות?'),
       chips([45, 90, 180, 360, 720, -90, -180, -360].map(d => [d, '\u2066' + d + '°\u2069']), 'v'), slide('v', -1080, 1080, 15, '°'),
-      p('מספר שלילי = הכיוון ההפוך.'), progPortsBtn(() => progEdit(b)));
-    else if (b.t === 'grip') s.append(chips(Object.entries(PROG_GRIP), 'g'),
-      p('נוסעים עד שהחפץ נמצא בין הזרועות, ואז סוגרים אותן. הרובוט נושא את החפץ עד שפותחים אותן.'));
+      p((progMotorAt(progRig(), b.n) || {}).grip ? 'בזרועות תפיסה: מספר חיובי סוגר, מספר שלילי פותח.' : 'מספר שלילי = הכיוון ההפוך.'), progPortsBtn(() => progEdit(b)));
+    else if (b.t === 'grip') s.append(chips(Object.entries(PROG_GRIP), 'g'), pEl('h4', {}, 'כמה זמן המנוע פועל?'), slide('s', 0.2, 5, 0.2, ' שניות'),
+      p('בדגם, סגירה מלאה לוקחת שנייה אחת. בזמן קצר יותר הזרועות נסגרות רק חלק מהדרך.'),
+      p('נוסעים עד שהחפץ נמצא בין הזרועות, ואז סוגרים אותן. הרובוט נושא את החפץ עד שפותחים אותן.'),
+      p(progGripPortText()), progPortsBtn(() => progEdit(b)));
     else if (b.t === 'led') s.append(chips(PROG_LED_ORDER.map(c => [String(c), [pEl('span', { cls: 'pDot',
       css: { background: c ? rgbCss(PROG_LED[c][1]) : '#3a3f4b' } }), PROG_LED[c][0]]]), 'l'));
     else if (b.t === 'wait') s.append(slide('s', 0.2, 10, 0.2, ' שניות'));
@@ -74112,11 +74165,14 @@ function progRig() {
 // ----- the sockets of the model on screen -----
 // its parts that plug into the controller, motors first, left to right
 function progPortParts(rig) {
-  return (rig || progRig()).motors.map(o => o.mesh)
+  rig = rig || progRig();
+  return rig.motors.map(o => o.mesh).concat(rig.grips)
     .concat(currentId === 'paint_model' ? paintCompMeshes.filter(m => m.parent && portMax(m.userData) === 3) : []);
 }
 const progPorts = rig => portsIn(progPortParts(rig).map(m => m.userData));     // Map userData -> socket
-const progMotorAt = (rig, n) => { const at = progPorts(rig); return rig.motors.find(o => at.get(o.mesh.userData) === n); };
+const progMotorAt = (rig, n) => { const at = progPorts(rig); return progAllMotors(rig).find(o => at.get(o.mesh.userData) === n); };
+// the arms as a motor: { mesh, grip }, turning nothing else
+function progAllMotors(rig) { return rig.motors.concat(rig.grips.map(m => ({ mesh: m, grip: m, drive: [], wheels: [], tables: [], ropes: [] }))); }
 // The part of this type that a block reads. n = its socket, 0 = any: the
 // first socket that was chosen. A part with no socket yet fits any block.
 function progPartIn(type, n) {
@@ -74149,10 +74205,14 @@ function progMissing(blocks, rig) {
 }
 
 // ----- choosing the sockets -----
-const progTurnsText = o => [o.drive.length || o.wheels.length ? 'גלגל' : '', o.tables.length ? 'חלק מסובב' : '', o.ropes.length ? 'חבל' : ''].filter(Boolean).join(' ו');
+const progTurnsText = o => [o.drive.length || o.wheels.length ? 'גלגל' : '', o.tables.length ? 'חלק מסובב' : '', o.ropes.length ? 'חבל' : '', o.grip ? 'זרועות תפיסה' : ''].filter(Boolean).join(' ו');
 function progMotorText(n) {
   const o = progMotorAt(progRig(), n), t = o && progTurnsText(o);
   return 'מנוע M' + n + (o ? t ? ' · ' + t : '' : ' · לא מחובר');
+}
+function progGripPortText() {
+  const rig = progRig(), at = progPorts(rig), on = rig.grips.map(m => at.get(m.userData)).filter(Boolean);
+  return !rig.grips.length ? '' : on.length ? 'הזרועות הן מנוע, והן מחוברות ל־' + on.map(n => 'M' + n).join(' ו־') + ' בבקר.' : 'הזרועות הן מנוע, ועוד לא נבחר להן שקע בבקר.';
 }
 const progPortsBtn = back => progPortParts().length ? pEl('div', { cls: 'pChips', css: { 'margin-top': '10px' } }, pBtn('🔌 לבחור חיבורים בבקר', () => progPortsSheet(back))) : '';
 // a name for every part: with a letter when there are several of its kind
@@ -74202,15 +74262,17 @@ function progPortsSheet(back) {
     progTagNames = names;
     const rig = progRig(), at = progPorts(rig);
     const row = m => {
-      const u = m.userData, now = at.get(u), motor = rig.motors.find(o => o.mesh === m), turns = motor && progTurnsText(motor);
+      const u = m.userData, now = at.get(u), motor = rig.motors.find(o => o.mesh === m), turns = motor ? progTurnsText(motor) : u.comp === 'gripper' && 'מנוע שסוגר ופותח';
       return pEl('div', { cls: 'm5Row' }, pBtn([names.get(m), turns && pEl('small', {}, turns)], () => { progTagHot = m; redraw(); }, 'pPortName', { 'aria-pressed': String(progTagHot === m), title: 'להראות על הדגם' }),
         ...Array.from({ length: portMax(u) }, (_, i) => i + 1).map(n => pBtn(portName(u, n), () => { progTagHot = m; progSetPort(m, n); redraw(); }, '',
           { 'aria-pressed': String(now === n), 'aria-label': names.get(m) + ' בחיבור ' + portName(u, n) })));
     };
-    const motors = parts.filter(m => m.userData.comp === 'motor'), rest = parts.filter(m => m.userData.comp !== 'motor');
+    const motors = parts.filter(m => portMax(m.userData) === 2), rest = parts.filter(m => portMax(m.userData) !== 2);
     s.append(pEl('h3', {}, '🔌 מה מחובר לאן בבקר?'), pEl('p', {}, 'בוחרים לכל רכיב את השקע שאליו הוא מחובר. לחיצה על השם מראה אותו על הדגם.'));
     if (motors.length) s.append(pEl('h4', {}, 'מנועים'), ...motors.map(row));
-    if (rig.motors.some(o => o.drive.length && !at.get(o.mesh.userData))) s.append(pEl('p', { cls: 'pMiss' }, '⚠️ יש מנוע שמסיע גלגל ולא מחובר. הרובוט האמיתי נוסע רק עם M1 ו־M2.'));
+    const off = motors.filter(m => !at.get(m.userData));
+    if (off.length) s.append(pEl('p', { cls: 'pMiss' }, '⚠️ בבקר M5 יש רק שני שקעי מנוע, M1 ו־M2. בלי שקע: ' + off.map(m => names.get(m)).join(', ') +
+      '. על הדגם כאן הכול עובד, אבל ברובוט אמיתי מה שלא מחובר לא יזוז.'));
     if (rest.length) s.append(pEl('h4', {}, 'חיישנים ומנורות'), ...rest.map(row),
       rest.length > 3 ? pEl('p', {}, 'בבקר יש שלושה שקעים, ולכן מחברים רק את מה שהתוכנית צריכה.') : '');
     s.append(pEl('div', { cls: 'pSheetBtns' }, pBtn('סיום', () => { close(); if (back) back(); }, 'pMain')));
@@ -74234,7 +74296,7 @@ function progTags() {
   list.forEach((m, i) => {
     const el = progTagsEl.children[i], n = progTagsEl.ports.get(m.userData), text = (progTagNames ? progTagNames.get(m) + (n ? ' · ' : '') : '') + (n ? '\u2066' + portName(m.userData, n) + '\u2069' : '');
     if (el.textContent !== text) el.textContent = text;
-    el.className = progTagHot === m ? 'hot' : m.userData.comp === 'motor' ? 'motor' : '';
+    el.className = progTagHot === m ? 'hot' : portMax(m.userData) === 2 ? 'motor' : '';
     if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
     m.geometry.boundingBox.getCenter(progTagAt).applyMatrix4(m.matrixWorld).project(camera);
     el.hidden = !text || progTagAt.z > 1 || (!!progTagHot && progTagHot !== m);
@@ -74660,11 +74722,10 @@ function progPush(vx, vz) {
   }
   return true;
 }
-function progGrip(run, shut) {
+function progGrip(run, shut, sec, only) {         // only: the arms on one socket
   let got = 0, tried = 0, why = '', home = 0;
-  for (const m of run.rig.grips) {
+  for (const m of only ? [only] : run.rig.grips) {
     const g = progGripAt(m), u = m.userData;
-    let to = GRIP.open;
     if (!shut && u.holds) {
       const t = u.holds;
       u.holds = t.held = null;
@@ -74680,23 +74741,18 @@ function progGrip(run, shut) {
       const spot = t => { const dx = t.x - g.at.x, dz = t.z - g.at.z; return [dx * g.dir.x + dz * g.dir.z, dx * g.side.x + dz * g.side.z]; };
       const t = why ? null : progThings().map(q => [q, ...spot(q)]).filter(([, a, b]) => a > -PITCH * 1.7 && a < PITCH * 0.75 && Math.abs(b) < PITCH * 1.4)
         .sort((p, q) => Math.hypot(p[1], p[2]) - Math.hypot(q[1], q[2])).map(q => q[0])[0];
-      if (t) { u.holds = t; t.held = m; u.from = [t.x, t.z]; got++; }
+      if (t && u.grip - GRIP.rate * sec > 0.01) why = '🦾 הזמן קצר מדי, והזרועות לא הגיעו לחפץ';
+      else if (t) { u.holds = t; t.held = m; u.from = [t.x, t.z]; got++; }
     }
-    if (shut) to = u.holds ? 0 : GRIP.shut;
-    u.gripMove = { from: u.grip, to: to, k: 0 };
+    runGrip(m, shut, sec, u.holds ? 0 : undefined);
   }
   if (!run.rig.grips.length) return;
   progFlash(!shut ? (home ? '🎉 החפץ במקום!' : got ? '👐 שוחרר' : '👐 פתוח') : got ? '🦾 נתפס!' : tried ? why || '🦾 סגור · אין חפץ בין הזרועות' : '🦾 כבר מחזיק חפץ');
 }
-const PROG_GRIP_SEC = 0.6;
 function progTickGrips(run, dt) {
   for (const m of run.rig.grips) {
     const u = m.userData, mv = u.gripMove;
-    if (mv) {
-      mv.k = Math.min(1, mv.k + dt / PROG_GRIP_SEC);
-      setGrip(m, mv.from + (mv.to - mv.from) * mv.k);
-      if (mv.k === 1) u.gripMove = null;
-    }
+    stepGrip(m, dt);
     if (u.holds) {
       const p = progGripAt(m).at, k = mv ? mv.k : 1;
       progPutThing(u.holds, u.from[0] + (p.x - u.from[0]) * k, u.from[1] + (p.z - u.from[1]) * k, k);
@@ -75128,12 +75184,18 @@ async function progOne(run, b) {
     case 'motorDeg': {
       const motor = progMotorAt(run.rig, b.n), sec = Math.max(0.3, Math.min(4, Math.abs(b.v) / 360));
       progFlash('⚙️ M' + b.n + ' \u2066' + b.v + '°\u2069');
-      if (motor) await progMove(run, { motor: motor, rate: b.v * Math.PI / 180 / sec, t: sec });
+      if (motor && motor.grip) {                     // in the model, 90 degrees close them all the way
+        const s = Math.min(5, Math.abs(b.v) / 90);
+        progHalt(run);
+        if (s) progGrip(run, b.v > 0, s, motor.grip);
+        await progSleep(run, s);
+      }
+      else if (motor) await progMove(run, { motor: motor, rate: b.v * Math.PI / 180 / sec, t: sec });
       else { progHalt(run); await progSleep(run, sec); }
       break;
     }
     case 'stop': progHalt(run); break;
-    case 'grip': progGrip(run, b.g === 'close'); await progSleep(run, PROG_GRIP_SEC + 0.15); break;
+    case 'grip': progGrip(run, b.g === 'close', b.s || 1); await progSleep(run, b.s || 1); break;
     case 'led': progLamps(run, b.l); break;
     case 'beep': progFlash('🔔 ביפ!'); progSound(run, [[1047, 0.2]]); await progSleep(run, 0.3); break;
     case 'wait': await progSleep(run, b.s); break;
@@ -75667,7 +75729,7 @@ window.__prog = { leave: now => {
 } };
 Object.assign(window.__paintTest, {
   prog: { state: progState, course: () => PROG_COURSE.map(l => l.program()), start: progStart, stop: progCancel, end: () => progEnd(),
-    ports: () => progPortParts().map(m => [m.userData.comp, progPorts().get(m.userData)]), setPort: (i, n) => progSetPort(progPortParts()[i], n), practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand, read: progRead, paper: progPaper, scene: progSetScene, map: id => { progMapChoice = id; }, maps: () => Object.keys(PROG_MAPS), color: progColor, props: () => progArena.props.map(p => [p.k, p.x, p.z]),
+    gripTurn: () => shownGrips()[0].userData.grip, ports: () => progPortParts().map(m => [m.userData.comp, progPorts().get(m.userData)]), setPort: (i, n) => progSetPort(progPortParts()[i], n), practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand, read: progRead, paper: progPaper, scene: progSetScene, map: id => { progMapChoice = id; }, maps: () => Object.keys(PROG_MAPS), color: progColor, props: () => progArena.props.map(p => [p.k, p.x, p.z]),
     distance: progDistance, buildSet: s => buildPaintModelFromSet(s), setFromLayers: setFromLayers,
     hear: w => { if (progRun) progRun.heard.push(w); }, describe: progDescribe,
     lesson: n => progLesson(PROG_COURSE[n - 1]), done: progDone, info: () => ({ running: !!progRun && !progRun.ended, status: progStatusEl.textContent, steps: progRun ? progRun.steps : 0,
@@ -75685,7 +75747,9 @@ Object.assign(window.__paintTest, {
 //
 // Every command and byte here comes from the site "מתכנתים בכיף"
 // (its Bluetooth core, M5 core and encoder motion). What that site does not know is not guessed:
-//  - arms and voice have no command, so such a program is not sent;
+//  - voice has no command, so such a program is not sent;
+//  - the arms are a motor on M1 or M2: closing is running it for a set time,
+//    and which way closes is checked once on the real arms (flipGrip);
 //  - the colour sensor's numbers and the tilt sensor's scale are not
 //    documented, so they are measured once with the person's own sensor.
 // ============================================================
@@ -75701,7 +75765,8 @@ const m5Num = (v, lo, hi, def) => typeof v === 'number' ? progNum(v, lo, hi, def
 function m5Clean(j) {
   j = j && typeof j === 'object' ? j : {};
   const c = { ports: {}, colors: {}, tilt: {}, speed: m5Num(j.speed, 20, 100, 40), wheel: m5Num(j.wheel, 1, 30, 5.6), track: m5Num(j.track, 2, 60, 12),
-    turn: m5Num(j.turn, 0.3, 3, 1.3), flipDrive: j.flipDrive === true, flipTurn: j.flipTurn === true };
+    turn: m5Num(j.turn, 0.3, 3, 1.3), flipDrive: j.flipDrive === true, flipTurn: j.flipTurn === true,
+    flipGrip: j.flipGrip === true };
   for (const p in M5_PARTS) if (j.ports && [1, 2, 3].includes(j.ports[p])) c.ports[p] = j.ports[p];
   for (const k of [0, ...PROG_FLOOR]) if (j.colors && Number.isFinite(j.colors[k])) c.colors[k] = j.colors[k];
   for (const k of ['x0', 'x45', 'y0', 'y45']) if (j.tilt && Number.isFinite(j.tilt[k])) c.tilt[k] = j.tilt[k];
@@ -75713,8 +75778,9 @@ function m5Save() { try { localStorage.setItem(M5_KEY, JSON.stringify(m5Cfg)); }
 // ----- what a program needs -----
 function m5Needs(blocks) {
   const parts = new Set(), colors = new Set(), tilt = new Set();
-  let drives = false;
+  let drives = false, grips = false;
   progWalk(blocks, b => {
+    if (b.t === 'grip') grips = true;
     if (b.t === 'led' || b.t === 'seqLamp') parts.add('lamp');
     if (['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a))) drives = true;
     if (b.t !== 'ifSensor' && b.t !== 'waitUntil') return;
@@ -75722,7 +75788,7 @@ function m5Needs(blocks) {
     if (b.sn === 'color') colors.add(b.c === 'equal' ? b.v : 0);
     if (b.sn === 'tiltX' || b.sn === 'tiltY') tilt.add(b.sn === 'tiltX' ? 'x' : 'y');
   });
-  return { parts: [...parts], colors: [...colors], tilt: [...tilt], drives: drives };
+  return { parts: [...parts], colors: [...colors], tilt: [...tilt], drives: drives, grips: grips };
 }
 // The socket of every part. 'dist@2' = the block itself says P2. Otherwise:
 // what was chosen on the model, then what this device remembers from
@@ -75861,6 +75927,13 @@ const M5_PY_SHOW = `def _show(h, s):
  rcu.SetDisplayPattern(h)
  _wait(s)
 `;
+const M5_PY_GRIP = `def _grip(p, v, s):
+ try:
+  motor.SetMotor(p, v)
+  _wait(s)
+ finally:
+  motor.SetMotorStop(p)
+`;
 // { code, problems }. live: the controller stops by itself when the
 // browser's sign of life ends. A saved program runs until it is stopped.
 function m5Compile(blocks, live, rig) {
@@ -75896,6 +75969,10 @@ function m5Compile(blocks, live, rig) {
     }
     return b.c === 'equal' ? 'abs(' + val + ' - ' + b.v + ') < 0.5' : val + (b.c === 'less' ? ' < ' : ' > ') + b.v;
   };
+  const at = progPorts(rig), hands = rig.grips.map(m => at.get(m.userData)).filter(Boolean), shut = cfg.flipGrip ? -40 : 40;
+  if (need.grips && !hands.length && !(need.drives && rig.grips.length)) problems.add(rig.grips.length ? 'הזרועות לא מחוברות. ב"🔌 כל החיבורים" בוחרים להן M1 או M2. בבקר יש רק שני שקעי מנוע.' : 'אין בדגם זרועות תפיסה.');
+  // driving runs M1 and M2 together, so it would move the arms as well
+  if (need.drives && (hands.length || (need.grips && rig.grips.length))) problems.add('בלוקי הנסיעה מפעילים את M1 ואת M2 יחד' + (hands.length ? ', והזרועות מחוברות ל־M' + hands[0] : '') + '. בבקר יש רק שני שקעי מנוע, ולכן אי אפשר לשלוח נסיעה עם שני מנועים וגם זרועות. את מנוע הנסיעה אפשר להפעיל בבלוק "מנוע לפי מעלות".');
   const show = (frames, sec) => ['for _h in ' + JSON.stringify(frames.map(m5Hex)) + ':', ' _show(_h, ' + r2(sec) + ')', 'rcu.SetDisplayOff()'];
   function emit(list, pad, depth) {
     const put = (...lines) => lines.forEach(l => out.push(pad + l));
@@ -75919,7 +75996,9 @@ function m5Compile(blocks, live, rig) {
       case 'turnDeg': put('_enc((1, 2), ' + speed + ', ' + deg(b.v) + ', ' + (b.m === 'turnLeft' ? LEFT : RIGHT) + ')'); break;
       case 'driveCm': put('_enc((1, 2), ' + speed + ', ' + cm(b.v) + ', ' + (b.m === 'backward' ? BACK : FWD) + ')'); break;
       case 'driveSync': put('_step(' + (b.m === 'backward' ? BACK : FWD) + ', ' + speed + ', ' + r2(b.s) + ')', 'move.SetMotionStop()'); break;
-      case 'motorDeg': if (b.v) put('_enc((' + b.n + ',), ' + (b.v < 0 ? -speed : speed) + ', ' + Math.abs(b.v) + ', 0)'); else put('pass'); break;
+      case 'motorDeg': if (b.v && hands.includes(b.n)) put('try:', ' _enc((' + b.n + ',), ' + (b.v > 0 ? shut : -shut) + ', ' + Math.abs(b.v) + ', 0)',
+        'except RuntimeError as _e:', " if 'CK_STALLED' not in str(_e):", '  raise');       // the arms met the object or their end
+        else if (b.v) put('_enc((' + b.n + ',), ' + (b.v < 0 ? -speed : speed) + ', ' + Math.abs(b.v) + ', 0)'); else put('pass'); break;
       case 'stop': put('move.SetMotionStop()'); break;
       case 'led': put('sensor.SetFullColorLed(' + ports.lamp + ', ' + b.l + ')'); break;
       case 'beep': put('rcu.SetInSound(1047, 200)', '_wait(0.1)', '_tick(200)'); break;
@@ -75950,7 +76029,7 @@ function m5Compile(blocks, live, rig) {
           ' sensor.SetFullColorLed(' + ports.lamp + ', _c)', ' _wait(_s)', 'sensor.SetFullColorLed(' + ports.lamp + ', 0)');
         break;
       }
-      case 'grip': problems.add('זרועות התפיסה: ב"מתכנתים בכיף" אין פקודה לזרועות, ולכן אי אפשר עדיין לשלוח אותן לבקר.'); put('pass'); break;
+      case 'grip': put(...(hands.length ? hands.map(n => '_grip(' + n + ', ' + (b.g === 'close' ? shut : -shut) + ', ' + r2(b.s || 1) + ')') : ['pass'])); break;
       default: problems.add('פקודות קול עובדות רק כאן במסך, ואי אפשר לשלוח אותן לבקר.'); put('pass');
     }
   }
@@ -75961,6 +76040,7 @@ function m5Compile(blocks, live, rig) {
   if (has('_go(') || has('_step(')) code += M5_PY_GO;
   if (has('_rd(')) code += M5_PY_READ;
   if (has('_show(')) code += M5_PY_SHOW;
+  if (has('_grip(')) code += M5_PY_GRIP;
   code = 'import rcu\n' + mods.filter(m => (code + body).includes(m + '.')).map(m => 'try:\n import ' + m + "\nexcept ImportError:\n raise RuntimeError('CK_MODULE " + m + "')\n").join('') +
     '_t = [0, 0]\n' + (live ? M5_PY_LINK : 'def _tick(ms):\n pass\n') + M5_PY_WAIT + code + 'def _main():\n try:\n' + body + ' finally:\n  rcu.SetRcuStop()\n_main()\n';
   if (/[^\x00-\x7f]/.test(code) || code.length > 65536) problems.add('התוכנית גדולה מדי לבקר.');
@@ -76336,6 +76416,11 @@ function m5Sheet(program, wordPart) {
     const plain = [...new Set(need.parts.map(m5Kind))].filter(p => p === 'dist' || p === 'touch' || p === 'mic');
     if (plain.length) more.append(pEl('h4', {}, 'בדיקת חיישנים'), ...plain.map(p => { const sn = { dist: 'distance', touch: 'touchExt', mic: 'sound' }[p];
       return teach(M5_PARTS[p], sn, () => m5State.seen[p], v => { m5State.seen[p] = v; }); }));
+    if (need.grips) {
+      const go = (t, g) => pBtn(t, () => m5Run({ name: 'בדיקת הזרועות', blocks: [progClean({ t: 'grip', g: g, s: 0.4 }, 0)] }), '', { disabled: !ready });
+      more.append(pEl('h4', {}, 'זרועות תפיסה'), pEl('p', {}, 'הבדיקה מפעילה את המנוע לזמן קצר. אם הזרועות זזו הפוך, לוחצים "להפוך". כמה זמן לסגור ולפתוח קובעים בבלוק.'),
+        pEl('div', { cls: 'pChips' }, go('🦾 בדיקה: סגירה', 'close'), go('👐 בדיקה: פתיחה', 'open'), flip('flipGrip', 'להפוך סגירה ופתיחה')));
+    }
     if (need.drives) {
       const go = (t, b) => pBtn(t, () => m5Run({ name: 'בדיקת כיוון', blocks: [progClean(b, 0)] }), '', { disabled: !ready });
       more.append(pEl('h4', {}, 'נסיעה'), slide('speed', 'מהירות', 20, 100, 5, '%'), slide('wheel', 'קוטר הגלגל', 2, 15, 0.1, ' ס״מ'), slide('track', 'רוחב בין הגלגלים', 4, 40, 0.5, ' ס״מ'),
