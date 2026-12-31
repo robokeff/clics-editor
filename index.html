@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="70">
+<meta name="site-version" content="72">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
-<meta property="og:description" content="בונים, צובעים ומשחקים עם דגמי קליקס בתלת־ממד: מנועים, חיישנים, מסך LED, חבל הרמה ועוד. קליקסכיף של רובוכיף, לילדים ולבתי ספר">
+<meta property="og:description" content="בונים רובוטים מקליקסים, מתכנתים אותם ורואים אותם פועלים בתלת־ממד">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://robokeff.github.io/clics-editor/">
 <meta property="og:image" content="https://robokeff.github.io/clics-editor/share-clicskeff.jpg">
@@ -19,7 +19,7 @@
 <meta property="og:site_name" content="קליקסכיף">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="קליקסכיף של רובוכיף">
-<meta name="twitter:description" content="בונים, צובעים ומשחקים עם דגמי קליקס בתלת־ממד: מנועים, חיישנים, מסך LED, חבל הרמה ועוד. קליקסכיף של רובוכיף, לילדים ולבתי ספר">
+<meta name="twitter:description" content="בונים רובוטים מקליקסים, מתכנתים אותם ורואים אותם פועלים בתלת־ממד">
 <meta name="twitter:image" content="https://robokeff.github.io/clics-editor/share-clicskeff.jpg">
 <style id="brand">
   /* the קליקסכיף logo (BRAND, beside LOGO) */
@@ -115,6 +115,7 @@
   #wordModes button { flex: 1; min-height: 54px; font-size: 19px; border: 2px solid #1565c0; background: #fff; color: #0d47a1; }
   #wordModes button[aria-pressed="true"] { background: #1565c0; color: #fff; }
   #wordToBoard { min-height: 48px; font-size: 17px; border: 1.5px solid #a9d8b8; background: #e9f7ee; color: #1b5e33; }
+  #wordM5 { min-height: 48px; font-size: 17px; border: 0; background: #0f766e; color: #fff; }
   /* the word's own letters, to edit their shape from here */
   #wordLetters { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; font-size: 16px; color: #33475c; }
   #wordLetters[hidden] { display: none; }
@@ -1929,6 +1930,7 @@
   .m5State.on { background: #d9f3e6; color: #0b5236; }
   .m5State.bad { background: #ffe3e3; color: #8a1020; }
   .m5Bad { background: #fff1dc; border-radius: 12px; padding: 9px 12px; margin: 10px 0; font-size: 15px; line-height: 1.5; color: #7a4300; }
+  .m5Word { display: block; width: 188px; max-width: 60%; height: auto; margin: 0 auto; border-radius: 10px; }
   .m5Bad li { margin-inline-start: 18px; }
   .m5Row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 8px 0; font-size: 16px; }
   .m5Row > b { flex: 1 1 110px; }
@@ -2045,7 +2047,875 @@
     #paintMain #paintActions > #generateBtn { min-height: 42px; }
   }
 </style>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLXp9ec15nXp9eh15vXmdejIj48ZGVmcz48L2RlZnM+PHBhdGggZD0iTTI1NiAxNDFWNzguMzAwMDAwMDAwMDAwMDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE2MjI0YSIgc3Ryb2tlLXdpZHRoPSIyNi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cmVjdCB4PSIyMjYuMyIgeT0iODAuMyIgd2lkdGg9IjU5LjQiIGhlaWdodD0iMjUuNyIgcng9IjcuOSIgZmlsbD0iIzE2MjI0YSIgLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSI1OC41IiByPSIzOS42IiBmaWxsPSIjZmY0YjNhIiBzdHJva2U9IiNhODFmMTgiIHN0cm9rZS13aWR0aD0iNS41Ii8+PGNpcmNsZSBjeD0iMjQ0LjEiIGN5PSI0NS44IiByPSIxMC4zIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODUiLz48cmVjdCB4PSIzNi42IiB5PSIyMzYuNyIgd2lkdGg9IjYyLjciIGhlaWdodD0iMTMyIiByeD0iMjEuNCIgZmlsbD0iIzEzYzJkYyIgc3Ryb2tlPSIjMGE4YWEzIiBzdHJva2Utd2lkdGg9IjguMiIvPjxyZWN0IHg9IjQxMi44IiB5PSIyMzYuNyIgd2lkdGg9IjYyLjciIGhlaWdodD0iMTMyIiByeD0iMjEuNCIgZmlsbD0iIzEzYzJkYyIgc3Ryb2tlPSIjMGE4YWEzIiBzdHJva2Utd2lkdGg9IjguMiIvPjxnIGZpbGw9IiNjOTg1MDAiPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC04LjggMTYpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTguMiAxNSkiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNy43IDE0KSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC03LjIgMTMpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTYuNiAxMikiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNi4xIDExKSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC01LjUgMTApIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTUgOSkiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNC40IDgpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTMuOSA3KSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zLjMgNikiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMi44IDUpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTIuMiA0KSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xLjcgMykiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMS4xIDIpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTAuNiAxKSIvPjwvZz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiBmaWxsPSIjZmZjNjFhIi8+PHBhdGggZD0iTTE2MC43IDE3OC45SDM1MS4zQTMxLjggMzEuOCAwIDAgMSAzODMuMSAyMTAuN1YzNjkuNUE2My41IDYzLjUgMCAwIDEgMzE5LjUgNDMzLjFIMTkyLjVBNjMuNSA2My41IDAgMCAxIDEyOC45IDM2OS41VjIxMC43QTMxLjggMzEuOCAwIDAgMSAxNjAuNyAxNzguOVoiIGZpbGw9IiMyNDE0M2YiLz48cmVjdCB4PSIxODAuMSIgeT0iMjM2LjciIHdpZHRoPSI0Mi45IiBoZWlnaHQ9IjY2IiByeD0iMTEuNiIgZmlsbD0iI2ZmZiIgLz48cmVjdCB4PSIyODkiIHk9IjIzNi43IiB3aWR0aD0iNDIuOSIgaGVpZ2h0PSI2NiIgcng9IjExLjYiIGZpbGw9IiNmZmYiIC8+PHBhdGggZD0iTTE4Ni43IDMzOVEyNTYgNDA4LjMgMzI1LjMgMzM5IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMjguMSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="קליקסכיף">
+<meta name="theme-color" content="#1565c0">
+</head>
+<body class="entryLocked">
+<div id="adminBar">
+  <span class="adminBarTitle">🔑 מצב מנהל פעיל</span>
+  <span id="adminHiddenCount" class="adminHiddenCount"></span>
+  <button id="adminRestoreAll">הצג את כל המוסתרים</button>
+  <span id="adminRemovalCount" class="adminRemovalTxt"></span>
+  <button id="adminCopyRemoval">📋 העתק רשימת הסרה</button>
+  <button id="adminClearRemoval">נקה רשימה</button>
+  <button id="adminCopyNames" class="adminCopyNames" hidden></button>
+  <button class="adminCopyHome" hidden></button>
+  <span class="adminNote">שינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
+  <button class="entrySetBtn">🔢 קוד תלמידים</button>
+  <button id="adminExitBtn">יציאה ממצב מנהל</button>
+</div>
+<div id="homeEditBar" role="group" aria-label="עריכת דגם מהגלריה">
+  <b id="homeEditName"></b>
+  <button id="homeEditSave">💾 שמור לגלריה</button>
+  <button id="homeEditCancel">ביטול</button>
+</div>
+<div id="home">
+  <section class="homeHero">
+    <div id="homeLogo" role="img" aria-label="רובוכיף, חדשנות ומצוינות טכנולוגית"></div>
+    <div class="homeText">
+    <h1 class="homeTitle"><img class="brandDark" alt="קליקסכיף"></h1>
+    <p class="homeTag">מציירים דגם, מוסיפים מנועים וחיישנים, מתכנתים אותו ורואים אותו פועל בתלת־ממד</p>
+    <div class="homeCtas">
+      <button id="homeStartBtn" class="homeCta primary">🎨 התחל לצייר</button>
+      <button id="homeProgBtn" class="homeCta prog">🧩 תכנות אלפא</button>
+      <button id="homeGalleryBtn" class="homeCta">🖼️ גלריית דגמים</button>
+      <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
+      <button id="homeEnterBtn" class="homeCta primary">🔑 כניסה עם קוד</button>
+    </div>
+    <button id="homeLockBtn" type="button">🔒 נעילה</button>
+    <p class="siteVersion"></p>
+    </div>
+  </section>
+
+  <section class="homeSection">
+    <h2 class="homeH">🤖 רובוטים חדשים</h2>
+    <p class="homeLead hxOpen">לוחצים על רובוט והוא נפתח ומתחיל לפעול.</p>
+    <p class="homeLead hxShut">כך פועלים רובוטים שבונים בעורך. הכניסה לעורך עצמו היא עם קוד.</p>
+    <div class="hxGrid">
+      <button type="button" class="hxCard" data-run="44"><img alt=""><span class="hxNew">חדש</span><b>רובוט תחרות</b><small>שני מנועים, חיישן צבע לרצפה וחיישן מרחק בחזית</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-run="48"><img alt=""><span class="hxNew">חדש</span><b>רובוט עם זרועות</b><small>תופס חפץ, נוסע ומניח אותו על הירוק</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="dino"><img alt=""><span class="hxNew">חדש</span><b>דינוזאור רובוטי</b><small>נוסע על גלגלים, עם שיניים על המסך</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="waver"><img alt=""><span class="hxNew">חדש</span><b>רובוט מנופף</b><small>שני מנועים בכתפיים מסובבים את הידיים</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="rover"><img alt=""><span class="hxNew">חדש</span><b>רכב חלל</b><small>נוסע, ומכ״ם מסתובב על הגג</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="heli"><img alt=""><span class="hxNew">חדש</span><b>מסוק חילוץ</b><small>חלק מסובב אחד מסובב את כל המדחף</small><span class="hxGo">▶ הפעלה</span></button>
+    </div>
+  </section>
+
+  <section class="homeSection alt">
+    <h2 class="homeH">עוד דגמים שפועלים</h2>
+    <p class="homeLead hxOpen">כל דגם נפתח בתלת־ממד, ואפשר לשנות אותו בלוח הצביעה.</p>
+    <div class="hxGrid">
+      <button type="button" class="hxCard" data-example="car"><img alt=""><b>מכונית נוסעת</b><small>מנועים מסובבים גלגלים גדולים</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="candy"><img alt=""><b>מכונת ממתקים</b><small>קפיץ ספירלה דוחף ממתקים החוצה</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="crane"><img alt=""><b>עגורן מרים</b><small>מנוע וחבל מרימים משא</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="lights"><img alt=""><b>רובוט מאיר</b><small>רצף תמונות במסך וצבעים במנורות</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="carousel"><img alt=""><b>קרוסלה</b><small>קוביות על חלק מסובב</small><span class="hxGo">▶ הפעלה</span></button>
+      <button type="button" class="hxCard" data-example="word"><img alt=""><b>מילה מקוביות</b><small>עברית, אנגלית ומספרים</small><span class="hxGo">▶ פתיחה</span></button>
+    </div>
+  </section>
+
+  <section class="homeSection hxProg">
+    <div class="hxProgHead">
+      <img id="homeProgArt" alt="רובוט לתרגול עם בקר, מנועים וחיישנים">
+      <div>
+        <h2 class="homeH">🧩 תכנות אלפא</h2>
+        <p class="homeLead">מחברים בלוקים כמו באפליקציית Aikeff, והדגם מבצע: נוסע, פונה, מאיר, תופס חפצים ומגיב לחיישנים. בלי דגם משלכם מתחילים עם רובוט התחרות.</p>
+      </div>
+    </div>
+    <div class="hxLessons">
+      <button type="button" class="hxLesson" data-lesson="43"></button>
+      <button type="button" class="hxLesson" data-lesson="41"></button>
+      <button type="button" class="hxLesson" data-lesson="45"></button>
+    </div>
+    <h3 class="hxMapsH">🗺️ 9 מפות ועולמות לנסוע בהם</h3>
+    <div id="homeMaps"></div>
+    <button type="button" id="homeCourseBtn" class="hxMore">🎓 לכל 49 תוכניות הקורס</button>
+  </section>
+
+  <section class="homeSection hxM5">
+    <h2 class="homeH">📟 הרובוט האמיתי: בקר M5</h2>
+    <p class="homeLead">הבקר הוא המוח של הרובוט. מחברים אליו מנועים וחיישנים, ושולחים אליו בבלוטוס את התוכנית שכתבתם בתכנות אלפא.</p>
+    <div class="hxM5Top">
+      <div id="homeM5Art"></div>
+      <ol class="hxM5List">
+        <li><b>מסך</b> 5 שורות של 7 נורות, לציורים ולטקסט</li>
+        <li><b>שלושה לחצנים</b> לחיצה קצרה על האמצעי מדליקה את הבקר, ולחיצה ארוכה מכבה</li>
+        <li><b>חיבורים <bdi>M1</bdi> ו־<bdi>M2</bdi></b> שני מנועים, אחד לכל גלגל</li>
+        <li><b>חיבורים <bdi>P1</bdi>, <bdi>P2</bdi> ו־<bdi>P3</bdi></b> חיישנים ומנורה. מתחילים ב־<bdi>P1</bdi> וב־<bdi>P2</bdi></li>
+        <li><b>שקע USB</b> בצד התחתון, לטעינת הסוללה</li>
+      </ol>
+    </div>
+    <h3 class="hxM5H">מה מחברים לבקר?</h3>
+    <div id="homeM5Parts"></div>
+  </section>
+
+  <section class="homeSection hxM5 hxM5Code">
+    <h2 class="homeH">🎮 מה אפשר לתכנת על הבקר?</h2>
+    <p class="homeLead">41 מתוך 49 תוכניות הקורס מוכנות לשליחה לבקר, וגם תוכניות שכותבים לבד ומילים ממסך כתיבת המילים.</p>
+    <div id="homeM5Can"></div>
+    <h3 class="hxM5H">איך שולחים תוכנית לרובוט?</h3>
+    <div class="homeSteps">
+      <div class="homeStep"><span class="n">1</span>כותבים תוכנית ומנסים אותה על המסך</div>
+      <div class="homeStep"><span class="n">2</span>לוחצים ״📲 לבקר M5״ ומתחברים בבלוטוס</div>
+      <div class="homeStep"><span class="n">3</span>בוחרים לאיזה חיבור מחובר כל חיישן</div>
+      <div class="homeStep"><span class="n">4</span>מריצים מיד, או שומרים בבקר</div>
+    </div>
+    <div class="hxM5Two">
+      <div><b>▶ הרצה על הרובוט</b>הרובוט מתחיל לפעול מיד, עד 5 דקות. לחצן ״עצור!״ גדול נשאר על המסך כל הזמן.</div>
+      <div><b>💾 שמירה בבקר</b>ארבעה מקומות: <bdi>A</bdi>, <bdi>B</bdi>, <bdi>C</bdi> ו־<bdi>D</bdi>. התוכנית נשארת בבקר ופועלת גם בלי המחשב.</div>
+    </div>
+    <p class="hxM5Note"><b>מאיפה מתחברים?</b> מ־Chrome או Edge במחשב, או מ־Chrome בטלפון אנדרואיד. באייפון ובאייפד כותבים תוכניות ומריצים אותן על הרובוט שבמסך, ואת החיבור לבקר עושים ממכשיר אחר. זרועות התפיסה ופקודות הקול פועלות בינתיים רק במסך.</p>
+    <button type="button" id="homeM5Btn" class="hxMore">📲 לבחור תוכנית לבקר</button>
+  </section>
+
+  <section class="homeSection">
+    <h2 class="homeH">דגמים מהגלריה</h2>
+    <div id="homeModels"></div>
+    <button type="button" id="homeMoreGallery" class="hxMore">🖼️ לכל הדגמים</button>
+  </section>
+
+  <section class="homeSection alt">
+    <h2 class="homeH">כל מה שאפשר לעשות</h2>
+    <div class="hxAll">
+      <div><h3>🎨 מציירים</h3><ul>
+        <li>לוח צביעה עם 12 צבעים, בגודל שבוחרים</li>
+        <li>עד 6 שכבות עומק, עם הצגה והסתרה</li>
+        <li>מילים ומספרים מקוביות, גם כמה מילים בציור אחד</li>
+        <li>עריכת הצורה של כל אות וספרה</li>
+        <li>הוספת דגם מהגלריה לציור קיים</li>
+        <li>קליקס בודד, פאה אחת בכל מקום</li>
+        <li>יצירת דגם מתיאור בטקסט</li></ul></div>
+      <div><h3>🔌 מוסיפים רכיבים</h3><ul>
+        <li>בקר עם מסך לד, מנועים ומנורות צבעוניות</li>
+        <li>גלגלים קטנים וגדולים שמסיעים את הדגם</li>
+        <li>חיישני מרחק, צבע, הטיה וקול, ומודול כפתור</li>
+        <li>חלק מסובב, קפיץ ספירלה וחבל להרמה</li>
+        <li>זרועות שתופסות חפצים ומשחררות אותם</li>
+        <li>הוספה והסרה של רכיבים בתלת־ממד, על כל פאה</li>
+        <li>תמונה אמיתית של כל רכיב על הלוח</li></ul></div>
+      <div><h3>⚙️ מפעילים</h3><ul>
+        <li>תכנות בבלוקים וקורס של 49 תוכניות</li>
+        <li>זירה גדולה עם קירות, מכשולים, עיר, מבוך וירח</li>
+        <li>רואים מה כל חיישן קולט בזמן הנסיעה</li>
+        <li>שליחת תוכנית לבקר M5 אמיתי בבלוטוס</li>
+        <li>שלט לנסיעה ולהרמה</li>
+        <li>רצפים עם זמנים למסך ולמנורות</li>
+        <li>סיבוב הדגם בתלת־ממד לפי מעלות</li>
+        <li>הוספה ומחיקה של קוביות והסרת פאות</li></ul></div>
+      <div><h3>📤 שומרים ומשתפים</h3><ul>
+        <li>שמירת דגמים במכשיר ושינוי שם</li>
+        <li>סרטון עם שם הדגם והלוגו</li>
+        <li>תמונה להורדה</li>
+        <li>דף הוראות בנייה להדפסה, בעמוד אחד</li>
+        <li>קישור לשיתוף, גם בוואטסאפ</li></ul></div>
+    </div>
+  </section>
+
+  <section class="homeSection">
+    <h2 class="homeH">איך זה עובד?</h2>
+    <div class="homeSteps">
+      <div class="homeStep"><span class="n">1</span>צובעים דגם על הלוח</div>
+      <div class="homeStep"><span class="n">2</span>מוסיפים בקר, מנועים וגלגלים</div>
+      <div class="homeStep"><span class="n">3</span>לוחצים ״צור דגם תלת־ממדי״</div>
+      <div class="homeStep"><span class="n">4</span>מפעילים מנועים או כותבים תוכנית</div>
+    </div>
+    <p class="homeFoot">רובוכיף — טכנולוגיה חינוכית לילדים</p>
+  </section>
+</div>
+<div id="wordView" role="dialog" aria-modal="true" aria-labelledby="wordTitle">
+  <div id="wordHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><h2 id="wordTitle">✍️ כתיבת מילה</h2><button id="wordClose">סגור</button></div>
+  <input id="wordInput" type="text" dir="auto" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"
+    placeholder="עברית, English, 123" aria-label="המילה, בעברית, באנגלית או בספרות">
+  <div id="wordPalette" role="group" aria-label="צבע האותיות"></div>
+  <div id="wordModes" role="group" aria-label="תצוגה">
+    <button id="word2dBtn" aria-pressed="true">▦ דו־ממד</button>
+    <button id="word3dBtn" aria-pressed="false">🧊 תלת־ממד</button>
+  </div>
+  <canvas id="wordCanvas" role="img"></canvas>
+  <div id="wordMsg" aria-live="polite"></div>
+  <div id="wordLetters" role="group" aria-label="עריכת צורת האותיות" hidden></div>
+  <button class="shareLetters" hidden></button>
+  <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
+  <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
+  <button id="wordM5">📲 הורד את המילה לבקר M5</button>
+</div>
+<div id="exportView">
+  <div class="exportHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
+  <img id="exportImg" alt="תמונת הדגם">
+</div>
+<div id="view3d">
+  <aside id="sidePanel">
+    <button id="panelToggle" aria-label="פתיחה או סגירה של פאנל הבקרה">☰</button>
+    <div class="panelBody">
+    <header>
+      <h1><img class="brandLight" alt="קליקסכיף"><span>הצגה תלת־מימדית</span></h1>
+      <div id="info">טוען…</div>
+      <button id="homeBtn">🏠 דף הבית</button>
+      <button id="exportBtn">📷 הורד תמונה</button>
+      <button id="progBtn">🧩 תכנות אלפא</button>
+      <button id="wordBtn3d">✍️ כתיבת מילה</button>
+      <button id="rotateModelBtn">🔄 סובב דגם</button>
+    </header>
+    <div id="editbar">
+      <button id="addOne3d">➕ הוסף קליקס בודד</button>
+      <button id="partModeBtn">🔌 הוסף או הסר רכיבים</button>
+      <div id="editModes">
+        <button id="addModeBtn">הוסף קובייה</button>
+        <button id="delModeBtn">מחק קובייה</button>
+        <button id="faceModeBtn">הסר פאה מקובייה</button>
+      </div>
+      <div id="editHistory">
+        <button id="undoBtn3d" disabled>↩ חזור</button>
+        <button id="redoBtn3d" disabled>↪ שחזר</button>
+      </div>
+      <div id="palette3d"></div>
+      <button id="backToPaint">חזרה לצביעה</button>
+      <button id="saveBtn3d">שמור דגם</button>
+      <div id="saveSlot"><div id="saveSlotHint">💾 כאן שומרים את הדגם — הטופס יופיע כאן, בלי להזיז כלום</div></div>
+      <button id="lampsBtn">💡 הדלק מנורות</button>
+      <button id="instrBtn">📋 דף הוראות</button>
+      <button id="motorsBtn">⚙️ הפעל מנועים</button>
+      <div id="motorHint"></div>
+      <div id="remote">
+        <div class="remoteRow"><button data-dir="up" aria-label="קדימה">▲</button></div>
+        <div class="remoteRow"><button data-dir="left" aria-label="שמאלה">◀</button><button data-dir="stop" class="remoteStop" aria-label="עצור">⏹</button><button data-dir="right" aria-label="ימינה">▶</button></div>
+        <div class="remoteRow"><button data-dir="down" aria-label="אחורה">▼</button></div>
+        <div class="remoteRow" id="liftRow"><button data-lift="up">⬆ הרם</button><button data-lift="down">⬇ הורד</button></div>
+      </div>
+      <button id="videoBtn">🎬 צור סרטון</button>
+      <div id="videoBox">
+        <div id="videoMsg"></div>
+        <button id="videoCancelBtn">✖ בטל הקלטה</button>
+        <a id="videoDl" download>⬇ הורד סרטון</a>
+        <button id="videoCloseBtn">סגור</button>
+      </div>
+    </div>
+    <div id="bar">
+      <!-- session 23 (Baruch, 29.12): "אני לא רוצה שיופיע לחצנים של
+           הדגמים הקבועים שם... אם אני רוצה אני אלך לגלריה" — the
+           built-in model buttons are GONE from the 3D view; models
+           are chosen only in the gallery. The boot default model
+           (cube_robot) is unchanged. -->
+      <button id="paintBtn">לוח צביעה</button>
+      <button id="galleryBtn">גלריית דגמים</button>
+      <button id="reset">↺ איפוס תצוגה</button>
+      <button id="adminBtn">🔑 כניסת מנהל</button>
+    </div>
+    <div id="panelVersion" class="siteVersion"></div>
+    </div>
+  </aside>
+  <section id="prog" aria-label="תכנות הדגם">
+    <div id="progMain"></div>
+    <div id="progRun">
+      <div id="progStatus" role="status"></div>
+      <div id="progMissing" hidden></div>
+      <div id="progSense"></div>
+      <div id="progPens" role="group" aria-label="עט שמסמן את המסלול"></div>
+      <div class="pRunBtns">
+        <button id="progStopBtn" class="pStop">■ עצור!</button>
+        <button id="progAgainBtn">↻ שוב</button>
+        <button id="progDoneBtn">סיום</button>
+      </div>
+    </div>
+  </section>
+  <div id="scene"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
+  <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
+    <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
+    <div class="rotRow" style="--ring: #e53935">
+      <label for="rotIn0">קדימה / אחורה</label>
+      <div class="rotSet"><button data-rot="0" data-sign="-1" aria-label="קדימה ואחורה: פחות">−</button><input id="rotIn0" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="0" data-sign="1" aria-label="קדימה ואחורה: עוד">+</button></div>
+    </div>
+    <div class="rotRow" style="--ring: #2e9e44">
+      <label for="rotIn1">סביב עצמו</label>
+      <div class="rotSet"><button data-rot="1" data-sign="-1" aria-label="סביב עצמו: פחות">−</button><input id="rotIn1" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="1" data-sign="1" aria-label="סביב עצמו: עוד">+</button></div>
+    </div>
+    <div class="rotRow" style="--ring: #1e78e5">
+      <label for="rotIn2">מצד לצד</label>
+      <div class="rotSet"><button data-rot="2" data-sign="-1" aria-label="מצד לצד: פחות">−</button><input id="rotIn2" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="2" data-sign="1" aria-label="מצד לצד: עוד">+</button></div>
+    </div>
+    <div id="rotSteps"><span>קפיצות:</span><button data-step="1" aria-pressed="false">1°</button><button data-step="5" aria-pressed="false">5°</button><button data-step="15" class="sel" aria-pressed="true">15°</button><button data-step="45" aria-pressed="false">45°</button><button data-step="90" aria-pressed="false">90°</button></div>
+  </div>
+  <div id="soloBar" role="group" aria-label="מיקום הקליקס הבודד">
+    <div id="soloMsg">הזיזו בחצים, או לחצו על הדגם כדי להצמיד</div>
+    <div class="row keys">
+      <button data-solo="left" aria-label="הזז שמאלה">◀</button>
+      <button data-solo="up" aria-label="הזז למעלה">▲</button>
+      <button data-solo="down" aria-label="הזז למטה">▼</button>
+      <button data-solo="right" aria-label="הזז ימינה">▶</button>
+      <button data-solo="near">קרוב</button>
+      <button data-solo="far">רחוק</button>
+    </div>
+    <div class="row"><button id="soloDone">✓ סיום</button><button id="soloTurn">↻ סובב</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
+  </div>
+  <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
+    <div id="partGrip" title="גררו כדי להזיז את החלון"><div id="partMsg" aria-live="polite"></div></div>
+    <div id="partSides" role="group" aria-label="הצג את הדגם מצד אחר"></div>
+    <div id="partList" role="group" aria-label="בחירת רכיב"></div>
+    <div id="partColors" role="group" aria-label="צבע המנורה"></div>
+    <div id="partBtns"><button id="partDone">✓ סיום</button><button id="partTurn">🔄 סובב</button><button id="partRemove">🗑 הסר</button><button id="partUndo">↩ חזור</button></div>
+  </div>
+  <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
+    <div id="faceMsg" aria-live="polite"></div>
+    <div id="faceBtns"><button id="faceRemoveBtn">הסר</button><button id="faceRestoreBtn" hidden>החזר</button><button id="faceDoneBtn">סיום</button></div>
+  </div>
+  </div>
+</div>
+<div id="paint">
+  <div id="paintMain">
+    <div id="paintTopRow">
+      <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
+      <button id="exitPaintBtn">תצוגת תלת־ממד</button>
+      <button id="galleryBtnPaint">גלריית דגמים</button>
+      <button id="moreBtn">עוד כלים</button>
+      <button id="wordBtnPaint">✍️ מילה</button>
+      <span id="placeTitle"></span>
+      <div id="boardTools" role="group" aria-label="סידור הציור"></div>
+    </div>
+    <div id="paintSide">
+    <div id="boardModes">
+      <button id="modePaintBtn" class="active">מצב צביעה</button>
+      <button id="modeScrollBtn">מצב גלילה</button>
+    </div>
+    <div class="paintRowLabel">בחרו צבע וצבעו את הלוח</div>
+    <div id="palette"></div>
+    <div class="paintRowLabel">רכיבים אלקטרוניים</div>
+    <div id="compBar">
+      <button data-comp="turn"><span class="turnIcon" aria-hidden="true">🔄</span><span>סובב רכיב</span></button>
+      <button data-comp="select"><span class="turnIcon" aria-hidden="true">✋</span><span>הזז רכיב</span></button>
+      <button data-comp="controller"><img class="compIcon" data-comp-icon="controller" alt=""><span>בקר 2×2</span></button>
+      <button data-comp="motor"><img class="compIcon" data-comp-icon="motor" alt=""><span>מנוע 2×1</span></button>
+      <button data-comp="wheel"><img class="compIcon" data-comp-icon="wheel" alt=""><span>גלגל 1×1</span></button>
+      <button data-comp="bigwheel"><img class="compIcon" data-comp-icon="bigwheel" alt=""><span>גלגל גדול 2×2</span></button>
+      <button data-comp="sensor"><img class="compIcon" data-comp-icon="sensor" alt=""><span>חיישן 1×1</span></button>
+      <button data-comp="dist"><img class="compIcon" data-comp-icon="dist" alt=""><span>חיישן מרחק 2×1</span></button>
+      <button data-comp="colorsensor"><img class="compIcon" data-comp-icon="colorsensor" alt=""><span>חיישן צבע 1×1</span></button>
+      <button data-comp="tilt"><img class="compIcon" data-comp-icon="tilt" alt=""><span>חיישן הטיה 1×1</span></button>
+      <button data-comp="mic"><img class="compIcon" data-comp-icon="mic" alt=""><span>חיישן קול 1×1</span></button>
+      <button data-comp="buttonmod"><img class="compIcon" data-comp-icon="buttonmod" alt=""><span>מודול כפתור 1×1</span></button>
+      <button data-comp="gripper"><img class="compIcon" data-comp-icon="gripper" alt=""><span>זרועות תפיסה 2×1</span></button>
+      <button data-comp="lamp"><img class="compIcon" data-comp-icon="lamp" alt=""><span>מנורה 1×1</span></button>
+      <button data-comp="turntable"><img class="compIcon" data-comp-icon="turntable" alt=""><span>חלק מסובב 1×1</span></button>
+      <button data-comp="spring"><img class="compIcon" data-comp-icon="spring" alt=""><span>קפיץ ספירלה</span></button>
+      <button data-comp="rope"><span>🪢 חבל</span></button>
+      <button data-comp="led"><span>🖥️ מסך לד</span></button>
+      <button data-comp="lampseq"><span>🚦 רצף מנורה</span></button>
+    </div>
+    <div id="motorOrientRow">
+      <span class="moLabel" id="moLabel">כיוון מנוע:</span>
+      <button id="moV">מאונך</button>
+      <button id="moH" class="sel">מאוזן</button>
+      <span class="moHint" id="moHint">הקש על מנוע קיים בלוח כדי לסובב אותו</span>
+    </div>
+    <div id="springRow">
+      <span class="moLabel">אורך הקפיץ:</span>
+      <button id="springLess" aria-label="קפיץ קצר יותר">−</button>
+      <span class="moLabel" id="springLenText" aria-live="polite"></span>
+      <button id="springMore" aria-label="קפיץ ארוך יותר">＋</button>
+      <span class="moHint">הקש על חלק מסובב כדי לחבר לו קפיץ, ואז בחר צבע והקש עליו שוב כדי לשים חלק על הקפיץ</span>
+    </div>
+    <div id="compMoveRow">
+      <span class="moLabel" id="cmLabel"></span>
+      <span class="keys">
+        <button data-move="left" aria-label="הזז רכיב שמאלה">◀</button>
+        <button data-move="up" aria-label="הזז רכיב למעלה">▲</button>
+        <button data-move="down" aria-label="הזז רכיב למטה">▼</button>
+        <button data-move="right" aria-label="הזז רכיב ימינה">▶</button>
+        <button data-turn="-1" aria-label="סובב רכיב נגד כיוון השעון">↺</button>
+        <button data-turn="1" aria-label="סובב רכיב עם כיוון השעון">↻</button>
+      </span>
+      <span class="moHint keysHint">במקלדת: חצים מזיזים · Shift עם חץ ימינה או שמאלה מסובב</span>
+    </div>
+    <div id="layerBar">
+      <button id="layerPrev" aria-label="שכבה קודמת" title="שכבה קודמת">‹</button>
+      <span id="layerLabel">שכבה 1 מתוך 1</span>
+      <button id="layerNext" aria-label="שכבה הבאה" title="שכבה הבאה">›</button>
+      <button id="layerAdd">＋ שכבה</button>
+      <button id="layerDel">מחק</button>
+      <button id="layerGhost" class="on" aria-label="הצג או הסתר את כל שאר השכבות" title="הצג או הסתר את כל שאר השכבות">👁</button>
+      <div id="layerList"></div>
+    </div>
+    <div id="placeBar" role="group" aria-label="מיקום על הלוח">
+      <div id="placeMsg" aria-live="polite"></div>
+      <div class="row">
+        <button data-side="above">מעל</button>
+        <button data-side="below">מתחת</button>
+        <button data-side="right">מימין</button>
+        <button data-side="left">משמאל</button>
+      </div>
+      <div class="row keys">
+        <button data-dir="left" aria-label="הזז שמאלה">◀</button>
+        <button data-dir="up" aria-label="הזז למעלה">▲</button>
+        <button data-dir="down" aria-label="הזז למטה">▼</button>
+        <button data-dir="right" aria-label="הזז ימינה">▶</button>
+      </div>
+      <div class="row">
+        <button id="placeOk">✓ הוסף כאן</button>
+        <button id="placeTurn">↻ סובב</button>
+        <button id="placeCancel">ביטול</button>
+      </div>
+    </div>
+    <div id="paintActions">
+      <button id="addOneBtn">➕ הוסף קליקס בודד</button>
+      <button id="addModelBtn">➕ הוסף דגם מהגלריה לציור</button>
+      <button id="progBtnPaint">🧩 תכנות אלפא</button>
+      <button id="generateBtn">צור דגם תלת־ממדי</button>
+      <button id="saveBtnPaint">שמור דגם</button>
+      <button id="clearBtn">נקה הכל</button>
+      <button id="undoBtn" disabled>↩ חזור</button>
+      <button id="redoBtn" disabled>↪ שחזר</button>
+      <button id="sizeBtn">📐 גודל הלוח</button>
+      <!-- sessions 24+25: the סידור (arrange) cluster — the whole
+           painting moves/transforms as one block -->
+      <span class="arrangeCluster">
+        <button id="centerBtn">🎯 מרכז</button>
+        <button id="nudgeUp" aria-label="הזז למעלה">▲</button>
+        <button id="nudgeDown" aria-label="הזז למטה">▼</button>
+        <button id="nudgeLeft" aria-label="הזז שמאלה">◀</button>
+        <button id="nudgeRight" aria-label="הזז ימינה">▶</button>
+        <button id="mirrorV">מראה ↔</button>
+        <button id="mirrorH">מראה ↕</button>
+        <button id="rotCW">סובב ↻</button>
+        <button id="rotCCW">סובב ↺</button>
+      </span>
+    </div>
+    <div id="paintCount"></div>
+    </div>
+    <div id="gridWrap"><div class="gridPad"></div><div class="gridPad"></div><div id="grid"></div><div id="gridPanBox"><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div><div id="gridPanYBox"><input id="gridPanY" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח למעלה ולמטה"></div></div>
+  </div>
+  <div id="paintMore">
+    <div id="moreHead">
+      <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
+      <button id="moreBackBtn">חזרה ללוח</button>
+      <div class="moreTitle">עוד כלים</div>
+    </div>
+    <div class="paintRowLabel">תבניות מהירות</div>
+    <div id="templates">
+      <button data-template="robot">תבנית רובוט</button>
+      <button data-template="car">תבנית מכונית</button>
+      <button data-template="house">תבנית בית</button>
+    </div>
+    <div class="paintRowLabel">יצירה מטקסט</div>
+    <div id="textGen">
+      <input id="textGenInput" type="text" placeholder="תאר את הדגם… למשל: מכונית אדומה">
+      <button id="textGenBtn">צור דגם מטקסט</button>
+    </div>
+    <div id="textGenMsg"></div>
+    <div class="paintRowLabel" id="libSection">הדגמים שלי</div>
+    <div id="libNote">הדגמים נשמרים מקומית במכשיר זה</div>
+    <div id="libList"></div>
+    <div id="libEmpty">אין עדיין דגמים שמורים</div>
+  </div>
+  <div id="saveForm">
+    <input id="saveName" type="text" placeholder="שם הדגם" maxlength="40">
+    <div class="row">
+      <button id="saveConfirm">שמור</button>
+      <button id="saveCancel">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="gallery">
+  <div id="galleryAdminBar">
+    <span class="adminBarTitle">🔑 מצב מנהל פעיל</span>
+    <span class="adminHiddenCount"></span>
+    <button id="gAdminRestoreAll">הצג את כל המוסתרים</button>
+    <span id="gAdminRemovalCount" class="adminRemovalTxt"></span>
+    <button id="gAdminCopyRemoval">📋 העתק רשימת הסרה</button>
+    <button id="gAdminClearRemoval">נקה רשימה</button>
+    <button id="gAdminCopyNames" class="adminCopyNames" hidden></button>
+  <button class="adminCopyHome" hidden></button>
+    <button id="gCopyChecked"></button>
+    <button id="gPasteChecked">📥 הדבק רשימת נבדקים</button>
+    <span class="adminNote">שינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
+    <button class="entrySetBtn">🔢 קוד תלמידים</button>
+    <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
+  </div>
+  <div id="galleryHead">
+    <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
+    <button id="galleryBack">חזרה</button>
+    <div id="galleryTitle">גלריית דגמים</div>
+    <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
+  </div>
+  <div id="galleryAddNote">➕ בחרו דגם להוספה. הציור שעל הלוח נשאר.</div>
+  <div id="galleryProgNote">🧩 כאן מופיעים רק דגמים שיש בהם רכיבים. לדגם אחר: מוסיפים לו רכיבים בלוח הצביעה ושומרים.</div>
+  <input id="gallerySearch" type="search" placeholder="חיפוש דגם…">
+  <div id="galleryLevels">
+    <button class="gLvlBtn sel" data-lvl="0">הכול</button>
+    <button class="gLvlBtn" data-lvl="1">רמה 1</button>
+    <button class="gLvlBtn" data-lvl="2">רמה 2</button>
+    <button class="gLvlBtn" data-lvl="parts">🔌 עם רכיבים</button>
+    <button id="gCheckedFilter" aria-pressed="false"></button>
+  </div>
+  <button class="shareLetters" hidden></button>
+  <div id="gallerySections"></div>
+  <div id="galleryEmpty">לא נמצאו דגמים</div>
+</div>
+<div id="fallback">המציג לא נטען. נסו לרענן את הדף.</div>
+<div id="entryModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
+  <div class="modalCard">
+    <div id="entryTitle" class="modalTitle">👋 כניסה לעורך</div>
+    <div id="entryText" class="modalText"></div>
+    <input id="entryInput" class="entryDigits" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="קוד כניסה, 4 ספרות">
+    <div id="entryErr" class="modalErr" aria-live="polite"></div>
+    <div class="modalBtns">
+      <button id="entryOkBtn">כניסה</button>
+      <button id="entryCancelBtn">ביטול</button>
+    </div>
+    <button id="entryAdminBtn" type="button">🔑 כניסת מנהל</button>
+  </div>
+</div>
+<div id="entrySetModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="entrySetTitle">
+  <div class="modalCard">
+    <div id="entrySetTitle" class="modalTitle">🔢 קוד כניסה לתלמידים</div>
+    <div id="entrySetState" class="modalText" aria-live="polite"></div>
+    <label class="entryField">קוד חדש, 4 ספרות
+      <input id="entryNewCode" class="entryDigits" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label>
+    <label class="entryField"><span id="entryPassLabel">סיסמת ניהול</span>
+      <input id="entryPass" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password"></label>
+    <div id="entrySetErr" class="modalErr" aria-live="polite"></div>
+    <div class="modalBtns">
+      <button id="entrySaveBtn">שמירת הקוד</button>
+      <button id="entrySetClose">סגירה</button>
+    </div>
+    <button id="entryOffBtn" type="button">סגירת הכניסה לתלמידים</button>
+  </div>
+</div>
+<div id="lettersPassModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="lettersPassTitle">
+  <div class="modalCard">
+    <div id="lettersPassTitle" class="modalTitle">📤 שמירה לכולם</div>
+    <label class="entryField"><span id="lettersPassLabel">סיסמת ניהול</span>
+      <input id="lettersPass" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password"></label>
+    <div id="lettersPassErr" class="modalErr" aria-live="polite"></div>
+    <div class="modalBtns">
+      <button id="lettersPassOk">שמור לכולם</button>
+      <button id="lettersPassCancel">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="adminModal" class="modalShade">
+  <div class="modalCard">
+    <div class="modalTitle">🔑 מצב מנהל</div>
+    <div class="modalText">הזינו את קוד המנהל:</div>
+    <input id="adminCodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד">
+    <div id="adminErr" class="modalErr"></div>
+    <div class="modalBtns">
+      <button id="adminOkBtn">אישור</button>
+      <button id="adminCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="delModal" class="modalShade">
+  <div class="modalCard">
+    <div class="modalTitle">🗑 מחיקת דגם שמור</div>
+    <div class="modalText" id="delModalText"></div>
+    <div class="modalBtns">
+      <button id="delOkBtn">מחק לצמיתות</button>
+      <button id="delCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="checkedModal" class="modalShade">
+  <div class="modalCard">
+    <div class="modalTitle">📥 הדבקת רשימת נבדקים</div>
+    <div class="modalText">הדביקו כאן את הרשימה שהעתקתם במכשיר השני. סימונים שכבר יש כאן יישארו, ודגמים שמורים שמגיעים עם הרשימה יתווספו אל "הדגמים שלי".</div>
+    <textarea id="checkedText" aria-label="רשימת הדגמים שנבדקו" autocomplete="off" spellcheck="false"></textarea>
+    <div class="modalErr" id="checkedErr" role="alert"></div>
+    <div class="modalBtns">
+      <button id="checkedOkBtn">הוסף סימונים</button>
+      <button id="checkedCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="renameModal" class="modalShade">
+  <div class="modalCard">
+    <div class="modalTitle">✏️ שינוי שם הדגם</div>
+    <div class="modalText" id="renameNote"></div>
+    <input id="renameInput" type="text" maxlength="40" aria-label="שם חדש לדגם" autocomplete="off" enterkeyhint="done">
+    <div class="modalErr" id="renameErr" role="alert"></div>
+    <div class="modalBtns">
+      <button id="renameOkBtn">שמור שם</button>
+      <button id="renameOrigBtn">↩ שם מקורי</button>
+      <button id="renameCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="sizeModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="sizeTitle">
+  <div class="modalCard">
+    <div class="modalTitle" id="sizeTitle">📐 גודל הלוח</div>
+    <div class="modalText" id="sizeNote"></div>
+    <div class="sizeRow"><label for="sizeCols">רוחב</label>
+      <button data-size="cols" data-by="1" aria-label="הגדל רוחב">+</button>
+      <input id="sizeCols" type="number" inputmode="numeric">
+      <button data-size="cols" data-by="-1" aria-label="הקטן רוחב">−</button></div>
+    <div class="sizeRow"><label for="sizeRows">גובה</label>
+      <button data-size="rows" data-by="1" aria-label="הגדל גובה">+</button>
+      <input id="sizeRows" type="number" inputmode="numeric">
+      <button data-size="rows" data-by="-1" aria-label="הקטן גובה">−</button></div>
+    <div id="sizePresets">
+      <button data-cols="14" data-rows="18">רגיל<br>14 על 18</button>
+      <button data-cols="24" data-rows="24">גדול<br>24 על 24</button>
+      <button data-cols="40" data-rows="30">ענק<br>40 על 30</button>
+    </div>
+    <div class="modalErr" id="sizeErr" role="alert"></div>
+    <div class="modalBtns">
+      <button id="sizeOkBtn">שנה גודל</button>
+      <button id="sizeCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="lampEditor" class="modalShade">
+  <div class="modalCard ledCard">
+    <div class="modalTitle">🚦 רצף צבעים · מנורה</div>
+    <span id="lampPreview" class="lampDot"></span>
+    <div id="lampSeq" class="seqBox"></div>
+    <div class="ledLabel" id="lampColorsLabel"></div>
+    <div id="lampColors" role="group" aria-label="בחירת צבע"></div>
+    <div class="modalText" id="lampMsg"></div>
+    <div class="modalBtns">
+      <button id="lampSaveBtn">💾 שמור למנורה</button>
+      <button id="lampCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="ledEditor" class="modalShade">
+  <div class="modalCard ledCard">
+    <div class="modalTitle">🖥️ מסך LED · בקר</div>
+    <div id="ledSeq" class="seqBox"></div>
+    <label class="ledNameRow">שם הציור <input id="ledName" type="text" maxlength="80" value="הציור שלי"></label>
+    <div id="ledGrid" role="group" aria-label="ציור על מסך בקר 7 על 5"></div>
+    <div class="ledRow">
+      <button id="ledUndoBtn">↶ ביטול</button>
+      <button id="ledClearBtn">נקה</button>
+      <button id="ledInvertBtn">הפוך</button>
+      <button id="ledFlipXBtn">שיקוף ↔</button>
+      <button id="ledFlipYBtn">שיקוף ↕</button>
+    </div>
+    <div class="ledLabel">דוגמאות מוכנות:</div>
+    <div id="ledPresets" class="ledRow"></div>
+    <div class="ledRow">
+      <select id="ledGallerySel" aria-label="ציור שמור מהגלריה"><option value="">בחירה מהגלריה…</option></select>
+      <button id="ledGallerySaveBtn">💾 שמור בגלריה</button>
+    </div>
+    <div class="modalText" id="ledMsg">לחצו או גררו כדי לצייר על המסך.</div>
+    <div class="modalBtns">
+      <button id="ledSaveBtn">💾 שמור לבקר</button>
+      <button id="ledCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="removeModal" class="modalShade">
+  <div class="modalCard">
+    <div class="modalTitle">🗑 מחיקה מהאתר</div>
+    <div class="modalText" id="removeModalText"></div>
+    <div class="modalText">הדגם ייעלם מהגלריה אצל כולם. במצב מנהל אפשר להחזיר אותו, בתחתית הגלריה.</div>
+    <div class="modalBtns">
+      <button id="removeOkBtn">מחק מהאתר</button>
+      <button id="removeCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="shareMenu" class="modalShade">
+  <div class="modalCard">
+    <div class="modalTitle">🔗 שיתוף הדגם</div>
+    <div class="modalText" id="shareMenuName"></div>
+    <div class="modalBtns col">
+      <button id="shareWaBtn">💬 שתף בוואטסאפ</button>
+      <button id="shareCopyBtn">🔗 העתק קישור</button>
+      <button id="shareCancelBtn">ביטול</button>
+    </div>
+  </div>
+</div>
+<div id="modelPage">
+  <div class="mpCard">
+    <div class="brandPair"><img id="mpLogo" alt="רובוכיף"><img class="brandLight" alt="קליקסכיף"></div>
+    <div class="mpShared">🔗 דגם ששותף איתך</div>
+    <img id="mpImg" alt="">
+    <div id="mpName"></div>
+    <button id="mpViewBtn" class="mpBtn primary">🧊 צפה בתלת־ממד</button>
+    <button id="mpInstrBtn" class="mpBtn">📋 דף הוראות</button>
+    <button id="mpCloseBtn" class="mpBtn quiet">🏠 דף הבית</button>
+  </div>
+</div>
+<div id="instructions">
+  <div id="instrHead">
+    <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
+    <img id="instrLogo" alt="רובוכיף">
+    <img class="brandLight" alt="קליקסכיף">
+    <div id="instrName"></div>
+    <button id="instrPrint">🖨 הדפס</button>
+    <button id="instrClose">סגור</button>
+  </div>
+  <div id="instrBody"></div>
+</div>
+<div id="toast"></div>
+<div id="letterEditor">
+  <div class="leCard">
+    <div class="leTitle">✏️ עריכת <span id="leName"></span></div>
+    <div id="leGrid"></div>
+    <div class="leMove"><button id="leUp">⬆ הזז למעלה</button><button id="leDown">⬇ הזז למטה</button></div>
+    <div class="leHint">הקש על תא כדי לצבוע או למחוק · <span id="leWhere"></span></div>
+    <div id="leErr" class="modalErr" aria-live="polite"></div>
+    <div class="modalBtns">
+      <button id="leSave">💾 שמור אות</button>
+      <button id="leReset">↩ אפס אות</button>
+      <button id="leClose">סגור</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  window.__viewerTimer = setTimeout(function () {
+    if (!window.__viewerReady) document.getElementById('fallback').style.display = 'block';
+  }, 15000);
+</script>
+
+<script id="phone-touch-js">
+  (function () {
+    // iOS only events: a pinch on the page. The 3D view listens to
+    // pointer events, so its own two-finger zoom is not affected.
+    if (window.matchMedia('(pointer: coarse)').matches)
+      for (const type of ['gesturestart', 'gesturechange'])
+        document.addEventListener(type, e => e.preventDefault(), { passive: false });
+    // Buttons that are held down: no text menu, no magnifier. They work
+    // with pointer events, which still arrive after preventDefault here.
+    const held = e => e.target.closest && e.target.closest('#remote button, #prog .pPads button[data-hold]');
+    document.addEventListener('touchstart', e => { if (held(e) && e.cancelable) e.preventDefault(); }, { passive: false });
+    document.addEventListener('contextmenu', e => { if (held(e)) e.preventDefault(); });
+  })();
+</script>
+
+<script id="site-update">
+// ===== VERSION NUMBER + AUTOMATIC UPDATE (Baruch, 30.12) =====
+// The version is the site-version meta tag at the top of this file.
+// The page looks at the published file's tag when it opens, when it
+// comes back to the front, when the internet returns and every 15
+// minutes. When the published number is higher it downloads the new
+// file past the browser's cache and reloads, but only while nothing
+// can be lost: before the first touch, or on the landing page when no
+// hold objects. Elsewhere it waits. Without internet nothing happens.
+//
+// A feature that keeps something in memory only (not in localStorage)
+// adds a hold: window.siteUpdate.holds.push(() => true while there is
+// something to lose).
+// This is a plain script, apart from the editor's module, so that a
+// broken version can still replace itself with a fixed one.
+(function () {
+  const meta = document.querySelector('meta[name="site-version"]');
+  const mine = Number(meta && meta.content) || 0;
+  const DONE = 'clicsUpdatedTo', TRIED = 'clicsUpdateTried';
+  const CHECK_EVERY = 15 * 60000, RETRY_AFTER = 10 * 60000;
+  const api = window.siteUpdate = { version: mine, waiting: 0, holds: [], beforeReload: [], updated: false };
+  let touched = 0, lastCheck = 0, notBefore = 0, working = false;
+
+  function showVersion() {
+    document.querySelectorAll('.siteVersion').forEach(el => {
+      el.textContent = 'גרסה ' + mine +
+        (api.waiting ? ' · גרסה ' + api.waiting + ' תיטען מעצמה בדף הבית' : '');
+    });
+  }
+  showVersion();
+  // Links once ended with ?v=33 and the like. The number does nothing,
+  // but browsers remember the address, so it looks like an old version:
+  // take it off. Everything else in the address (?m=, ?model=, #s=) stays.
+  try {
+    const rest = location.search.slice(1).split('&').filter(p => p && !/^v=/.test(p)).join('&');
+    if (/[?&]v=/.test(location.search))
+      history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+  } catch (e) { /* the address stays as it is */ }
+  if (!mine || !/^https?:$/.test(location.protocol)) return;
+  try {
+    api.updated = sessionStorage.getItem(DONE) === String(mine);
+    sessionStorage.removeItem(DONE);
+  } catch (e) { /* no storage: tryReload() will not reload either */ }
+
+  for (const type of ['pointerdown', 'touchstart', 'keydown', 'wheel', 'input'])
+    window.addEventListener(type, () => { touched = Date.now(); }, { capture: true, passive: true });
+
+  function canReload() {
+    if (!touched) return true;
+    if (!window.__viewerReady)      // still loading, or broken for good
+      return document.getElementById('fallback').style.display === 'block';
+    if (Date.now() - touched < 2000) return false;
+    try { if (api.holds.some(hold => hold())) return false; } catch (e) { return false; }
+    // the landing page itself is in front, with no window over it
+    const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    return !!front && document.getElementById('home').contains(front);
+  }
+
+  const versionIn = text => {
+    const m = /<meta name="site-version" content="(\d+)">/.exec(text);
+    return m ? Number(m[1]) : 0;
+  };
+  // Reads only the start of the published file.
+  async function publishedVersion(asRange) {
+    const res = await fetch(location.pathname + '?check=' + Date.now(),
+      { cache: 'no-store', headers: asRange ? { Range: 'bytes=0-2047' } : {} });
+    if (!res.ok) return 0;
+    const reader = res.body.getReader(), decoder = new TextDecoder();
+    let text = '';
+    while (text.length < 20000 && !versionIn(text)) {
+      const part = await reader.read();
+      if (part.done) break;
+      text += decoder.decode(part.value, { stream: true });
+    }
+    reader.cancel().catch(() => {});
+    return versionIn(text);
+  }
+  async function check() {
+    if (document.hidden || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    let v = 0;
+    try { v = await publishedVersion(true); } catch (e) { /* some servers mishandle ranges */ }
+    if (!v) try { v = await publishedVersion(false); } catch (e) { /* no internet */ }
+    if (!v) { lastCheck = 0; return; }
+    api.waiting = v > mine ? v : 0;
+    showVersion();
+    tryReload();
+  }
+  async function tryReload() {
+    if (!api.waiting || working || Date.now() < notBefore || !canReload()) return;
+    working = true;
+    const target = api.waiting;
+    try {
+      // one try per version every 10 minutes, so a page can never
+      // keep reloading if an old copy comes back
+      const [v, at] = (sessionStorage.getItem(TRIED) || '').split('@').map(Number);
+      if (v === target && Date.now() - at < RETRY_AFTER) { notBefore = at + RETRY_AFTER; return; }
+      notBefore = Date.now() + 60000;
+      const res = await fetch(location.href.split('#')[0], { cache: 'reload' });
+      const text = res.ok ? await res.text() : '';
+      if (versionIn(text.slice(0, 20000)) < target || !text.trimEnd().endsWith('</html>')) return;
+      if (!canReload()) { notBefore = 0; return; }   // touched meanwhile
+      sessionStorage.setItem(TRIED, target + '@' + Date.now());
+      sessionStorage.setItem(DONE, String(versionIn(text.slice(0, 20000))));
+      api.beforeReload.forEach(fn => { try { fn(); } catch (e) { } });
+      location.reload();
+    } catch (e) { /* offline or no storage: stay on this version */ }
+    finally { working = false; }
+  }
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('online', check);
+  window.addEventListener('pageshow', check);
+  setInterval(check, CHECK_EVERY);
+  setInterval(tryReload, 3000);
+  check();
+  // Versions 33 and 34 had no updater, and a browser that reopens an old
+  // tab can show its stored copy of them. Where such a copy is stored,
+  // replace it with the current file. Other browsers download nothing.
+  (async () => {
+    for (const old of ['?v=33', '?v=34']) try {
+      const url = location.pathname + old;
+      const kept = await fetch(url, { cache: 'only-if-cached', mode: 'same-origin' });
+      if (kept.ok && !versionIn((await kept.text()).slice(0, 20000)))
+        await (await fetch(url, { cache: 'reload' })).text();
+    } catch (e) { /* no stored copy, or no internet */ }
+  })();
+})();
+</script>
+
 <!-- Three.js r160 + addons, embedded so the file works fully offline -->
+<!-- The 3D library is kept here and not in <head>: WhatsApp shows a link's picture only when the whole <head> is within the first 300 KB of the file. -->
 <script type="text/plain" id="three-src">/**
  * @license
  * Copyright 2010-2023 Three.js Authors
@@ -57885,872 +58755,6 @@ export {
 	toCreasedNormals
 };
 </script>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MTIiIGhlaWdodD0iNTEyIiB2aWV3Qm94PSIwIDAgNTEyIDUxMiIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsPSLXp9ec15nXp9eh15vXmdejIj48ZGVmcz48L2RlZnM+PHBhdGggZD0iTTI1NiAxNDFWNzguMzAwMDAwMDAwMDAwMDEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzE2MjI0YSIgc3Ryb2tlLXdpZHRoPSIyNi40IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48cmVjdCB4PSIyMjYuMyIgeT0iODAuMyIgd2lkdGg9IjU5LjQiIGhlaWdodD0iMjUuNyIgcng9IjcuOSIgZmlsbD0iIzE2MjI0YSIgLz48Y2lyY2xlIGN4PSIyNTYiIGN5PSI1OC41IiByPSIzOS42IiBmaWxsPSIjZmY0YjNhIiBzdHJva2U9IiNhODFmMTgiIHN0cm9rZS13aWR0aD0iNS41Ii8+PGNpcmNsZSBjeD0iMjQ0LjEiIGN5PSI0NS44IiByPSIxMC4zIiBmaWxsPSIjZmZmIiBvcGFjaXR5PSIuODUiLz48cmVjdCB4PSIzNi42IiB5PSIyMzYuNyIgd2lkdGg9IjYyLjciIGhlaWdodD0iMTMyIiByeD0iMjEuNCIgZmlsbD0iIzEzYzJkYyIgc3Ryb2tlPSIjMGE4YWEzIiBzdHJva2Utd2lkdGg9IjguMiIvPjxyZWN0IHg9IjQxMi44IiB5PSIyMzYuNyIgd2lkdGg9IjYyLjciIGhlaWdodD0iMTMyIiByeD0iMjEuNCIgZmlsbD0iIzEzYzJkYyIgc3Ryb2tlPSIjMGE4YWEzIiBzdHJva2Utd2lkdGg9IjguMiIvPjxnIGZpbGw9IiNjOTg1MDAiPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC04LjggMTYpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTguMiAxNSkiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNy43IDE0KSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC03LjIgMTMpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTYuNiAxMikiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNi4xIDExKSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC01LjUgMTApIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTUgOSkiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtNC40IDgpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTMuOSA3KSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0zLjMgNikiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMi44IDUpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTIuMiA0KSIvPjxwYXRoIGQ9Ik0xMzIuMiAxNDFIMzc5LjhBNDEuMiA0MS4yIDAgMCAxIDQyMSAxODIuMlYzNjguN0ExMDIuMyAxMDIuMyAwIDAgMSAzMTguNyA0NzFIMTkzLjNBMTAyLjMgMTAyLjMgMCAwIDEgOTEgMzY4LjdWMTgyLjJBNDEuMiA0MS4yIDAgMCAxIDEzMi4yIDE0MVoiIHRyYW5zZm9ybT0idHJhbnNsYXRlKC0xLjcgMykiLz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgtMS4xIDIpIi8+PHBhdGggZD0iTTEzMi4yIDE0MUgzNzkuOEE0MS4yIDQxLjIgMCAwIDEgNDIxIDE4Mi4yVjM2OC43QTEwMi4zIDEwMi4zIDAgMCAxIDMxOC43IDQ3MUgxOTMuM0ExMDIuMyAxMDIuMyAwIDAgMSA5MSAzNjguN1YxODIuMkE0MS4yIDQxLjIgMCAwIDEgMTMyLjIgMTQxWiIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoLTAuNiAxKSIvPjwvZz48cGF0aCBkPSJNMTMyLjIgMTQxSDM3OS44QTQxLjIgNDEuMiAwIDAgMSA0MjEgMTgyLjJWMzY4LjdBMTAyLjMgMTAyLjMgMCAwIDEgMzE4LjcgNDcxSDE5My4zQTEwMi4zIDEwMi4zIDAgMCAxIDkxIDM2OC43VjE4Mi4yQTQxLjIgNDEuMiAwIDAgMSAxMzIuMiAxNDFaIiBmaWxsPSIjZmZjNjFhIi8+PHBhdGggZD0iTTE2MC43IDE3OC45SDM1MS4zQTMxLjggMzEuOCAwIDAgMSAzODMuMSAyMTAuN1YzNjkuNUE2My41IDYzLjUgMCAwIDEgMzE5LjUgNDMzLjFIMTkyLjVBNjMuNSA2My41IDAgMCAxIDEyOC45IDM2OS41VjIxMC43QTMxLjggMzEuOCAwIDAgMSAxNjAuNyAxNzguOVoiIGZpbGw9IiMyNDE0M2YiLz48cmVjdCB4PSIxODAuMSIgeT0iMjM2LjciIHdpZHRoPSI0Mi45IiBoZWlnaHQ9IjY2IiByeD0iMTEuNiIgZmlsbD0iI2ZmZiIgLz48cmVjdCB4PSIyODkiIHk9IjIzNi43IiB3aWR0aD0iNDIuOSIgaGVpZ2h0PSI2NiIgcng9IjExLjYiIGZpbGw9IiNmZmYiIC8+PHBhdGggZD0iTTE4Ni43IDMzOVEyNTYgNDA4LjMgMzI1LjMgMzM5IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMjguMSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9zdmc+">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-title" content="קליקסכיף">
-<link rel="apple-touch-icon" href="data:image/png;base64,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">
-<meta name="theme-color" content="#1565c0">
-</head>
-<body class="entryLocked">
-<div id="adminBar">
-  <span class="adminBarTitle">🔑 מצב מנהל פעיל</span>
-  <span id="adminHiddenCount" class="adminHiddenCount"></span>
-  <button id="adminRestoreAll">הצג את כל המוסתרים</button>
-  <span id="adminRemovalCount" class="adminRemovalTxt"></span>
-  <button id="adminCopyRemoval">📋 העתק רשימת הסרה</button>
-  <button id="adminClearRemoval">נקה רשימה</button>
-  <button id="adminCopyNames" class="adminCopyNames" hidden></button>
-  <button class="adminCopyHome" hidden></button>
-  <span class="adminNote">שינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
-  <button class="entrySetBtn">🔢 קוד תלמידים</button>
-  <button id="adminExitBtn">יציאה ממצב מנהל</button>
-</div>
-<div id="homeEditBar" role="group" aria-label="עריכת דגם מהגלריה">
-  <b id="homeEditName"></b>
-  <button id="homeEditSave">💾 שמור לגלריה</button>
-  <button id="homeEditCancel">ביטול</button>
-</div>
-<div id="home">
-  <section class="homeHero">
-    <div id="homeLogo" role="img" aria-label="רובוכיף, חדשנות ומצוינות טכנולוגית"></div>
-    <div class="homeText">
-    <h1 class="homeTitle"><img class="brandDark" alt="קליקסכיף"></h1>
-    <p class="homeTag">מציירים דגם, מוסיפים מנועים וחיישנים, מתכנתים אותו ורואים אותו פועל בתלת־ממד</p>
-    <div class="homeCtas">
-      <button id="homeStartBtn" class="homeCta primary">🎨 התחל לצייר</button>
-      <button id="homeProgBtn" class="homeCta prog">🧩 תכנות אלפא</button>
-      <button id="homeGalleryBtn" class="homeCta">🖼️ גלריית דגמים</button>
-      <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
-      <button id="homeEnterBtn" class="homeCta primary">🔑 כניסה עם קוד</button>
-    </div>
-    <button id="homeLockBtn" type="button">🔒 נעילה</button>
-    <p class="siteVersion"></p>
-    </div>
-  </section>
-
-  <section class="homeSection">
-    <h2 class="homeH">🤖 רובוטים חדשים</h2>
-    <p class="homeLead hxOpen">לוחצים על רובוט והוא נפתח ומתחיל לפעול.</p>
-    <p class="homeLead hxShut">כך פועלים רובוטים שבונים בעורך. הכניסה לעורך עצמו היא עם קוד.</p>
-    <div class="hxGrid">
-      <button type="button" class="hxCard" data-run="44"><img alt=""><span class="hxNew">חדש</span><b>רובוט תחרות</b><small>שני מנועים, חיישן צבע לרצפה וחיישן מרחק בחזית</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-run="48"><img alt=""><span class="hxNew">חדש</span><b>רובוט עם זרועות</b><small>תופס חפץ, נוסע ומניח אותו על הירוק</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="dino"><img alt=""><span class="hxNew">חדש</span><b>דינוזאור רובוטי</b><small>נוסע על גלגלים, עם שיניים על המסך</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="waver"><img alt=""><span class="hxNew">חדש</span><b>רובוט מנופף</b><small>שני מנועים בכתפיים מסובבים את הידיים</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="rover"><img alt=""><span class="hxNew">חדש</span><b>רכב חלל</b><small>נוסע, ומכ״ם מסתובב על הגג</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="heli"><img alt=""><span class="hxNew">חדש</span><b>מסוק חילוץ</b><small>חלק מסובב אחד מסובב את כל המדחף</small><span class="hxGo">▶ הפעלה</span></button>
-    </div>
-  </section>
-
-  <section class="homeSection alt">
-    <h2 class="homeH">עוד דגמים שפועלים</h2>
-    <p class="homeLead hxOpen">כל דגם נפתח בתלת־ממד, ואפשר לשנות אותו בלוח הצביעה.</p>
-    <div class="hxGrid">
-      <button type="button" class="hxCard" data-example="car"><img alt=""><b>מכונית נוסעת</b><small>מנועים מסובבים גלגלים גדולים</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="candy"><img alt=""><b>מכונת ממתקים</b><small>קפיץ ספירלה דוחף ממתקים החוצה</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="crane"><img alt=""><b>עגורן מרים</b><small>מנוע וחבל מרימים משא</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="lights"><img alt=""><b>רובוט מאיר</b><small>רצף תמונות במסך וצבעים במנורות</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="carousel"><img alt=""><b>קרוסלה</b><small>קוביות על חלק מסובב</small><span class="hxGo">▶ הפעלה</span></button>
-      <button type="button" class="hxCard" data-example="word"><img alt=""><b>מילה מקוביות</b><small>עברית, אנגלית ומספרים</small><span class="hxGo">▶ פתיחה</span></button>
-    </div>
-  </section>
-
-  <section class="homeSection hxProg">
-    <div class="hxProgHead">
-      <img id="homeProgArt" alt="רובוט לתרגול עם בקר, מנועים וחיישנים">
-      <div>
-        <h2 class="homeH">🧩 תכנות אלפא</h2>
-        <p class="homeLead">מחברים בלוקים כמו באפליקציית Aikeff, והדגם מבצע: נוסע, פונה, מאיר, תופס חפצים ומגיב לחיישנים. בלי דגם משלכם מתחילים עם רובוט התחרות.</p>
-      </div>
-    </div>
-    <div class="hxLessons">
-      <button type="button" class="hxLesson" data-lesson="43"></button>
-      <button type="button" class="hxLesson" data-lesson="41"></button>
-      <button type="button" class="hxLesson" data-lesson="45"></button>
-    </div>
-    <h3 class="hxMapsH">🗺️ 9 מפות ועולמות לנסוע בהם</h3>
-    <div id="homeMaps"></div>
-    <button type="button" id="homeCourseBtn" class="hxMore">🎓 לכל 49 תוכניות הקורס</button>
-  </section>
-
-  <section class="homeSection hxM5">
-    <h2 class="homeH">📟 הרובוט האמיתי: בקר M5</h2>
-    <p class="homeLead">הבקר הוא המוח של הרובוט. מחברים אליו מנועים וחיישנים, ושולחים אליו בבלוטוס את התוכנית שכתבתם בתכנות אלפא.</p>
-    <div class="hxM5Top">
-      <div id="homeM5Art"></div>
-      <ol class="hxM5List">
-        <li><b>מסך</b> 5 שורות של 7 נורות, לציורים ולטקסט</li>
-        <li><b>שלושה לחצנים</b> לחיצה קצרה על האמצעי מדליקה את הבקר, ולחיצה ארוכה מכבה</li>
-        <li><b>חיבורים <bdi>M1</bdi> ו־<bdi>M2</bdi></b> שני מנועים, אחד לכל גלגל</li>
-        <li><b>חיבורים <bdi>P1</bdi>, <bdi>P2</bdi> ו־<bdi>P3</bdi></b> חיישנים ומנורה. מתחילים ב־<bdi>P1</bdi> וב־<bdi>P2</bdi></li>
-        <li><b>שקע USB</b> בצד התחתון, לטעינת הסוללה</li>
-      </ol>
-    </div>
-    <h3 class="hxM5H">מה מחברים לבקר?</h3>
-    <div id="homeM5Parts"></div>
-  </section>
-
-  <section class="homeSection hxM5 hxM5Code">
-    <h2 class="homeH">🎮 מה אפשר לתכנת על הבקר?</h2>
-    <p class="homeLead">41 מתוך 49 תוכניות הקורס מוכנות לשליחה לבקר, וגם תוכניות שכותבים לבד.</p>
-    <div id="homeM5Can"></div>
-    <h3 class="hxM5H">איך שולחים תוכנית לרובוט?</h3>
-    <div class="homeSteps">
-      <div class="homeStep"><span class="n">1</span>כותבים תוכנית ומנסים אותה על המסך</div>
-      <div class="homeStep"><span class="n">2</span>לוחצים ״📲 לבקר M5״ ומתחברים בבלוטוס</div>
-      <div class="homeStep"><span class="n">3</span>בוחרים לאיזה חיבור מחובר כל חיישן</div>
-      <div class="homeStep"><span class="n">4</span>מריצים מיד, או שומרים בבקר</div>
-    </div>
-    <div class="hxM5Two">
-      <div><b>▶ הרצה על הרובוט</b>הרובוט מתחיל לפעול מיד, עד 5 דקות. לחצן ״עצור!״ גדול נשאר על המסך כל הזמן.</div>
-      <div><b>💾 שמירה בבקר</b>ארבעה מקומות: <bdi>A</bdi>, <bdi>B</bdi>, <bdi>C</bdi> ו־<bdi>D</bdi>. התוכנית נשארת בבקר ופועלת גם בלי המחשב.</div>
-    </div>
-    <p class="hxM5Note"><b>מאיפה מתחברים?</b> מ־Chrome או Edge במחשב, או מ־Chrome בטלפון אנדרואיד. באייפון ובאייפד כותבים תוכניות ומריצים אותן על הרובוט שבמסך, ואת החיבור לבקר עושים ממכשיר אחר. זרועות התפיסה ופקודות הקול פועלות בינתיים רק במסך.</p>
-    <button type="button" id="homeM5Btn" class="hxMore">📲 לבחור תוכנית לבקר</button>
-  </section>
-
-  <section class="homeSection">
-    <h2 class="homeH">דגמים מהגלריה</h2>
-    <div id="homeModels"></div>
-    <button type="button" id="homeMoreGallery" class="hxMore">🖼️ לכל הדגמים</button>
-  </section>
-
-  <section class="homeSection alt">
-    <h2 class="homeH">כל מה שאפשר לעשות</h2>
-    <div class="hxAll">
-      <div><h3>🎨 מציירים</h3><ul>
-        <li>לוח צביעה עם 12 צבעים, בגודל שבוחרים</li>
-        <li>עד 6 שכבות עומק, עם הצגה והסתרה</li>
-        <li>מילים ומספרים מקוביות, גם כמה מילים בציור אחד</li>
-        <li>עריכת הצורה של כל אות וספרה</li>
-        <li>הוספת דגם מהגלריה לציור קיים</li>
-        <li>קליקס בודד, פאה אחת בכל מקום</li>
-        <li>יצירת דגם מתיאור בטקסט</li></ul></div>
-      <div><h3>🔌 מוסיפים רכיבים</h3><ul>
-        <li>בקר עם מסך לד, מנועים ומנורות צבעוניות</li>
-        <li>גלגלים קטנים וגדולים שמסיעים את הדגם</li>
-        <li>חיישני מרחק, צבע, הטיה וקול, ומודול כפתור</li>
-        <li>חלק מסובב, קפיץ ספירלה וחבל להרמה</li>
-        <li>זרועות שתופסות חפצים ומשחררות אותם</li>
-        <li>הוספה והסרה של רכיבים בתלת־ממד, על כל פאה</li>
-        <li>תמונה אמיתית של כל רכיב על הלוח</li></ul></div>
-      <div><h3>⚙️ מפעילים</h3><ul>
-        <li>תכנות בבלוקים וקורס של 49 תוכניות</li>
-        <li>זירה גדולה עם קירות, מכשולים, עיר, מבוך וירח</li>
-        <li>רואים מה כל חיישן קולט בזמן הנסיעה</li>
-        <li>שליחת תוכנית לבקר M5 אמיתי בבלוטוס</li>
-        <li>שלט לנסיעה ולהרמה</li>
-        <li>רצפים עם זמנים למסך ולמנורות</li>
-        <li>סיבוב הדגם בתלת־ממד לפי מעלות</li>
-        <li>הוספה ומחיקה של קוביות והסרת פאות</li></ul></div>
-      <div><h3>📤 שומרים ומשתפים</h3><ul>
-        <li>שמירת דגמים במכשיר ושינוי שם</li>
-        <li>סרטון עם שם הדגם והלוגו</li>
-        <li>תמונה להורדה</li>
-        <li>דף הוראות בנייה להדפסה, בעמוד אחד</li>
-        <li>קישור לשיתוף, גם בוואטסאפ</li></ul></div>
-    </div>
-  </section>
-
-  <section class="homeSection">
-    <h2 class="homeH">איך זה עובד?</h2>
-    <div class="homeSteps">
-      <div class="homeStep"><span class="n">1</span>צובעים דגם על הלוח</div>
-      <div class="homeStep"><span class="n">2</span>מוסיפים בקר, מנועים וגלגלים</div>
-      <div class="homeStep"><span class="n">3</span>לוחצים ״צור דגם תלת־ממדי״</div>
-      <div class="homeStep"><span class="n">4</span>מפעילים מנועים או כותבים תוכנית</div>
-    </div>
-    <p class="homeFoot">רובוכיף — טכנולוגיה חינוכית לילדים</p>
-  </section>
-</div>
-<div id="wordView" role="dialog" aria-modal="true" aria-labelledby="wordTitle">
-  <div id="wordHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><h2 id="wordTitle">✍️ כתיבת מילה</h2><button id="wordClose">סגור</button></div>
-  <input id="wordInput" type="text" dir="auto" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false"
-    placeholder="עברית, English, 123" aria-label="המילה, בעברית, באנגלית או בספרות">
-  <div id="wordPalette" role="group" aria-label="צבע האותיות"></div>
-  <div id="wordModes" role="group" aria-label="תצוגה">
-    <button id="word2dBtn" aria-pressed="true">▦ דו־ממד</button>
-    <button id="word3dBtn" aria-pressed="false">🧊 תלת־ממד</button>
-  </div>
-  <canvas id="wordCanvas" role="img"></canvas>
-  <div id="wordMsg" aria-live="polite"></div>
-  <div id="wordLetters" role="group" aria-label="עריכת צורת האותיות" hidden></div>
-  <button class="shareLetters" hidden></button>
-  <button id="wordAdd" hidden>➕ הוסף לציור שעל הלוח</button>
-  <button id="wordToBoard">🎨 ערוך את המילה על הלוח</button>
-</div>
-<div id="exportView">
-  <div class="exportHead"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><span>התמונה מוכנה — לחיצה ארוכה על התמונה כדי לשמור אותה</span><button id="exportClose">סגור</button></div>
-  <img id="exportImg" alt="תמונת הדגם">
-</div>
-<div id="view3d">
-  <aside id="sidePanel">
-    <button id="panelToggle" aria-label="פתיחה או סגירה של פאנל הבקרה">☰</button>
-    <div class="panelBody">
-    <header>
-      <h1><img class="brandLight" alt="קליקסכיף"><span>הצגה תלת־מימדית</span></h1>
-      <div id="info">טוען…</div>
-      <button id="homeBtn">🏠 דף הבית</button>
-      <button id="exportBtn">📷 הורד תמונה</button>
-      <button id="progBtn">🧩 תכנות אלפא</button>
-      <button id="wordBtn3d">✍️ כתיבת מילה</button>
-      <button id="rotateModelBtn">🔄 סובב דגם</button>
-    </header>
-    <div id="editbar">
-      <button id="addOne3d">➕ הוסף קליקס בודד</button>
-      <button id="partModeBtn">🔌 הוסף או הסר רכיבים</button>
-      <div id="editModes">
-        <button id="addModeBtn">הוסף קובייה</button>
-        <button id="delModeBtn">מחק קובייה</button>
-        <button id="faceModeBtn">הסר פאה מקובייה</button>
-      </div>
-      <div id="editHistory">
-        <button id="undoBtn3d" disabled>↩ חזור</button>
-        <button id="redoBtn3d" disabled>↪ שחזר</button>
-      </div>
-      <div id="palette3d"></div>
-      <button id="backToPaint">חזרה לצביעה</button>
-      <button id="saveBtn3d">שמור דגם</button>
-      <div id="saveSlot"><div id="saveSlotHint">💾 כאן שומרים את הדגם — הטופס יופיע כאן, בלי להזיז כלום</div></div>
-      <button id="lampsBtn">💡 הדלק מנורות</button>
-      <button id="instrBtn">📋 דף הוראות</button>
-      <button id="motorsBtn">⚙️ הפעל מנועים</button>
-      <div id="motorHint"></div>
-      <div id="remote">
-        <div class="remoteRow"><button data-dir="up" aria-label="קדימה">▲</button></div>
-        <div class="remoteRow"><button data-dir="left" aria-label="שמאלה">◀</button><button data-dir="stop" class="remoteStop" aria-label="עצור">⏹</button><button data-dir="right" aria-label="ימינה">▶</button></div>
-        <div class="remoteRow"><button data-dir="down" aria-label="אחורה">▼</button></div>
-        <div class="remoteRow" id="liftRow"><button data-lift="up">⬆ הרם</button><button data-lift="down">⬇ הורד</button></div>
-      </div>
-      <button id="videoBtn">🎬 צור סרטון</button>
-      <div id="videoBox">
-        <div id="videoMsg"></div>
-        <button id="videoCancelBtn">✖ בטל הקלטה</button>
-        <a id="videoDl" download>⬇ הורד סרטון</a>
-        <button id="videoCloseBtn">סגור</button>
-      </div>
-    </div>
-    <div id="bar">
-      <!-- session 23 (Baruch, 29.12): "אני לא רוצה שיופיע לחצנים של
-           הדגמים הקבועים שם... אם אני רוצה אני אלך לגלריה" — the
-           built-in model buttons are GONE from the 3D view; models
-           are chosen only in the gallery. The boot default model
-           (cube_robot) is unchanged. -->
-      <button id="paintBtn">לוח צביעה</button>
-      <button id="galleryBtn">גלריית דגמים</button>
-      <button id="reset">↺ איפוס תצוגה</button>
-      <button id="adminBtn">🔑 כניסת מנהל</button>
-    </div>
-    <div id="panelVersion" class="siteVersion"></div>
-    </div>
-  </aside>
-  <section id="prog" aria-label="תכנות הדגם">
-    <div id="progMain"></div>
-    <div id="progRun">
-      <div id="progStatus" role="status"></div>
-      <div id="progMissing" hidden></div>
-      <div id="progSense"></div>
-      <div id="progPens" role="group" aria-label="עט שמסמן את המסלול"></div>
-      <div class="pRunBtns">
-        <button id="progStopBtn" class="pStop">■ עצור!</button>
-        <button id="progAgainBtn">↻ שוב</button>
-        <button id="progDoneBtn">סיום</button>
-      </div>
-    </div>
-  </section>
-  <div id="scene"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
-  <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
-    <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
-    <div class="rotRow" style="--ring: #e53935">
-      <label for="rotIn0">קדימה / אחורה</label>
-      <div class="rotSet"><button data-rot="0" data-sign="-1" aria-label="קדימה ואחורה: פחות">−</button><input id="rotIn0" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="0" data-sign="1" aria-label="קדימה ואחורה: עוד">+</button></div>
-    </div>
-    <div class="rotRow" style="--ring: #2e9e44">
-      <label for="rotIn1">סביב עצמו</label>
-      <div class="rotSet"><button data-rot="1" data-sign="-1" aria-label="סביב עצמו: פחות">−</button><input id="rotIn1" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="1" data-sign="1" aria-label="סביב עצמו: עוד">+</button></div>
-    </div>
-    <div class="rotRow" style="--ring: #1e78e5">
-      <label for="rotIn2">מצד לצד</label>
-      <div class="rotSet"><button data-rot="2" data-sign="-1" aria-label="מצד לצד: פחות">−</button><input id="rotIn2" type="number" step="any" value="0" autocomplete="off"><span>°</span><button data-rot="2" data-sign="1" aria-label="מצד לצד: עוד">+</button></div>
-    </div>
-    <div id="rotSteps"><span>קפיצות:</span><button data-step="1" aria-pressed="false">1°</button><button data-step="5" aria-pressed="false">5°</button><button data-step="15" class="sel" aria-pressed="true">15°</button><button data-step="45" aria-pressed="false">45°</button><button data-step="90" aria-pressed="false">90°</button></div>
-  </div>
-  <div id="soloBar" role="group" aria-label="מיקום הקליקס הבודד">
-    <div id="soloMsg">הזיזו בחצים, או לחצו על הדגם כדי להצמיד</div>
-    <div class="row keys">
-      <button data-solo="left" aria-label="הזז שמאלה">◀</button>
-      <button data-solo="up" aria-label="הזז למעלה">▲</button>
-      <button data-solo="down" aria-label="הזז למטה">▼</button>
-      <button data-solo="right" aria-label="הזז ימינה">▶</button>
-      <button data-solo="near">קרוב</button>
-      <button data-solo="far">רחוק</button>
-    </div>
-    <div class="row"><button id="soloDone">✓ סיום</button><button id="soloTurn">↻ סובב</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
-  </div>
-  <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
-    <div id="partGrip" title="גררו כדי להזיז את החלון"><div id="partMsg" aria-live="polite"></div></div>
-    <div id="partSides" role="group" aria-label="הצג את הדגם מצד אחר"></div>
-    <div id="partList" role="group" aria-label="בחירת רכיב"></div>
-    <div id="partColors" role="group" aria-label="צבע המנורה"></div>
-    <div id="partBtns"><button id="partDone">✓ סיום</button><button id="partTurn">🔄 סובב</button><button id="partRemove">🗑 הסר</button><button id="partUndo">↩ חזור</button></div>
-  </div>
-  <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
-    <div id="faceMsg" aria-live="polite"></div>
-    <div id="faceBtns"><button id="faceRemoveBtn">הסר</button><button id="faceRestoreBtn" hidden>החזר</button><button id="faceDoneBtn">סיום</button></div>
-  </div>
-  </div>
-</div>
-<div id="paint">
-  <div id="paintMain">
-    <div id="paintTopRow">
-      <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
-      <button id="exitPaintBtn">תצוגת תלת־ממד</button>
-      <button id="galleryBtnPaint">גלריית דגמים</button>
-      <button id="moreBtn">עוד כלים</button>
-      <button id="wordBtnPaint">✍️ מילה</button>
-      <span id="placeTitle"></span>
-      <div id="boardTools" role="group" aria-label="סידור הציור"></div>
-    </div>
-    <div id="paintSide">
-    <div id="boardModes">
-      <button id="modePaintBtn" class="active">מצב צביעה</button>
-      <button id="modeScrollBtn">מצב גלילה</button>
-    </div>
-    <div class="paintRowLabel">בחרו צבע וצבעו את הלוח</div>
-    <div id="palette"></div>
-    <div class="paintRowLabel">רכיבים אלקטרוניים</div>
-    <div id="compBar">
-      <button data-comp="turn"><span class="turnIcon" aria-hidden="true">🔄</span><span>סובב רכיב</span></button>
-      <button data-comp="select"><span class="turnIcon" aria-hidden="true">✋</span><span>הזז רכיב</span></button>
-      <button data-comp="controller"><img class="compIcon" data-comp-icon="controller" alt=""><span>בקר 2×2</span></button>
-      <button data-comp="motor"><img class="compIcon" data-comp-icon="motor" alt=""><span>מנוע 2×1</span></button>
-      <button data-comp="wheel"><img class="compIcon" data-comp-icon="wheel" alt=""><span>גלגל 1×1</span></button>
-      <button data-comp="bigwheel"><img class="compIcon" data-comp-icon="bigwheel" alt=""><span>גלגל גדול 2×2</span></button>
-      <button data-comp="sensor"><img class="compIcon" data-comp-icon="sensor" alt=""><span>חיישן 1×1</span></button>
-      <button data-comp="dist"><img class="compIcon" data-comp-icon="dist" alt=""><span>חיישן מרחק 2×1</span></button>
-      <button data-comp="colorsensor"><img class="compIcon" data-comp-icon="colorsensor" alt=""><span>חיישן צבע 1×1</span></button>
-      <button data-comp="tilt"><img class="compIcon" data-comp-icon="tilt" alt=""><span>חיישן הטיה 1×1</span></button>
-      <button data-comp="mic"><img class="compIcon" data-comp-icon="mic" alt=""><span>חיישן קול 1×1</span></button>
-      <button data-comp="buttonmod"><img class="compIcon" data-comp-icon="buttonmod" alt=""><span>מודול כפתור 1×1</span></button>
-      <button data-comp="gripper"><img class="compIcon" data-comp-icon="gripper" alt=""><span>זרועות תפיסה 2×1</span></button>
-      <button data-comp="lamp"><img class="compIcon" data-comp-icon="lamp" alt=""><span>מנורה 1×1</span></button>
-      <button data-comp="turntable"><img class="compIcon" data-comp-icon="turntable" alt=""><span>חלק מסובב 1×1</span></button>
-      <button data-comp="spring"><img class="compIcon" data-comp-icon="spring" alt=""><span>קפיץ ספירלה</span></button>
-      <button data-comp="rope"><span>🪢 חבל</span></button>
-      <button data-comp="led"><span>🖥️ מסך לד</span></button>
-      <button data-comp="lampseq"><span>🚦 רצף מנורה</span></button>
-    </div>
-    <div id="motorOrientRow">
-      <span class="moLabel" id="moLabel">כיוון מנוע:</span>
-      <button id="moV">מאונך</button>
-      <button id="moH" class="sel">מאוזן</button>
-      <span class="moHint" id="moHint">הקש על מנוע קיים בלוח כדי לסובב אותו</span>
-    </div>
-    <div id="springRow">
-      <span class="moLabel">אורך הקפיץ:</span>
-      <button id="springLess" aria-label="קפיץ קצר יותר">−</button>
-      <span class="moLabel" id="springLenText" aria-live="polite"></span>
-      <button id="springMore" aria-label="קפיץ ארוך יותר">＋</button>
-      <span class="moHint">הקש על חלק מסובב כדי לחבר לו קפיץ, ואז בחר צבע והקש עליו שוב כדי לשים חלק על הקפיץ</span>
-    </div>
-    <div id="compMoveRow">
-      <span class="moLabel" id="cmLabel"></span>
-      <span class="keys">
-        <button data-move="left" aria-label="הזז רכיב שמאלה">◀</button>
-        <button data-move="up" aria-label="הזז רכיב למעלה">▲</button>
-        <button data-move="down" aria-label="הזז רכיב למטה">▼</button>
-        <button data-move="right" aria-label="הזז רכיב ימינה">▶</button>
-        <button data-turn="-1" aria-label="סובב רכיב נגד כיוון השעון">↺</button>
-        <button data-turn="1" aria-label="סובב רכיב עם כיוון השעון">↻</button>
-      </span>
-      <span class="moHint keysHint">במקלדת: חצים מזיזים · Shift עם חץ ימינה או שמאלה מסובב</span>
-    </div>
-    <div id="layerBar">
-      <button id="layerPrev" aria-label="שכבה קודמת" title="שכבה קודמת">‹</button>
-      <span id="layerLabel">שכבה 1 מתוך 1</span>
-      <button id="layerNext" aria-label="שכבה הבאה" title="שכבה הבאה">›</button>
-      <button id="layerAdd">＋ שכבה</button>
-      <button id="layerDel">מחק</button>
-      <button id="layerGhost" class="on" aria-label="הצג או הסתר את כל שאר השכבות" title="הצג או הסתר את כל שאר השכבות">👁</button>
-      <div id="layerList"></div>
-    </div>
-    <div id="placeBar" role="group" aria-label="מיקום על הלוח">
-      <div id="placeMsg" aria-live="polite"></div>
-      <div class="row">
-        <button data-side="above">מעל</button>
-        <button data-side="below">מתחת</button>
-        <button data-side="right">מימין</button>
-        <button data-side="left">משמאל</button>
-      </div>
-      <div class="row keys">
-        <button data-dir="left" aria-label="הזז שמאלה">◀</button>
-        <button data-dir="up" aria-label="הזז למעלה">▲</button>
-        <button data-dir="down" aria-label="הזז למטה">▼</button>
-        <button data-dir="right" aria-label="הזז ימינה">▶</button>
-      </div>
-      <div class="row">
-        <button id="placeOk">✓ הוסף כאן</button>
-        <button id="placeTurn">↻ סובב</button>
-        <button id="placeCancel">ביטול</button>
-      </div>
-    </div>
-    <div id="paintActions">
-      <button id="addOneBtn">➕ הוסף קליקס בודד</button>
-      <button id="addModelBtn">➕ הוסף דגם מהגלריה לציור</button>
-      <button id="progBtnPaint">🧩 תכנות אלפא</button>
-      <button id="generateBtn">צור דגם תלת־ממדי</button>
-      <button id="saveBtnPaint">שמור דגם</button>
-      <button id="clearBtn">נקה הכל</button>
-      <button id="undoBtn" disabled>↩ חזור</button>
-      <button id="redoBtn" disabled>↪ שחזר</button>
-      <button id="sizeBtn">📐 גודל הלוח</button>
-      <!-- sessions 24+25: the סידור (arrange) cluster — the whole
-           painting moves/transforms as one block -->
-      <span class="arrangeCluster">
-        <button id="centerBtn">🎯 מרכז</button>
-        <button id="nudgeUp" aria-label="הזז למעלה">▲</button>
-        <button id="nudgeDown" aria-label="הזז למטה">▼</button>
-        <button id="nudgeLeft" aria-label="הזז שמאלה">◀</button>
-        <button id="nudgeRight" aria-label="הזז ימינה">▶</button>
-        <button id="mirrorV">מראה ↔</button>
-        <button id="mirrorH">מראה ↕</button>
-        <button id="rotCW">סובב ↻</button>
-        <button id="rotCCW">סובב ↺</button>
-      </span>
-    </div>
-    <div id="paintCount"></div>
-    </div>
-    <div id="gridWrap"><div class="gridPad"></div><div class="gridPad"></div><div id="grid"></div><div id="gridPanBox"><input id="gridPan" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח לצדדים"></div><div id="gridPanYBox"><input id="gridPanY" type="range" min="0" max="0" value="0" step="1" aria-label="הזזת הלוח למעלה ולמטה"></div></div>
-  </div>
-  <div id="paintMore">
-    <div id="moreHead">
-      <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
-      <button id="moreBackBtn">חזרה ללוח</button>
-      <div class="moreTitle">עוד כלים</div>
-    </div>
-    <div class="paintRowLabel">תבניות מהירות</div>
-    <div id="templates">
-      <button data-template="robot">תבנית רובוט</button>
-      <button data-template="car">תבנית מכונית</button>
-      <button data-template="house">תבנית בית</button>
-    </div>
-    <div class="paintRowLabel">יצירה מטקסט</div>
-    <div id="textGen">
-      <input id="textGenInput" type="text" placeholder="תאר את הדגם… למשל: מכונית אדומה">
-      <button id="textGenBtn">צור דגם מטקסט</button>
-    </div>
-    <div id="textGenMsg"></div>
-    <div class="paintRowLabel" id="libSection">הדגמים שלי</div>
-    <div id="libNote">הדגמים נשמרים מקומית במכשיר זה</div>
-    <div id="libList"></div>
-    <div id="libEmpty">אין עדיין דגמים שמורים</div>
-  </div>
-  <div id="saveForm">
-    <input id="saveName" type="text" placeholder="שם הדגם" maxlength="40">
-    <div class="row">
-      <button id="saveConfirm">שמור</button>
-      <button id="saveCancel">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="gallery">
-  <div id="galleryAdminBar">
-    <span class="adminBarTitle">🔑 מצב מנהל פעיל</span>
-    <span class="adminHiddenCount"></span>
-    <button id="gAdminRestoreAll">הצג את כל המוסתרים</button>
-    <span id="gAdminRemovalCount" class="adminRemovalTxt"></span>
-    <button id="gAdminCopyRemoval">📋 העתק רשימת הסרה</button>
-    <button id="gAdminClearRemoval">נקה רשימה</button>
-    <button id="gAdminCopyNames" class="adminCopyNames" hidden></button>
-  <button class="adminCopyHome" hidden></button>
-    <button id="gCopyChecked"></button>
-    <button id="gPasteChecked">📥 הדבק רשימת נבדקים</button>
-    <span class="adminNote">שינויי שמות לכל המבקרים: בעדכון האתר הבא</span>
-    <button class="entrySetBtn">🔢 קוד תלמידים</button>
-    <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
-  </div>
-  <div id="galleryHead">
-    <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
-    <button id="galleryBack">חזרה</button>
-    <div id="galleryTitle">גלריית דגמים</div>
-    <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
-  </div>
-  <div id="galleryAddNote">➕ בחרו דגם להוספה. הציור שעל הלוח נשאר.</div>
-  <div id="galleryProgNote">🧩 כאן מופיעים רק דגמים שיש בהם רכיבים. לדגם אחר: מוסיפים לו רכיבים בלוח הצביעה ושומרים.</div>
-  <input id="gallerySearch" type="search" placeholder="חיפוש דגם…">
-  <div id="galleryLevels">
-    <button class="gLvlBtn sel" data-lvl="0">הכול</button>
-    <button class="gLvlBtn" data-lvl="1">רמה 1</button>
-    <button class="gLvlBtn" data-lvl="2">רמה 2</button>
-    <button class="gLvlBtn" data-lvl="parts">🔌 עם רכיבים</button>
-    <button id="gCheckedFilter" aria-pressed="false"></button>
-  </div>
-  <button class="shareLetters" hidden></button>
-  <div id="gallerySections"></div>
-  <div id="galleryEmpty">לא נמצאו דגמים</div>
-</div>
-<div id="fallback">המציג לא נטען. נסו לרענן את הדף.</div>
-<div id="entryModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="entryTitle">
-  <div class="modalCard">
-    <div id="entryTitle" class="modalTitle">👋 כניסה לעורך</div>
-    <div id="entryText" class="modalText"></div>
-    <input id="entryInput" class="entryDigits" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••" aria-label="קוד כניסה, 4 ספרות">
-    <div id="entryErr" class="modalErr" aria-live="polite"></div>
-    <div class="modalBtns">
-      <button id="entryOkBtn">כניסה</button>
-      <button id="entryCancelBtn">ביטול</button>
-    </div>
-    <button id="entryAdminBtn" type="button">🔑 כניסת מנהל</button>
-  </div>
-</div>
-<div id="entrySetModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="entrySetTitle">
-  <div class="modalCard">
-    <div id="entrySetTitle" class="modalTitle">🔢 קוד כניסה לתלמידים</div>
-    <div id="entrySetState" class="modalText" aria-live="polite"></div>
-    <label class="entryField">קוד חדש, 4 ספרות
-      <input id="entryNewCode" class="entryDigits" type="text" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••"></label>
-    <label class="entryField"><span id="entryPassLabel">סיסמת ניהול</span>
-      <input id="entryPass" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password"></label>
-    <div id="entrySetErr" class="modalErr" aria-live="polite"></div>
-    <div class="modalBtns">
-      <button id="entrySaveBtn">שמירת הקוד</button>
-      <button id="entrySetClose">סגירה</button>
-    </div>
-    <button id="entryOffBtn" type="button">סגירת הכניסה לתלמידים</button>
-  </div>
-</div>
-<div id="lettersPassModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="lettersPassTitle">
-  <div class="modalCard">
-    <div id="lettersPassTitle" class="modalTitle">📤 שמירה לכולם</div>
-    <label class="entryField"><span id="lettersPassLabel">סיסמת ניהול</span>
-      <input id="lettersPass" type="password" inputmode="numeric" dir="ltr" autocomplete="current-password"></label>
-    <div id="lettersPassErr" class="modalErr" aria-live="polite"></div>
-    <div class="modalBtns">
-      <button id="lettersPassOk">שמור לכולם</button>
-      <button id="lettersPassCancel">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="adminModal" class="modalShade">
-  <div class="modalCard">
-    <div class="modalTitle">🔑 מצב מנהל</div>
-    <div class="modalText">הזינו את קוד המנהל:</div>
-    <input id="adminCodeInput" type="password" inputmode="numeric" autocomplete="off" placeholder="קוד">
-    <div id="adminErr" class="modalErr"></div>
-    <div class="modalBtns">
-      <button id="adminOkBtn">אישור</button>
-      <button id="adminCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="delModal" class="modalShade">
-  <div class="modalCard">
-    <div class="modalTitle">🗑 מחיקת דגם שמור</div>
-    <div class="modalText" id="delModalText"></div>
-    <div class="modalBtns">
-      <button id="delOkBtn">מחק לצמיתות</button>
-      <button id="delCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="checkedModal" class="modalShade">
-  <div class="modalCard">
-    <div class="modalTitle">📥 הדבקת רשימת נבדקים</div>
-    <div class="modalText">הדביקו כאן את הרשימה שהעתקתם במכשיר השני. סימונים שכבר יש כאן יישארו, ודגמים שמורים שמגיעים עם הרשימה יתווספו אל "הדגמים שלי".</div>
-    <textarea id="checkedText" aria-label="רשימת הדגמים שנבדקו" autocomplete="off" spellcheck="false"></textarea>
-    <div class="modalErr" id="checkedErr" role="alert"></div>
-    <div class="modalBtns">
-      <button id="checkedOkBtn">הוסף סימונים</button>
-      <button id="checkedCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="renameModal" class="modalShade">
-  <div class="modalCard">
-    <div class="modalTitle">✏️ שינוי שם הדגם</div>
-    <div class="modalText" id="renameNote"></div>
-    <input id="renameInput" type="text" maxlength="40" aria-label="שם חדש לדגם" autocomplete="off" enterkeyhint="done">
-    <div class="modalErr" id="renameErr" role="alert"></div>
-    <div class="modalBtns">
-      <button id="renameOkBtn">שמור שם</button>
-      <button id="renameOrigBtn">↩ שם מקורי</button>
-      <button id="renameCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="sizeModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="sizeTitle">
-  <div class="modalCard">
-    <div class="modalTitle" id="sizeTitle">📐 גודל הלוח</div>
-    <div class="modalText" id="sizeNote"></div>
-    <div class="sizeRow"><label for="sizeCols">רוחב</label>
-      <button data-size="cols" data-by="1" aria-label="הגדל רוחב">+</button>
-      <input id="sizeCols" type="number" inputmode="numeric">
-      <button data-size="cols" data-by="-1" aria-label="הקטן רוחב">−</button></div>
-    <div class="sizeRow"><label for="sizeRows">גובה</label>
-      <button data-size="rows" data-by="1" aria-label="הגדל גובה">+</button>
-      <input id="sizeRows" type="number" inputmode="numeric">
-      <button data-size="rows" data-by="-1" aria-label="הקטן גובה">−</button></div>
-    <div id="sizePresets">
-      <button data-cols="14" data-rows="18">רגיל<br>14 על 18</button>
-      <button data-cols="24" data-rows="24">גדול<br>24 על 24</button>
-      <button data-cols="40" data-rows="30">ענק<br>40 על 30</button>
-    </div>
-    <div class="modalErr" id="sizeErr" role="alert"></div>
-    <div class="modalBtns">
-      <button id="sizeOkBtn">שנה גודל</button>
-      <button id="sizeCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="lampEditor" class="modalShade">
-  <div class="modalCard ledCard">
-    <div class="modalTitle">🚦 רצף צבעים · מנורה</div>
-    <span id="lampPreview" class="lampDot"></span>
-    <div id="lampSeq" class="seqBox"></div>
-    <div class="ledLabel" id="lampColorsLabel"></div>
-    <div id="lampColors" role="group" aria-label="בחירת צבע"></div>
-    <div class="modalText" id="lampMsg"></div>
-    <div class="modalBtns">
-      <button id="lampSaveBtn">💾 שמור למנורה</button>
-      <button id="lampCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="ledEditor" class="modalShade">
-  <div class="modalCard ledCard">
-    <div class="modalTitle">🖥️ מסך LED · בקר</div>
-    <div id="ledSeq" class="seqBox"></div>
-    <label class="ledNameRow">שם הציור <input id="ledName" type="text" maxlength="80" value="הציור שלי"></label>
-    <div id="ledGrid" role="group" aria-label="ציור על מסך בקר 7 על 5"></div>
-    <div class="ledRow">
-      <button id="ledUndoBtn">↶ ביטול</button>
-      <button id="ledClearBtn">נקה</button>
-      <button id="ledInvertBtn">הפוך</button>
-      <button id="ledFlipXBtn">שיקוף ↔</button>
-      <button id="ledFlipYBtn">שיקוף ↕</button>
-    </div>
-    <div class="ledLabel">דוגמאות מוכנות:</div>
-    <div id="ledPresets" class="ledRow"></div>
-    <div class="ledRow">
-      <select id="ledGallerySel" aria-label="ציור שמור מהגלריה"><option value="">בחירה מהגלריה…</option></select>
-      <button id="ledGallerySaveBtn">💾 שמור בגלריה</button>
-    </div>
-    <div class="modalText" id="ledMsg">לחצו או גררו כדי לצייר על המסך.</div>
-    <div class="modalBtns">
-      <button id="ledSaveBtn">💾 שמור לבקר</button>
-      <button id="ledCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="removeModal" class="modalShade">
-  <div class="modalCard">
-    <div class="modalTitle">🗑 מחיקה מהאתר</div>
-    <div class="modalText" id="removeModalText"></div>
-    <div class="modalText">הדגם ייעלם מהגלריה אצל כולם. במצב מנהל אפשר להחזיר אותו, בתחתית הגלריה.</div>
-    <div class="modalBtns">
-      <button id="removeOkBtn">מחק מהאתר</button>
-      <button id="removeCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="shareMenu" class="modalShade">
-  <div class="modalCard">
-    <div class="modalTitle">🔗 שיתוף הדגם</div>
-    <div class="modalText" id="shareMenuName"></div>
-    <div class="modalBtns col">
-      <button id="shareWaBtn">💬 שתף בוואטסאפ</button>
-      <button id="shareCopyBtn">🔗 העתק קישור</button>
-      <button id="shareCancelBtn">ביטול</button>
-    </div>
-  </div>
-</div>
-<div id="modelPage">
-  <div class="mpCard">
-    <div class="brandPair"><img id="mpLogo" alt="רובוכיף"><img class="brandLight" alt="קליקסכיף"></div>
-    <div class="mpShared">🔗 דגם ששותף איתך</div>
-    <img id="mpImg" alt="">
-    <div id="mpName"></div>
-    <button id="mpViewBtn" class="mpBtn primary">🧊 צפה בתלת־ממד</button>
-    <button id="mpInstrBtn" class="mpBtn">📋 דף הוראות</button>
-    <button id="mpCloseBtn" class="mpBtn quiet">🏠 דף הבית</button>
-  </div>
-</div>
-<div id="instructions">
-  <div id="instrHead">
-    <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
-    <img id="instrLogo" alt="רובוכיף">
-    <img class="brandLight" alt="קליקסכיף">
-    <div id="instrName"></div>
-    <button id="instrPrint">🖨 הדפס</button>
-    <button id="instrClose">סגור</button>
-  </div>
-  <div id="instrBody"></div>
-</div>
-<div id="toast"></div>
-<div id="letterEditor">
-  <div class="leCard">
-    <div class="leTitle">✏️ עריכת <span id="leName"></span></div>
-    <div id="leGrid"></div>
-    <div class="leMove"><button id="leUp">⬆ הזז למעלה</button><button id="leDown">⬇ הזז למטה</button></div>
-    <div class="leHint">הקש על תא כדי לצבוע או למחוק · <span id="leWhere"></span></div>
-    <div id="leErr" class="modalErr" aria-live="polite"></div>
-    <div class="modalBtns">
-      <button id="leSave">💾 שמור אות</button>
-      <button id="leReset">↩ אפס אות</button>
-      <button id="leClose">סגור</button>
-    </div>
-  </div>
-</div>
-
-<script>
-  window.__viewerTimer = setTimeout(function () {
-    if (!window.__viewerReady) document.getElementById('fallback').style.display = 'block';
-  }, 15000);
-</script>
-
-<script id="phone-touch-js">
-  (function () {
-    // iOS only events: a pinch on the page. The 3D view listens to
-    // pointer events, so its own two-finger zoom is not affected.
-    if (window.matchMedia('(pointer: coarse)').matches)
-      for (const type of ['gesturestart', 'gesturechange'])
-        document.addEventListener(type, e => e.preventDefault(), { passive: false });
-    // Buttons that are held down: no text menu, no magnifier. They work
-    // with pointer events, which still arrive after preventDefault here.
-    const held = e => e.target.closest && e.target.closest('#remote button, #prog .pPads button[data-hold]');
-    document.addEventListener('touchstart', e => { if (held(e) && e.cancelable) e.preventDefault(); }, { passive: false });
-    document.addEventListener('contextmenu', e => { if (held(e)) e.preventDefault(); });
-  })();
-</script>
-
-<script id="site-update">
-// ===== VERSION NUMBER + AUTOMATIC UPDATE (Baruch, 30.12) =====
-// The version is the site-version meta tag at the top of this file.
-// The page looks at the published file's tag when it opens, when it
-// comes back to the front, when the internet returns and every 15
-// minutes. When the published number is higher it downloads the new
-// file past the browser's cache and reloads, but only while nothing
-// can be lost: before the first touch, or on the landing page when no
-// hold objects. Elsewhere it waits. Without internet nothing happens.
-//
-// A feature that keeps something in memory only (not in localStorage)
-// adds a hold: window.siteUpdate.holds.push(() => true while there is
-// something to lose).
-// This is a plain script, apart from the editor's module, so that a
-// broken version can still replace itself with a fixed one.
-(function () {
-  const meta = document.querySelector('meta[name="site-version"]');
-  const mine = Number(meta && meta.content) || 0;
-  const DONE = 'clicsUpdatedTo', TRIED = 'clicsUpdateTried';
-  const CHECK_EVERY = 15 * 60000, RETRY_AFTER = 10 * 60000;
-  const api = window.siteUpdate = { version: mine, waiting: 0, holds: [], beforeReload: [], updated: false };
-  let touched = 0, lastCheck = 0, notBefore = 0, working = false;
-
-  function showVersion() {
-    document.querySelectorAll('.siteVersion').forEach(el => {
-      el.textContent = 'גרסה ' + mine +
-        (api.waiting ? ' · גרסה ' + api.waiting + ' תיטען מעצמה בדף הבית' : '');
-    });
-  }
-  showVersion();
-  // Links once ended with ?v=33 and the like. The number does nothing,
-  // but browsers remember the address, so it looks like an old version:
-  // take it off. Everything else in the address (?m=, ?model=, #s=) stays.
-  try {
-    const rest = location.search.slice(1).split('&').filter(p => p && !/^v=/.test(p)).join('&');
-    if (/[?&]v=/.test(location.search))
-      history.replaceState(history.state, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
-  } catch (e) { /* the address stays as it is */ }
-  if (!mine || !/^https?:$/.test(location.protocol)) return;
-  try {
-    api.updated = sessionStorage.getItem(DONE) === String(mine);
-    sessionStorage.removeItem(DONE);
-  } catch (e) { /* no storage: tryReload() will not reload either */ }
-
-  for (const type of ['pointerdown', 'touchstart', 'keydown', 'wheel', 'input'])
-    window.addEventListener(type, () => { touched = Date.now(); }, { capture: true, passive: true });
-
-  function canReload() {
-    if (!touched) return true;
-    if (!window.__viewerReady)      // still loading, or broken for good
-      return document.getElementById('fallback').style.display === 'block';
-    if (Date.now() - touched < 2000) return false;
-    try { if (api.holds.some(hold => hold())) return false; } catch (e) { return false; }
-    // the landing page itself is in front, with no window over it
-    const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-    return !!front && document.getElementById('home').contains(front);
-  }
-
-  const versionIn = text => {
-    const m = /<meta name="site-version" content="(\d+)">/.exec(text);
-    return m ? Number(m[1]) : 0;
-  };
-  // Reads only the start of the published file.
-  async function publishedVersion(asRange) {
-    const res = await fetch(location.pathname + '?check=' + Date.now(),
-      { cache: 'no-store', headers: asRange ? { Range: 'bytes=0-2047' } : {} });
-    if (!res.ok) return 0;
-    const reader = res.body.getReader(), decoder = new TextDecoder();
-    let text = '';
-    while (text.length < 20000 && !versionIn(text)) {
-      const part = await reader.read();
-      if (part.done) break;
-      text += decoder.decode(part.value, { stream: true });
-    }
-    reader.cancel().catch(() => {});
-    return versionIn(text);
-  }
-  async function check() {
-    if (document.hidden || Date.now() - lastCheck < 60000) return;
-    lastCheck = Date.now();
-    let v = 0;
-    try { v = await publishedVersion(true); } catch (e) { /* some servers mishandle ranges */ }
-    if (!v) try { v = await publishedVersion(false); } catch (e) { /* no internet */ }
-    if (!v) { lastCheck = 0; return; }
-    api.waiting = v > mine ? v : 0;
-    showVersion();
-    tryReload();
-  }
-  async function tryReload() {
-    if (!api.waiting || working || Date.now() < notBefore || !canReload()) return;
-    working = true;
-    const target = api.waiting;
-    try {
-      // one try per version every 10 minutes, so a page can never
-      // keep reloading if an old copy comes back
-      const [v, at] = (sessionStorage.getItem(TRIED) || '').split('@').map(Number);
-      if (v === target && Date.now() - at < RETRY_AFTER) { notBefore = at + RETRY_AFTER; return; }
-      notBefore = Date.now() + 60000;
-      const res = await fetch(location.href.split('#')[0], { cache: 'reload' });
-      const text = res.ok ? await res.text() : '';
-      if (versionIn(text.slice(0, 20000)) < target || !text.trimEnd().endsWith('</html>')) return;
-      if (!canReload()) { notBefore = 0; return; }   // touched meanwhile
-      sessionStorage.setItem(TRIED, target + '@' + Date.now());
-      sessionStorage.setItem(DONE, String(versionIn(text.slice(0, 20000))));
-      api.beforeReload.forEach(fn => { try { fn(); } catch (e) { } });
-      location.reload();
-    } catch (e) { /* offline or no storage: stay on this version */ }
-    finally { working = false; }
-  }
-  document.addEventListener('visibilitychange', check);
-  window.addEventListener('online', check);
-  window.addEventListener('pageshow', check);
-  setInterval(check, CHECK_EVERY);
-  setInterval(tryReload, 3000);
-  check();
-  // Versions 33 and 34 had no updater, and a browser that reopens an old
-  // tab can show its stored copy of them. Where such a copy is stored,
-  // replace it with the current file. Other browsers download nothing.
-  (async () => {
-    for (const old of ['?v=33', '?v=34']) try {
-      const url = location.pathname + old;
-      const kept = await fetch(url, { cache: 'only-if-cached', mode: 'same-origin' });
-      if (kept.ok && !versionIn((await kept.text()).slice(0, 20000)))
-        await (await fetch(url, { cache: 'reload' })).text();
-    } catch (e) { /* no stored copy, or no internet */ }
-  })();
-})();
-</script>
 
 <script type="module">
 function srcUrl(id, threeUrl) {
@@ -69128,6 +69132,7 @@ function refreshWordView() {
   wordCanvas.setAttribute('aria-label', word ? 'המילה ' + text + ' בדו־ממד' : 'אין עדיין מילה');
   document.getElementById('word3dBtn').disabled = !word;
   document.getElementById('wordToBoard').disabled = !word;
+  document.getElementById('wordM5').disabled = !word;
   refreshWordLetters(word);
   const drawn = countBoard() > 0 || totalComps() > 0;
   document.getElementById('wordAdd').hidden = !drawn;
@@ -69210,6 +69215,12 @@ document.getElementById('wordAdd').addEventListener('click', () => {
   closeWordView();
   wordInput.value = '';   // ready for the next word
   startPlacing(makeStamp(text, [{ cells: cells, comps: [] }]), 'below');
+});
+// ברוך, 30.12: "אפשרות להוריד לבקר גם בחלון בכתיבת מילים"
+document.getElementById('wordM5').addEventListener('click', () => {
+  if (!composeWordRows(wordText())) return;
+  wordInput.blur();
+  m5WordSheet(wordText());
 });
 for (const id of ['homeWordBtn', 'wordBtnPaint', 'wordBtn3d', 'wordBack'])
   document.getElementById(id).addEventListener('click', openWordView);
@@ -72075,11 +72086,11 @@ async function m5Run(program) {
   m5State.bar = 'שולחים לבקר את "' + program.name + '"…';
   try {
     const wait = m5.run(made.code, 'שולחים לבקר…'), shown = setInterval(() => {
-      if (m5.running && m5.running.started && !m5.busy) { clearInterval(shown); m5State.bar = '🤖 הרובוט מריץ: ' + program.name; m5Bar(); }
+      if (m5.running && m5.running.started && !m5.busy) { clearInterval(shown); m5State.bar = (program.word ? '🔤 על מסך הבקר: ' : '🤖 הרובוט מריץ: ') + program.name; m5Bar(); }
     }, 100);
     m5Bar();
     const r = await wait.finally(() => clearInterval(shown));
-    if (!r.stopped) m5State.bar = r.lost ? '⚠️ החיבור לבקר נותק. אם הרובוט עדיין זז, כבו אותו בלחצן שעליו.' : r.err ? m5ErrorText(r.err) : 'התוכנית הסתיימה ✓';
+    if (!r.stopped) m5State.bar = r.lost ? '⚠️ החיבור לבקר נותק. אם הרובוט עדיין זז, כבו אותו בלחצן שעליו.' : r.err ? m5ErrorText(r.err) : program.word ? 'המילה הוצגה ✓' : 'התוכנית הסתיימה ✓';
   } catch (e) { if (!/הופסקה/.test(e.message)) m5State.bar = '⚠️ ' + (/[\u05d0-\u05ea]/.test(e.message) ? e.message : 'השליחה לבקר נכשלה.') + ' אם הרובוט זז, כבו אותו בלחצן שעליו.'; }
   m5Bar();
 }
@@ -72102,7 +72113,43 @@ function m5Blocked() {
     return 'באייפון ובאייפד הדפדפנים לא מאפשרים לאתר להתחבר בבלוטוס. פתחו את האתר ב־Chrome במחשב או בטלפון אנדרואיד, והתחברו משם לבקר.';
   return 'הדפדפן הזה לא מאפשר לאתר להתחבר בבלוטוס. פתחו את האתר ב־Chrome או ב־Edge במחשב, או ב־Chrome באנדרואיד.';
 }
-function m5Sheet(program) {
+// A word for the controller's screen (7 by 5 dots): its letters come from
+// the same small font as the "text" block, final letters as on the board.
+const m5WordHow = { sc: true, slow: false, loop: true };
+function m5WordProgram(text) {
+  const t = text.toUpperCase().replace(/[כמנפצ](?= |$)/g, ch => WORD_FINALS[ch]), how = m5WordHow;
+  // letter by letter: dark for a moment in between, so that a double letter is seen twice
+  const show = how.sc ? [{ t: 'text', tx: t, sc: true, ds: how.slow ? 0.25 : 0.12 }]
+    : [...t].flatMap(ch => ch === ' ' ? [{ t: 'wait', s: 0.4 }] : [{ t: 'text', tx: ch, ds: how.slow ? 1.4 : 0.8 }, { t: 'wait', s: 0.15 }]);
+  const blocks = how.loop ? [{ t: 'forever', b: [...show, { t: 'wait', s: 0.6 }] }] : show;
+  return { name: text, word: t, blocks: blocks.map(b => progClean(b, 0)) };
+}
+function m5WordSheet(text) {
+  // Hebrew moves one way, English and numbers the other: a mixed text starts letter by letter
+  m5WordHow.sc = !(progHasHebrew(text) && /[a-z0-9]/i.test(text));
+  const program = m5WordProgram(text);
+  m5Sheet(program, redraw => {
+    const how = m5WordHow, dark = Array(35).fill(false), cv = pLedThumb(dark), ctx = cv.getContext('2d');
+    const chars = [...program.word].flatMap(ch => ch === ' ' ? [dark] : [progTextFrames(ch, false)[0], dark]);
+    const frames = how.sc ? progTextFrames(program.word, true) : chars, step = how.sc ? (how.slow ? 250 : 120) : (how.slow ? 1400 : 800);
+    let i = 0;
+    const next = () => {          // the picture stops by itself when the sheet is closed or redrawn
+      if (i && !cv.isConnected) return;
+      const f = frames[i++ % frames.length];
+      drawLedCanvas(ctx, f);
+      setTimeout(next, !how.sc && f === dark ? 150 : step);
+    };
+    next();
+    cv.className = 'm5Word'; cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'כך המילה תיראה על מסך הבקר');
+    const pick = (k, v, name) => pBtn(name, () => { how[k] = v; program.blocks = m5WordProgram(text).blocks; redraw(); }, '', { 'aria-pressed': String(how[k] === v) });
+    return [cv, pEl('p', {}, 'במסך של הבקר יש רק 7 על 5 נקודות, ולכן המילה עוברת עליו באותיות קטנות, בלי הצבע והצורה שעל הלוח.'),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'איך'), pick('sc', true, 'מילה זזה'), pick('sc', false, 'אות אחרי אות')),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'מהירות'), pick('slow', false, 'רגיל'), pick('slow', true, 'לאט')),
+      pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'כמה פעמים'), pick('loop', true, 'שוב ושוב'), pick('loop', false, 'פעם אחת'))];
+  });
+}
+// wordPart(redraw): what stands above the connection, for a word
+function m5Sheet(program, wordPart) {
   if (m5.running) { showToast('קודם עוצרים את הרובוט'); return; }
   let slot = m5State.slot || 'A', open = false;
   m5State.note = ''; m5State.bad = false;
@@ -72112,8 +72159,9 @@ function m5Sheet(program) {
     m5State.redraw = redraw; m5State.parts = need.parts;
     const act = fn => async () => { try { await fn(); } catch (e) { m5Fail(e); } };
     const set = fn => () => { fn(); m5Save(); redraw(); };
-    s.append(pEl('h3', {}, '📲 לבקר M5'), pEl('p', {}, 'התוכנית: ', pEl('bdi', {}, program.name)));
+    s.append(pEl('h3', {}, '📲 לבקר M5'), pEl('p', {}, program.word ? 'המילה: ' : 'התוכנית: ', pEl('bdi', {}, program.name)));
     if (stop) { s.append(pEl('p', { cls: 'm5Bad' }, stop), pEl('div', { cls: 'pSheetBtns' }, pBtn('סגירה', close))); return; }
+    if (wordPart) s.append(...wordPart(redraw));
     s.append(pEl('div', { cls: 'm5State' + (m5State.bad ? ' bad' : m5.connected ? ' on' : ''), role: 'status' },
       m5.busy || m5State.note || (m5.connected ? '✓ מחובר לבקר ' + (m5.device.name || 'M5') : 'מדליקים את הבקר, מקרבים אותו ולוחצים "חיבור".')));
     s.append(pEl('div', { cls: 'pSheetBtns two' }, m5.connected
@@ -72123,9 +72171,9 @@ function m5Sheet(program) {
     if (made.problems.length) s.append(pEl('div', { cls: 'm5Bad' }, 'לפני השליחה:', pEl('ul', {}, made.problems.map(p => pEl('li', {}, p)))));
     if (need.parts.length) s.append(pEl('h4', {}, 'לאן כל רכיב מחובר בבקר?'), ...need.parts.map(p => pEl('div', { cls: 'm5Row' }, pEl('b', {}, M5_PARTS[p]),
       ...[1, 2, 3].map(n => pBtn('P' + n, set(() => { m5Cfg.ports[p] = n; }), '', { 'aria-pressed': String(ports[p] === n), 'aria-label': M5_PARTS[p] + ' בחיבור P' + n })))));
-    s.append(pEl('h4', {}, 'להריץ עכשיו'), pEl('p', {}, need.drives ? 'שימו את הרובוט על הרצפה, לא על שולחן. אם החיבור נפסק, הבקר אמור לעצור לבד אחרי כשלוש שניות.' : 'התוכנית רצה פעם אחת ולא נשמרת בבקר.'),
-      pEl('div', { cls: 'pSheetBtns' }, pBtn('▶ הרצה על הרובוט', () => m5Run(program), 'pM5', { disabled: !can })));
-    s.append(pEl('h4', {}, 'להוריד לבקר'), pEl('p', {}, 'התוכנית נשמרת בבקר ועובדת גם בלי הטלפון או המחשב. היא מחליפה את מה ששמור באותו מקום.'),
+    s.append(pEl('h4', {}, program.word ? 'להציג עכשיו' : 'להריץ עכשיו'), pEl('p', {}, program.word ? 'המילה מוצגת עד חמש דקות, ואפשר לעצור בכל רגע. היא לא נשמרת בבקר.' : need.drives ? 'שימו את הרובוט על הרצפה, לא על שולחן. אם החיבור נפסק, הבקר אמור לעצור לבד אחרי כשלוש שניות.' : 'התוכנית רצה פעם אחת ולא נשמרת בבקר.'),
+      pEl('div', { cls: 'pSheetBtns' }, pBtn(program.word ? '▶ הצגה על הבקר' : '▶ הרצה על הרובוט', () => m5Run(program), 'pM5', { disabled: !can })));
+    s.append(pEl('h4', {}, 'להוריד לבקר'), pEl('p', {}, (program.word ? 'המילה' : 'התוכנית') + ' נשמרת בבקר ועובדת גם בלי הטלפון או המחשב. היא מחליפה את מה ששמור באותו מקום.'),
       pEl('div', { cls: 'm5Row' }, pEl('b', {}, 'מקום בבקר'), ...M5_SLOTS.map(x => pBtn(x, () => { slot = m5State.slot = x; redraw(); }, '', { 'aria-pressed': String(slot === x) }))),
       pEl('div', { cls: 'pSheetBtns' }, pBtn('💾 הורדה למקום ' + slot, act(async () => {
         const to = slot;
