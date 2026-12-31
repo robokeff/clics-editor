@@ -1512,7 +1512,21 @@
   /* ---------- gallery ---------- */
   #gallery { background: var(--ui-bg); padding-top: 0; }
   #gallery > * { max-width: 1360px; margin-inline: auto; }
-  #galleryHead { position: sticky; top: 0; z-index: 3; background: var(--ui-bg); padding: 10px 0; margin-bottom: 0; }
+  #galleryTop { position: sticky; top: 0; z-index: 3; background: var(--ui-bg); padding-bottom: 8px; }
+  #galleryHead { padding: 10px 0; margin-bottom: 0; }
+  /* the subjects: one row that scrolls sideways on a phone, all in view on a computer */
+  #galleryTabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline: -12px; padding: 2px 12px; }
+  #galleryTabs::-webkit-scrollbar { display: none; }
+  .gTab { flex: 0 0 auto; min-width: 70px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    font-family: inherit; font-size: 13.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; color: var(--ui-ink); cursor: pointer;
+    background: #fff; border: 1.5px solid var(--ui-line); border-radius: 14px; padding: 5px 9px; }
+  .gTab[hidden] { display: none; }
+  .gTab .gTabIcon { font-size: 25px; line-height: 1.15; }
+  .gTab[aria-pressed="true"] { background: var(--ui-blue); border-color: var(--ui-blue); color: #fff; }
+  .gTab:focus-visible { outline: 3px solid var(--ui-blue); outline-offset: -5px; }
+  .gTab[aria-pressed="true"]:focus-visible { outline-color: #fff; }
+  @media (min-width: 900px) { #galleryTabs { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; } .gTab { flex: 1 0 auto; } }
+  #gallery.picking #galleryTabs { display: none; }
   #galleryTitle { font-size: 21px; text-align: start; }
   #galleryBack { min-height: 44px; font-size: 16px; }
   #gallerySearch { display: block; min-height: 48px; font-size: 17px; border-radius: 12px; border-color: var(--ui-line); }
@@ -2903,11 +2917,14 @@
     <button class="entrySetBtn">🔢 קוד תלמידים</button>
     <button id="gAdminExitBtn">יציאה ממצב מנהל</button>
   </div>
+  <div id="galleryTop">
   <div id="galleryHead">
     <button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button>
     <button id="galleryBack">חזרה</button>
     <div id="galleryTitle">גלריית דגמים</div>
     <button id="galleryAdminBtn">🔑 כניסת מנהל</button>
+  </div>
+  <div id="galleryTabs" role="group" aria-label="תחומים"></div>
   </div>
   <div id="galleryAddNote">➕ בחרו דגם להוספה. הציור שעל הלוח נשאר.</div>
   <div id="galleryProgNote">🧩 כאן מופיעים רק דגמים שיש בהם רכיבים. לדגם אחר: מוסיפים לו רכיבים בלוח הצביעה ושומרים.</div>
@@ -68185,6 +68202,96 @@ const isMine = en => en.kind === 'saved' && !en.home && !en.ready && !en.pub;   
 // one filter at a time: 0 = הכול, 1 / 2 = that level (pixel group only),
 // 'parts' = only models with components
 let galleryLevelFilter = 0;
+// ----- the gallery by subject (Baruch, 31.12: "תסדר את כל הדגמים לפי
+// תחומים ושיופיע לשוניות עם איקונים מתאימים") -----
+// [id, icon, name]. all, mine and shared are not subjects. A ready-made
+// model's subject: dom on the model, else DOMAIN_OF by its nameKey, else
+// DOMAIN_TOPICS by its topic (or a pixel model's cat), else objects.
+const GALLERY_TABS = [
+  ['all', '🧱', 'הכול'], ['mine', '⭐', 'הדגמים שלי'], ['shared', '🌍', 'של כולם'],
+  ['robots', '🤖', 'רובוטים ומכונות'], ['animals', '🐾', 'חיות'], ['vehicles', '🚗', 'כלי תחבורה'], ['space', '🚀', 'חלל'],
+  ['buildings', '🏰', 'מבנים'], ['nature', '🌳', 'טבע'], ['food', '🍎', 'אוכל'], ['holidays', '🕎', 'חגים'],
+  ['play', '⚽', 'ספורט ופנאי'], ['objects', '🛋️', 'רהיטים וחפצים'], ['shapes', '❤️', 'סמלים וצורות'], ['letters', '🔤', 'אותיות ומספרים']];
+const GALLERY_DOMAINS = GALLERY_TABS.slice(3);
+const DOMAIN_TOPICS = {
+  'חיות': 'animals', 'חיות גדולות': 'animals', 'עולם הים': 'animals', 'בעלי חיים': 'animals',
+  'כלי תחבורה': 'vehicles', 'כלי רכב': 'vehicles', 'כלי עבודה והצלה': 'vehicles', 'חלל': 'space', 'מבנים': 'buildings',
+  'טבע': 'nature', 'בית וטבע': 'nature', 'אוכל': 'food', 'חגים': 'holidays', 'ספורט ומוזיקה': 'play',
+  'יצורים ענקיים': 'animals', 'כלי תחבורה ענקיים': 'vehicles', 'מבנים מפורסמים': 'buildings', 'חלל ורובוטים': 'space',
+  'לונה פארק': 'play', 'טבע ונופים': 'nature',
+  'רהיטים וחפצים': 'objects', 'חפצים': 'objects', 'סמלים': 'shapes', 'טכנולוגיה': 'robots',
+  'אותיות ומספרים': 'letters', 'אותיות עברית': 'letters' };
+const DOMAIN_OF = new Map(Object.entries({
+  robots: 'model3d:cube_robot model3d:humanoid model3d:dog model3d:robot_ish template:robot design:robot home:candy home:carousel home:lights home:waver home:dino robot:practice robot:arms',
+  animals: 'lesson:dog lesson:fish design:dog design:fish',
+  vehicles: 'lesson:crane lesson:car2 template:car design:car design:boat design:plane design:crane home:car home:crane home:heli robot:medium-submarine',
+  space: 'design:rocket home:rover',
+  buildings: 'template:house design:house design:tower robot:small-house',
+  nature: 'design:tree design:flower',
+  food: 'lesson:apple design:apple',
+  holidays: 'design:menorah',
+  objects: 'robot:small-chair',
+  shapes: 'model3d:single_cube design:heart',
+  letters: 'home:word'
+}).flatMap(([dom, keys]) => keys.split(' ').map(k => [k, dom])));
+function readyDomain(key, m) {
+  return (m && m.dom) || DOMAIN_OF.get(key) || DOMAIN_TOPICS[m && (m.topic || m.cat)] || 'objects';
+}
+// A model someone built has only its name to go by: "הכלב שלי" goes with
+// the ready-made כלב. No such word: '', and it is only under its own tab.
+let domainWords = null;
+function namedDomain(name) {
+  if (!domainWords) {
+    domainWords = new Map();
+    for (const [k, m] of NAMED_MODELS) {
+      const dom = readyDomain(k, m);          // the names of letters are words too (בית, קוף)
+      if (dom !== 'letters' && !domainWords.has(m.origName)) domainWords.set(m.origName, dom);
+    }
+  }
+  const words = name.trim().split(/[^\p{L}\p{M}׳']+/u);
+  for (const w of [name.trim(), ...words, ...words.filter(x => x.length > 3 && x[0] === 'ה').map(x => x.slice(1))])
+    if (domainWords.has(w)) return domainWords.get(w);
+  return '';
+}
+function domainOf(en) {
+  if (isMine(en) || en.pub) return namedDomain(en.name);
+  const k = nameKey(en);
+  return readyDomain(k, NAMED_MODELS.get(k));
+}
+let galleryTab = 'all';
+const galleryTabsEl = document.getElementById('galleryTabs');
+const inGalleryTab = (en, tab) => tab === 'all' || (tab === 'mine' ? isMine(en) : tab === 'shared' ? !!en.pub : domainOf(en) === tab);
+function setGalleryTab(tab) {
+  galleryTab = tab;
+  sharedShown = SHARED_STEP;
+}
+for (const [id, icon, name] of GALLERY_TABS) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'gTab';
+  b.dataset.tab = id;
+  const ic = document.createElement('span');
+  ic.className = 'gTabIcon';
+  ic.setAttribute('aria-hidden', 'true');
+  ic.textContent = icon;
+  b.append(ic, name);
+  b.addEventListener('click', () => {
+    setGalleryTab(id);
+    renderGallery();
+    galleryEl.scrollTop = 0;
+    b.scrollIntoView({ block: 'nearest', inline: 'center' });
+  });
+  galleryTabsEl.append(b);
+}
+// a subject with nothing to show under the search and the filters has no tab
+function updateGalleryTabs(entries) {
+  const has = new Set(entries.flatMap(en => [domainOf(en), isMine(en) ? 'mine' : en.pub ? 'shared' : '']));
+  for (const b of galleryTabsEl.children) {
+    const id = b.dataset.tab;
+    b.setAttribute('aria-pressed', String(id === galleryTab));
+    b.hidden = id !== 'all' && id !== galleryTab && !has.has(id);
+  }
+}
 document.querySelectorAll('#galleryLevels .gLvlBtn').forEach(b =>
   b.addEventListener('click', () => {
     galleryLevelFilter = b.dataset.lvl === 'parts' ? 'parts' : Number(b.dataset.lvl) || 0;
@@ -69151,12 +69258,13 @@ function renderGallery() {
   if (galleryEl.classList.contains('picking')) return progRenderPick();
   const q = gallerySearchEl.value.trim();
   const every = everyEntry(), allEntries = every.filter(en => !isRemoved(en));
-  const passes = en => (!checkedOnly || isChecked(en)) && (!q || en.name.includes(q) || (en.topic || '').includes(q)) &&
+  const domainName = en => (GALLERY_DOMAINS.find(d => d[0] === domainOf(en)) || ['', '', ''])[2];
+  const passes = en => (!checkedOnly || isChecked(en)) && (!q || en.name.includes(q) || (en.topic || '').includes(q) || domainName(en).includes(q)) &&
     (galleryLevelFilter === 'parts' ? hasParts(en) : !galleryLevelFilter || !en.level || en.level === galleryLevelFilter);
-  const removedEntries = adminOn ? every.filter(en => isRemoved(en) && passes(en)) : [];
+  const removedEntries = adminOn ? every.filter(en => isRemoved(en) && passes(en) && inGalleryTab(en, galleryTab)) : [];
   const hiddenEntries = allEntries.filter(en => {
     const k = entryKey(en);
-    return k && hiddenKeys.has(k) && (!checkedOnly || isChecked(en));
+    return k && hiddenKeys.has(k) && (!checkedOnly || isChecked(en)) && inGalleryTab(en, galleryTab);
   });
   const entries = allEntries
     .filter(en => { const k = entryKey(en); return !(k && hiddenKeys.has(k)); })
@@ -69165,22 +69273,33 @@ function renderGallery() {
   coverWaiting.clear();
   gallerySectionsEl.innerHTML = '';
   let shown = 0;
-  // what people built comes first: my models, then everyone's
-  for (const g of [4, 7, 8, 9, 6, 5, 0, 1, 2, 3].map(i => GALLERY_GROUPS[i])) {
-    let inGroup = entries.filter(en => en.group === g), more = 0;
+  updateGalleryTabs(entries);
+  // everything: what people built comes first (my models, then everyone's),
+  // then subject by subject. One subject: the ready-made models by their
+  // group, and between them my models first and everyone's last
+  const order = [4, 8, 9, 10, 6, 5, 0, 1, 2, 3, 7].map(i => GALLERY_GROUPS[i]);
+  const ofGroups = list => order.flatMap(g => list.filter(en => en.group === g));
+  const built = en => isMine(en) || !!en.pub;
+  const sections = (galleryTab === 'all'
+    ? [[GALLERY_GROUPS[4], entries.filter(isMine)], [GALLERY_GROUPS[7], entries.filter(en => en.pub)],
+      ...GALLERY_DOMAINS.map(d => [d[1] + ' ' + d[2], ofGroups(entries.filter(en => !built(en) && domainOf(en) === d[0]))])]
+    : [[GALLERY_TABS.find(t => t[0] === galleryTab).slice(1).join(' '), ofGroups(entries.filter(en => inGalleryTab(en, galleryTab)))]]);
+  for (const [g, all] of sections) {
+    let inGroup = all, more = 0;
     if (!inGroup.length) continue;
-    if (g === GALLERY_GROUPS[7] && inGroup.length > sharedShown) {
-      more = inGroup.length - sharedShown;
-      inGroup = inGroup.slice(0, sharedShown);
+    const pubs = inGroup.filter(en => en.pub);
+    if (pubs.length > sharedShown) {
+      more = pubs.length - sharedShown;
+      inGroup = inGroup.slice(0, inGroup.length - more);     // everyone's are last
     }
     const title = document.createElement('div');
     title.className = 'gSectionTitle';
     title.textContent = g;
     const grid = document.createElement('div');
     grid.className = 'gGrid';
-    let topic = '';
+    let sub = new Set(inGroup.map(en => en.group)).size > 1 ? '' : null;     // one group needs no line of its own
     for (const en of inGroup) {
-      if (en.topic && en.topic !== topic) grid.append(pEl('div', { cls: 'gTopic' }, topic = en.topic));
+      if (sub !== null && en.group !== sub) grid.append(pEl('div', { cls: 'gTopic' }, sub = en.group));
       // a div, not a <button>: the card carries two real buttons of
       // its own (item 10), and buttons cannot nest inside a button
       const card = document.createElement('div');
@@ -69398,7 +69517,8 @@ function openGallery(adding) {
 function closeGallery() { galleryEl.classList.remove('open'); }
 document.getElementById('galleryBtn').addEventListener('click', openGallery);
 document.getElementById('galleryBack').addEventListener('click', closeGallery);
-gallerySearchEl.addEventListener('input', renderGallery);
+// a search looks in every subject
+gallerySearchEl.addEventListener('input', () => { setGalleryTab('all'); renderGallery(); galleryTabsEl.scrollLeft = 0; });
 
 document.getElementById('addModelBtn').addEventListener('click', () => openGallery(true));
 // one single Clics in the chosen colour, placed like a model
