@@ -68326,7 +68326,7 @@ function resolveSharedEntry() {
 // whatever it carries — the LED drawing, sequences, spring }.
 function partOf(cp, r, c) {
   const o = { type: cp.type, r: r, c: c };
-  for (const k of ['orient', 'rot', 'color', 'led', 'out']) if (cp[k] !== undefined) o[k] = cp[k];
+  for (const k of ['orient', 'rot', 'color', 'led']) if (cp[k] !== undefined) o[k] = cp[k];
   copySeqs(cp, o);
   return o;
 }
