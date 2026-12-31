@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="73">
+<meta name="site-version" content="74">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -1341,20 +1341,34 @@
     border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); touch-action: manipulation; }
   #partBar button:disabled { opacity: .4; cursor: default; }
   #partSides, #partBtns { display: flex; gap: 5px; align-items: center; }
+  #partActs, #partSpring { display: none; gap: 5px; align-items: stretch; }
+  #partActs.show, #partSpring.show { display: flex; }
+  #partActs button { flex: 1 1 0; min-height: 48px; padding: 2px; font-size: 12.5px; line-height: 1.15; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; }
+  #partActs button[hidden] { display: none; }
+  #partActs button[aria-pressed="true"] { background: var(--ui-blue); border-color: var(--ui-blue); color: #fff; }
+  #partActs span[aria-hidden] { font-size: 17px; }
+  #partSpring { justify-content: center; }
+  #partSpring button { flex: 0 0 48px; min-height: 40px; font-size: 20px; }
+  #partSpringText { align-self: center; min-width: 9em; text-align: center; font-weight: 700; }
+  #partBar #partAll { display: none; }
   #partSides button { flex: 1 1 0; min-height: 40px; padding: 2px; font-size: 13px; }
   #partBtns button { flex: 1 1 0; min-height: 44px; }
-  #partList { display: flex; gap: 6px; overflow-x: auto; touch-action: pan-x; padding-bottom: 2px; }
-  #partList button { flex: 0 0 76px; min-height: 64px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    font-size: 12px; line-height: 1.15; }
-  #partList img { width: 32px; height: 30px; object-fit: contain; }
+  #partList { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; max-height: max(62px, min(42vh, 100vh - 300px)); overflow: hidden auto; touch-action: pan-y; }
+  #partList button { min-height: 56px; padding: 2px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    font-size: 11.5px; line-height: 1.1; }
+  #partList img { width: 30px; height: 26px; object-fit: contain; }
+  #partList .partSign { font-size: 21px; line-height: 26px; }
   #partList button.sel { background: var(--ui-blue); border-color: var(--ui-blue); color: #fff; }
+  /* on a phone the list folds away once something is chosen, so that the model has room */
+  @media (max-width: 599px), (max-height: 520px) { #partBar.folded #partList { display: none; } #partBar.folded #partAll { display: block; } }
   #partColors { display: none; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
   #partColors.show { display: grid; }
   #partColors .swatch { width: 100%; min-width: 0; min-height: 34px; padding: 0; font-size: 0; border: 1.5px solid rgba(16, 42, 67, .18); border-radius: 9px; }
   #partBar #partRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
   #partBar #partDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
-  @media (min-width: 600px) { #partBar { inset: auto auto 14px 14px; width: 356px; }
-    #partList { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: 34vh; overflow: hidden auto; touch-action: pan-y; } }
+  @media (min-width: 600px) { #partBar { inset: auto auto 14px 14px; width: 404px; }
+    #partList { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } #partList button { font-size: 12.5px; } }
   #sidePanel #editModes #faceModeBtn { flex: 1 0 100%; }
   .instrOpen { margin: .4em 0 0; padding: 0; list-style: none; color: #33475c; }
   .instrOpen b { display: inline-block; min-width: 1.3em; margin-inline-end: .3em; padding: 0 .25em; border-radius: 1em;
@@ -2354,7 +2368,9 @@
     <div id="partSides" role="group" aria-label="הצג את הדגם מצד אחר"></div>
     <div id="partList" role="group" aria-label="בחירת רכיב"></div>
     <div id="partColors" role="group" aria-label="צבע המנורה"></div>
-    <div id="partBtns"><button id="partDone">✓ סיום</button><button id="partTurn">🔄 סובב</button><button id="partRemove">🗑 הסר</button><button id="partUndo">↩ חזור</button></div>
+    <div id="partSpring" role="group" aria-label="אורך הקפיץ"><button id="partSpringLess" aria-label="קפיץ קצר יותר">−</button><span id="partSpringText"></span><button id="partSpringMore" aria-label="קפיץ ארוך יותר">+</button></div>
+    <div id="partActs" role="group" aria-label="מה לעשות עם הרכיב"><button id="partTurn"><span aria-hidden="true">🔄</span>סובב</button><button id="partFlip"><span aria-hidden="true">⇅</span>הפוך</button><button id="partOver"><span aria-hidden="true">↪️</span>לצד השני</button><button id="partMove"><span aria-hidden="true">✋</span>הזז</button><button id="partLoose"><span aria-hidden="true">✂️</span><span id="partLooseText"></span></button><button id="partRemove"><span aria-hidden="true">🗑</span>הסר</button></div>
+    <div id="partBtns"><button id="partDone">✓ סיום</button><button id="partAll">▦ כל הרכיבים</button><button id="partUndo">↩ חזור</button></div>
   </div>
   <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
     <div id="faceMsg" aria-live="polite"></div>
@@ -2383,6 +2399,7 @@
     <div class="paintRowLabel">רכיבים אלקטרוניים</div>
     <div id="compBar">
       <button data-comp="turn"><span class="turnIcon" aria-hidden="true">🔄</span><span>סובב רכיב</span></button>
+      <button data-comp="flip"><span class="turnIcon" aria-hidden="true">⇅</span><span>הפוך רכיב</span></button>
       <button data-comp="select"><span class="turnIcon" aria-hidden="true">✋</span><span>הזז רכיב</span></button>
       <button data-comp="controller"><img class="compIcon" data-comp-icon="controller" alt=""><span>בקר 2×2</span></button>
       <button data-comp="motor"><img class="compIcon" data-comp-icon="motor" alt=""><span>מנוע 2×1</span></button>
@@ -2424,8 +2441,9 @@
         <button data-move="right" aria-label="הזז רכיב ימינה">▶</button>
         <button data-turn="-1" aria-label="סובב רכיב נגד כיוון השעון">↺</button>
         <button data-turn="1" aria-label="סובב רכיב עם כיוון השעון">↻</button>
+        <button data-flip="1" aria-label="הפוך רכיב" title="הפוך רכיב">⇅</button>
       </span>
-      <span class="moHint keysHint">במקלדת: חצים מזיזים · Shift עם חץ ימינה או שמאלה מסובב</span>
+      <span class="moHint keysHint">במקלדת: חצים מזיזים · Shift עם חץ ימינה או שמאלה מסובב, למעלה או למטה הופך</span>
     </div>
     <div id="layerBar">
       <button id="layerPrev" aria-label="שכבה קודמת" title="שכבה קודמת">‹</button>
@@ -59827,6 +59845,7 @@ function normalizeLampSeq(v) {
 }
 function framePixels(f) { return [...f.pixels].map(ch => ch === '1'); }
 function cleanSeqs(cp) {
+  if (!motorOut(cp)) delete cp.out;
   if (springLenOf(cp)) cp.spring = springLenOf(cp); else delete cp.spring;
   const ls = cp.type === 'controller' ? normalizeLedSeq(cp.ledSeq) : null;
   const ps = cp.type === 'lamp' ? normalizeLampSeq(cp.lampSeq) : null;
@@ -59840,11 +59859,25 @@ function cleanSeqs(cp) {
   } else delete cp.lampSeq;
 }
 function copySeqs(from, to) {
+  if (motorOut(from)) to.out = motorOut(from);
   if (springLenOf(from)) to.spring = springLenOf(from);
   if (from.ledSeq) to.ledSeq = JSON.parse(JSON.stringify(from.ledSeq));
   if (from.lampSeq) to.lampSeq = JSON.parse(JSON.stringify(from.lampSeq));
 }
 function secText(ms) { return ms / 1000 + ' שנ׳'; }
+// The end a flipped motor's output is on: -1 = the first column / top
+// cell, 1 = the other one, 0 = the usual choice (motorMount). A wheel or
+// a rotating part on the motor decides before it.
+function motorOut(o) {
+  return o && (o.type || o.comp) === 'motor' && (o.out === 1 || o.out === -1) ? o.out : 0;
+}
+// the same end after the motor made q quarter turns clockwise, and in a
+// mirror ('v' = left and right change places, 'h' = up and down)
+function turnedOut(cp, q) {
+  const at = ((cp.orient === 'h' ? 1 : 0) + (cp.out === 1 ? 2 : 0) + q + 4) % 4;
+  return at > 1 ? 1 : -1;
+}
+function mirroredOut(cp, axis) { return (axis === 'v') === (cp.orient !== 'h') ? -cp.out : cp.out; }
 // the sequence in words, for the instructions page
 function seqTextOf(cp) {
   if (springLenOf(cp)) return 'עם קפיץ ספירלה באורך ' + springLenOf(cp);
@@ -60169,11 +60202,13 @@ function compPicAround(list, cp, cells) {
   const on = list.find(x => AXLE_PARTS.includes(x.type) && motorCovering(list, x.r, x.c) === cp);
   if (cp.orient === 'h') {           // the far end is the lower cell
     if (on) return { out: on.r === cp.r ? 1 : -1 };
+    if (motorOut(cp)) return { out: cp.out };
     return { out: cells(cp.r + 1, cp.c) && !cells(cp.r, cp.c) ? 1 : -1 };
   }
   const by = on || list.find(x => x.type === 'turntable' && !motorCovering(list, x.r, x.c) &&
     x.r === cp.r + 1 && x.c >= cp.c && x.c < cp.c + 2);
   if (by) return { out: by.c === cp.c ? -1 : 1 };
+  if (motorOut(cp)) return { out: cp.out };
   return { out: cells(cp.r, cp.c) && !cells(cp.r, cp.c + 1) ? 1 : -1 };
 }
 // what turns on a motor's output is drawn in front of it
@@ -60458,6 +60493,45 @@ function turnComp(cp, step) {
   updateCounts();
   return { ok: true, msg: COMP_DEFS[cp.type].name + (cp.type === 'gripper' ? ' סובבו' : ' סובב') + (step < 0 ? ' ↺' : ' ↻') };
 }
+// "הפוך רכיב" (ברוך, 30.12: "אפשרות להפוך רכיבים לא רק לסובב"): the
+// part is the other way round in its own place. A motor gets its output
+// at its other end, with whatever is mounted on it; a single Clics
+// goes to the opposite side; the rest stand upside down.
+function flipCompAt(r, c) {
+  let cp = compAt(r, c);
+  if (cp && cp.type !== 'motor') cp = motorCovering(components, r, c) || cp;
+  if (!cp) return { ok: false, msg: 'לחץ על רכיב בלוח כדי להפוך אותו' };
+  return flipComp(cp);
+}
+function oppositeFace(f) { return f[0] + (f[1] === '+' ? '-' : '+'); }
+function flipComp(cp) {
+  let msg = COMP_DEFS[cp.type].name + ' התהפך';
+  if (isTile(cp)) {
+    cp.face = oppositeFace(tileFace(cp));
+    msg = 'הקליקס עבר לפאה ה' + FACE_NAMES[cp.face];
+  } else if (cp.type === 'motor') {
+    const on = components.find(o => AXLE_PARTS.includes(o.type) && motorCovering(components, o.r, o.c) === cp);
+    if (on) {
+      const moved = Object.assign({}, on, cp.orient === 'h' ? { r: 2 * cp.r + 1 - on.r } : { c: 2 * cp.c + 1 - on.c });
+      if (!validComp(moved) || components.some(o => o !== on && rectsOverlap(compRectOf(moved), compRectOf(o)) && !pairCompatible(moved, o)))
+        return { ok: false, msg: 'אין מקום להפוך את המנוע כאן' };
+      on.r = moved.r;
+      on.c = moved.c;
+    } else {
+      const end = compPicAround(components, cp, (r, c) => board[r] && board[r][c]).out;
+      if (cp.orient !== 'h' && components.some(o => o.type === 'turntable' && !motorCovering(components, o.r, o.c) &&
+          o.r === cp.r + 1 && o.c >= cp.c && o.c < cp.c + 2))
+        return { ok: false, msg: 'הציר של המנוע מחובר לחלק המסובב שמעליו' };
+      cp.out = -end;
+    }
+    msg = 'המנוע התהפך, הציר שלו בקצה השני';
+  } else if (TURNABLE.has(cp.type) && !turnsByOrient(cp)) setCompRot(cp, compRot(cp) + 2);
+  else return { ok: false, msg: 'הרכיב הזה נראה אותו דבר גם הפוך' };
+  saveBoard();
+  renderBoard();
+  updateCounts();
+  return { ok: true, msg: msg };
+}
 // ----- select + move one component (Baruch, 29.12: "לבחור רכיב
 // ולהזיז אותו משבצות או לסובב אותו עם החצים במקלדת") -----
 function selectCompAt(r, c) {
@@ -60513,6 +60587,14 @@ function turnSelected(step) {
   pushUndoIfChanged(snap);
   selMessage(res.msg, !res.ok);
 }
+function flipSelected() {
+  const cp = selectedComp();
+  if (!cp) return;
+  const snap = snapshotState();
+  const res = flipComp(cp);
+  pushUndoIfChanged(snap);
+  selMessage(res.msg, !res.ok);
+}
 function selMessage(msg, warn) {
   paintCountEl.textContent = msg;
   paintCountEl.classList.toggle('warn', !!warn);
@@ -60520,6 +60602,7 @@ function selMessage(msg, warn) {
 const MOVE_DIRS = { up: [1, 0], down: [-1, 0], left: [0, -1], right: [0, 1] };
 document.querySelectorAll('#compMoveRow button').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.move) moveSelected(...MOVE_DIRS[b.dataset.move]);
+  else if (b.dataset.flip) flipSelected();
   else turnSelected(Number(b.dataset.turn));
 }));
 // Arrows move the selected component, Shift + right/left turns it.
@@ -60537,6 +60620,7 @@ window.addEventListener('keydown', e => {
   if (!dir) { selComp = null; renderBoard(); }
   else if (!e.shiftKey) moveSelected(...MOVE_DIRS[dir]);
   else if (dir === 'right' || dir === 'left') turnSelected(dir === 'right' ? 1 : -1);
+  else flipSelected();
 }, true);
 function placeComp(type, r, c) {
   // Session 15: tapping a PLACED motor with the motor tool flips its
@@ -60944,9 +61028,9 @@ function paintAt(x, y, isDown) {
     if (isDown) selectCompAt(r, c);
     return;
   }
-  if (paintTool === 'turn') {
+  if (paintTool === 'turn' || paintTool === 'flip') {
     if (isDown) {
-      const res = turnCompAt(r, c);
+      const res = paintTool === 'turn' ? turnCompAt(r, c) : flipCompAt(r, c);
       const pc = document.getElementById('paintCount');
       pc.textContent = res.msg;
       pc.classList.toggle('warn', !res.ok);
@@ -61266,6 +61350,7 @@ function refreshPalettes() {
     b.classList.toggle('sel', (paintTool === 'comp' && b.dataset.comp === compType) ||
                               (paintTool === 'rope' && b.dataset.comp === 'rope') ||
                               (paintTool === 'turn' && b.dataset.comp === 'turn') ||
+                              (paintTool === 'flip' && b.dataset.comp === 'flip') ||
                               (paintTool === 'select' && b.dataset.comp === 'select') ||
                               (paintTool === 'led' && b.dataset.comp === 'led') ||
                               (paintTool === 'spring' && b.dataset.comp === 'spring') ||
@@ -61297,12 +61382,12 @@ function setCompTool(type) {
     selMessage('לחץ על רכיב בלוח כדי לבחור אותו');
     return;
   }
-  if (type === 'turn') {
+  if (type === 'turn' || type === 'flip') {
     // session 33: not a placed component — tapping a placed one turns it
-    paintTool = 'turn';
+    paintTool = type;
     refreshPalettes();
     const pc = document.getElementById('paintCount');
-    pc.textContent = 'לחץ על רכיב בלוח כדי לסובב אותו';
+    pc.textContent = 'לחץ על רכיב בלוח כדי ' + (type === 'turn' ? 'לסובב' : 'להפוך') + ' אותו';
     pc.classList.remove('warn');
     return;
   }
@@ -64117,6 +64202,7 @@ function motorMount(set, motor) {
     : { col: mc.col + (end === 1 ? 1 : 0), row: mc.row };
   const cubeIn = end => { const c = cellAt(end); return !!setCube(set, c.col, c.row, mc.layer); };
   if (!cell && cubeIn(-1) && !cubeIn(1)) outEnd = 1;
+  if (!cell && motorOut(motor)) outEnd = motor.out;       // flipped by hand
   const open = !cubeIn(outEnd);
   return { outEnd: outEnd, part: part, above: above, out: cellAt(outEnd), open: open,
     recessed: open && cubeIn(-outEnd) && !above };
@@ -64295,6 +64381,7 @@ function mountComps(set) {
     if (cp.type === 'lamp' && normalizeLampSeq(cp.lampSeq)) mesh.userData.lampSeq = normalizeLampSeq(cp.lampSeq);
     if (springLenOf(cp)) mesh.userData.spring = springLenOf(cp);
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
+    if (motorOut(cp)) mesh.userData.out = cp.out;
     if (LIES.has(cp.type) && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
     if (compRot(cp)) mesh.userData.rot = compRot(cp);
@@ -65362,20 +65449,45 @@ const FEMALE_PARTS = new Set(['lamp']);
 const partLine = new THREE.LineSegments(new THREE.BufferGeometry(), soloLine.material);
 partLine.renderOrder = 11;
 partLine.raycast = () => {};
-for (const [type, def] of Object.entries(COMP_DEFS)) {
-  if (type === 'tile') continue;       // it has a button of its own
+// Everything the board's own bar has (ברוך, 30.12: "כל הרכיבים כמו בלוח
+// צביעה"), in the same order: parts, and tools that work on a part.
+const PART_TOOLS = {
+  spring: { name: 'קפיץ ספירלה', hint: 'קפיץ: לחצו על חלק מסובב, על מנוע או על קובייה' },
+  rope: { name: 'חבל', sign: '🪢', hint: 'חבל: לחצו על מנוע, ואז על מה שהוא ירים' },
+  led: { name: 'מסך לד', sign: '🖥️', hint: 'מסך לד: לחצו על בקר כדי לצייר עליו' },
+  lampseq: { name: 'רצף מנורה', sign: '🚦', hint: 'רצף מנורה: לחצו על מנורה' },
+  tile: { name: 'קליקס בודד', sign: '➕' }
+};
+let partMoving = false;            // the next tap says where the picked part goes
+for (const type of ['controller', 'motor', 'wheel', 'bigwheel', 'sensor', 'dist', 'colorsensor', 'tilt', 'mic', 'buttonmod',
+  'gripper', 'lamp', 'turntable', 'spring', 'rope', 'led', 'lampseq', 'tile']) {
+  const def = PART_TOOLS[type] || COMP_DEFS[type];
   const b = document.createElement('button');
   b.dataset.part = type;
-  const img = document.createElement('img'), t = document.createElement('span');
-  img.alt = '';
-  if (COMP_ICONS[type]) img.src = COMP_ICONS[type];
+  const img = document.createElement(def.sign ? 'span' : 'img'), t = document.createElement('span');
+  if (def.sign) {
+    img.className = 'partSign';
+    img.setAttribute('aria-hidden', 'true');
+    img.textContent = def.sign;
+  } else {
+    img.alt = '';
+    if (COMP_ICONS[type]) img.src = COMP_ICONS[type];
+  }
   t.textContent = def.name;
   b.append(img, t);
-  b.addEventListener('click', () => {
-    partType = partType === type ? null : type;
-    pickPart(null);
-  });
+  b.addEventListener('click', () => choosePart(type));
   document.getElementById('partList').append(b);
+}
+function choosePart(type) {
+  if (type === 'tile') { addSolo(); return; }        // it has a window of its own
+  const mesh = partPicked, u = mesh && mesh.userData;
+  partType = partType === type ? null : type;
+  // a tool chosen while its part is picked works on it at once
+  if (partType === 'led' && u && u.comp === 'controller') editPicked(mesh);
+  else if (partType === 'lampseq' && u && u.comp === 'lamp') editPicked(mesh);
+  else if (partType === 'spring' && u && (u.comp === 'turntable' || u.comp === 'motor')) springOnPart(mesh);
+  else if (partType === 'rope' && u && u.comp === 'motor') pickRopeMotor(mesh);
+  else pickPart(null);
 }
 const PART_VIEWS = [['y+', 'קדימה'], ['x+', 'ימין'], ['y-', 'אחור'], ['x-', 'שמאל'], ['z+', 'למעלה'], ['z-', 'למטה']];
 for (const [face, name] of PART_VIEWS) {
@@ -65429,6 +65541,7 @@ function viewSide(face) {
 function pickPart(mesh, msg) {
   partLine.removeFromParent();
   partPicked = mesh;
+  partMoving = false;
   if (mesh) {
     mesh.geometry.computeBoundingBox();
     const b = mesh.geometry.boundingBox, size = b.getSize(new THREE.Vector3()).addScalar(PITCH * 0.1);
@@ -65452,11 +65565,21 @@ function refreshPartBar(msg) {
     b.setAttribute('aria-pressed', b.dataset.part === partType);
   });
   document.getElementById('partColors').classList.toggle('show', u ? u.comp === 'lamp' : partType === 'lamp');
+  const rope = u && paintRopes.some(x => x.motorMesh === partPicked), spring = u && springLenOf(u);
+  document.getElementById('partActs').classList.toggle('show', !!u);
   document.getElementById('partTurn').disabled = !u || !canTurnPart(u);
-  document.getElementById('partRemove').disabled = !u;
+  document.getElementById('partFlip').disabled = !u || !canFlipPart(u);
+  document.getElementById('partMove').setAttribute('aria-pressed', partMoving);
+  document.getElementById('partLoose').hidden = !rope && !spring;
+  document.getElementById('partLooseText').textContent = rope ? 'בלי חבל' : 'בלי קפיץ';
+  document.getElementById('partSpring').classList.toggle('show', !!spring || (!u && partType === 'spring'));
+  document.getElementById('partSpringText').textContent = 'קפיץ: ' + (spring || springLen) + ' קוביות';
+  document.getElementById('partSpringLess').disabled = (spring || springLen) <= SPRING_MIN;
+  document.getElementById('partSpringMore').disabled = (spring || springLen) >= SPRING_MAX;
+  partBarEl.classList.toggle('folded', !!u || !!partType);
   document.getElementById('partMsg').textContent = msg || (u
     ? COMP_DEFS[u.comp].name + ' בפאה ה' + FACE_NAMES[partFace(u)]
-    : partType ? COMP_DEFS[partType].name + ': לחצו על פאה של קובייה'
+    : PART_TOOLS[partType] ? PART_TOOLS[partType].hint : partType ? COMP_DEFS[partType].name + ': לחצו על פאה של קובייה'
     : 'בחרו רכיב כדי להוסיף, או לחצו על רכיב בדגם');
 }
 // the parts of a set as the board's own rectangles, on one side
@@ -65530,26 +65653,22 @@ function newPartExtras(type) {
   return type === 'motor' || LIES.has(type) ? { orient: 'v' }
     : type === 'lamp' ? { color: DATA.colors[selectedColor] ? selectedColor : 'yellow' } : {};
 }
-function addPart(cp) {
-  editParts(set => { set.comps.push(cp); return cp; }, COMP_DEFS[cp.type].name + (cp.type === 'gripper' ? ' נוספו' : FEMALE_PARTS.has(cp.type) ? ' נוספה' : ' נוסף') + ' בפאה ה' + FACE_NAMES[partFace(cp)]);
+function addPart(cp, msg) {
+  editParts(set => { set.comps.push(cp); return cp; }, msg || COMP_DEFS[cp.type].name + (cp.type === 'gripper' ? ' נוספו' : FEMALE_PARTS.has(cp.type) ? ' נוספה' : ' נוסף') + ' בפאה ה' + FACE_NAMES[partFace(cp)]);
 }
 function handlePartTap(hits) {
   const hit = hits[0], u = hit.object.userData;
   if (u.hole) { showToast('הפאה הזאת הוסרה. החזירו אותה כדי לחבר אליה רכיב'); return; }
   const mesh = u.spring === true ? hit.object.parent : u.comp ? hit.object : null;
   const others = serializePaintModel().comps;
+  if (partMoving && partPicked && mesh !== partPicked) { movePartTo(hit, mesh); return; }
   if (mesh) {
     const face = partFace(u), i = paintCompMeshes.indexOf(mesh);
+    if (PART_TOOLS[partType]) { usePartTool(mesh); return; }
     if (u.comp === 'motor' && AXLE_PARTS.includes(partType)) {
       // onto the motor's axle, at the end that was tapped
-      const m = partRect(others[i]), d = compDims(others[i]), p = facePoint(face, hit.point);
-      const taken = others.some(o => AXLE_PARTS.includes(o.type) && partFace(o) === face &&
-        partRect(o).layer === m.layer && pairCompatible(partRect(o), m));
-      if (taken) { showToast('כבר יש חלק על הציר של המנוע הזה'); return; }
-      const col = m.c + Math.max(0, Math.min(d.w - 1, Math.round(p.x / PITCH - m.c)));
-      const row = m.r + Math.max(0, Math.min(d.h - 1, Math.floor(p.z / PITCH - m.r)));
-      const cp = partAt(partType, face, col, row, m.layer);
-      if (!partFits(cp, others)) { showToast('אין כאן מקום פנוי'); return; }
+      const cp = onAxle(partType, others[i], others, hit.point);
+      if (!cp) return;
       addPart(cp);
       return;
     }
@@ -65557,15 +65676,261 @@ function handlePartTap(hits) {
     return;
   }
   if (!partType) { showToast('קודם בחרו רכיב מהרשימה'); return; }
+  if (partType === 'rope') { ropeToCube(u); return; }
+  if (partType === 'led' || partType === 'lampseq') { showToast(PART_TOOLS[partType].hint); return; }
+  const face = tappedSide(hit);
+  if (!face) return;
+  if (partType === 'spring') {            // no rotating part here yet: it comes with the spring
+    if (face !== 'y+') { showToast(SPRING_FRONT); return; }
+    const cp = bestPlace('turntable', face, onFaceGrid(face, u), cubePoint(hit, face), { spring: springLen }, others);
+    if (!cp) { showToast('אין כאן מקום פנוי לקפיץ'); return; }
+    addPart(cp, 'הקפיץ חובר');
+    return;
+  }
+  const cp = bestPlace(partType, face, onFaceGrid(face, u), cubePoint(hit, face), newPartExtras(partType), others);
+  if (!cp) { showToast('אין כאן מקום פנוי לרכיב הזה'); return; }
+  addPart(cp);
+}
+// the outer side of the cube that was tapped, or null
+function tappedSide(hit) {
   const face = hitFace(hit), v = [0, 0, 0];
   v['xyz'.indexOf(face[0])] = face[1] === '+' ? 1 : -1;
   const out = new THREE.Vector3(...v).transformDirection(hit.object.matrixWorld);
   // the inner side of an open cube, seen through its opening
-  if (out.dot(raycaster.ray.direction) > 0) { showToast('אפשר לחבר רכיב רק לצד החיצוני של הקובייה'); return; }
-  if (hit.object.userData.spinner && motorsOn) return;
-  const cp = bestPlace(partType, face, onFaceGrid(face, u), cubePoint(hit, face), newPartExtras(partType), others);
-  if (!cp) { showToast('אין כאן מקום פנוי לרכיב הזה'); return; }
-  addPart(cp);
+  if (out.dot(raycaster.ray.direction) > 0) { showToast('אפשר לחבר רכיב רק לצד החיצוני של הקובייה'); return null; }
+  return face;
+}
+// a wheel or a rotating part on the axle of this motor, at the end that
+// was tapped; null (and the reason on the screen) when it can't be there
+function onAxle(type, motor, others, point, more) {
+  const face = partFace(motor), m = partRect(motor), d = compDims(motor), p = facePoint(face, point);
+  if (axlePartOf(motor, others)) { showToast('כבר יש חלק על הציר של המנוע הזה'); return null; }
+  const col = m.c + Math.max(0, Math.min(d.w - 1, Math.round(p.x / PITCH - m.c)));
+  const row = m.r + Math.max(0, Math.min(d.h - 1, Math.floor(p.z / PITCH - m.r)));
+  const cp = partAt(type, face, col, row, m.layer, more);
+  if (!partFits(cp, others)) { showToast('אין כאן מקום פנוי'); return null; }
+  return cp;
+}
+function axlePartOf(motor, list) {
+  const m = partRect(motor), face = partFace(motor);
+  return list.find(o => AXLE_PARTS.includes(o.type) && partFace(o) === face &&
+    partRect(o).layer === m.layer && pairCompatible(partRect(o), m));
+}
+function motorOfPart(cp, list) {
+  return AXLE_PARTS.includes(cp.type) ? list.find(m => m.type === 'motor' && axlePartOf(m, list) === cp) : undefined;
+}
+// ----- tools on a part that is already there -----
+const SPRING_FRONT = 'קפיץ מתחבר רק בצד הקדמי של הדגם', ROPE_FRONT = 'חבל מתחבר רק למנוע בצד הקדמי של הדגם';
+function usePartTool(mesh) {
+  const type = mesh.userData.comp;
+  if (partType === 'spring' && (type === 'turntable' || type === 'motor')) springOnPart(mesh);
+  else if (partType === 'rope' && type === 'motor') pickRopeMotor(mesh);
+  else if ((partType === 'led' && type === 'controller') || (partType === 'lampseq' && type === 'lamp')) editPicked(mesh);
+  else showToast(PART_TOOLS[partType].hint);
+}
+// the LED picture or the lamp's colours, in the board's own editors
+function editPicked(mesh) {
+  pickPart(mesh);
+  dropTapClick();
+  const u = mesh.userData, cp = { type: u.comp };
+  if (u.led) cp.led = u.led;
+  if (u.lampColor) cp.color = u.lampColor;
+  copySeqs(u, cp);
+  if (cp.type === 'controller') openLedEditor(cp, mesh); else openLampEditor(cp, mesh);
+}
+function springOnPart(mesh) {
+  const u = mesh.userData, comps = serializePaintModel().comps;
+  let i = paintCompMeshes.indexOf(mesh);
+  if (u.face) { showToast(SPRING_FRONT); return; }
+  if (u.comp === 'motor') {
+    const on = axlePartOf(comps[i], comps);
+    if (on && on.type !== 'turntable') { showToast('כבר יש חלק על הציר של המנוע הזה'); return; }
+    if (!on) {
+      const m = partRect(comps[i]), end = motorMount({ comps: comps, face: 'y+' }, comps[i]).outEnd;
+      const h = comps[i].orient === 'h';
+      const cp = partAt('turntable', 'y+', m.c + (!h && end === 1 ? 1 : 0), m.r + (h && end !== 1 ? 1 : 0), m.layer, { spring: springLen });
+      if (!partFits(cp, comps)) { showToast('אין כאן מקום פנוי לקפיץ'); return; }
+      addPart(cp, 'הקפיץ חובר');
+      return;
+    }
+    i = comps.indexOf(on);
+  }
+  const s = turntableSpinners.find(x => x.mesh === paintCompMeshes[i]);
+  if (!springLenOf(comps[i]) && s) {
+    const at = carriedCell(s);
+    if (paintCubes.has(key3(at.gx, at.gy, at.gz))) { showToast('כבר מחובר משהו לחלק המסובב. הסירו אותו כדי לחבר קפיץ'); return; }
+  }
+  setSpring(i, springLen);
+}
+function setSpring(i, n) {
+  editParts(set => {
+    if (n) set.comps[i].spring = n; else delete set.comps[i].spring;
+    return set.comps[i];
+  }, n ? 'קפיץ באורך ' + n + ' קוביות' : 'הקפיץ הוסר');
+}
+function stepSpring(by) {
+  const now = partPicked && springLenOf(partPicked.userData), n = Math.max(SPRING_MIN, Math.min(SPRING_MAX, (now || springLen) + by));
+  springLen = n;
+  refreshSpringRow();
+  if (now) { if (n !== now) setSpring(paintCompMeshes.indexOf(partPicked), n); }
+  else refreshPartBar();
+}
+function pickRopeMotor(mesh) {
+  if (mesh.userData.face) { showToast(ROPE_FRONT); return; }
+  if (paintRopes.some(x => x.motorMesh === mesh)) { pickPart(mesh, 'למנוע הזה כבר יש חבל'); return; }
+  pickPart(mesh, 'המנוע נבחר. עכשיו לחצו על מה שהוא ירים');
+}
+// the rope's second end: this cube, with all the cubes joined to it
+function ropeToCube(u) {
+  const mesh = partPicked;
+  if (!mesh || mesh.userData.comp !== 'motor' || mesh.userData.face) { showToast('קודם לחצו על המנוע שמושך את החבל'); return; }
+  if (paintRopes.some(x => x.motorMesh === mesh)) { showToast('למנוע הזה כבר יש חבל'); return; }
+  const load = joinedCubes([u.gx, u.gy, u.gz]);
+  if (load.some(q => paintRopes.some(x => x.meshes.includes(paintCubes.get(key3(...q)))))) { showToast('החלק הזה כבר מחובר לחבל אחר'); return; }
+  const c = mesh.userData.cell, i = paintCompMeshes.indexOf(mesh);
+  editParts(set => {
+    (set.ropes = set.ropes || []).push({ motor: { layer: c.layer, r: c.row, c: c.col }, anchor: { layer: u.gz, r: u.gy, c: u.gx },
+      cells: load.map(q => ({ dl: q[2] - u.gz, dr: q[1] - u.gy, dc: q[0] - u.gx })) });
+    return set.comps[i];
+  }, 'החבל חובר · ' + (load.length === 1 ? 'קובייה אחת' : load.length + ' קוביות') + ' בעומס');
+}
+function joinedCubes(from) {
+  const seen = new Set([key3(...from)]), out = [from];
+  for (const q of out) for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
+    const n = q.map((v, k) => v + d[k]), key = key3(...n);
+    if (seen.has(key) || !paintCubes.has(key)) continue;
+    seen.add(key);
+    out.push(n);
+  }
+  return out;
+}
+function loosenPart() {
+  if (!partPicked) return;
+  const mesh = partPicked, i = paintCompMeshes.indexOf(mesh), k = paintRopes.findIndex(x => x.motorMesh === mesh);
+  if (k >= 0) editParts(set => { set.ropes.splice(k, 1); return set.comps[i]; }, 'החבל הוסר');
+  else if (springLenOf(mesh.userData)) setSpring(i, 0);
+}
+// ----- flipping and moving a part -----
+function canFlipPart(u) {
+  if (u.comp === 'motor' || (TURNABLE.has(u.comp) && !turnsByOrient(partAsComp(u)))) return true;
+  if (!AXLE_PARTS.includes(u.comp)) return false;
+  const comps = serializePaintModel().comps;         // a wheel on a motor: the two flip together
+  return !!motorOfPart(comps[paintCompMeshes.indexOf(partPicked)], comps);
+}
+function flipPart() {
+  if (!partPicked || !canFlipPart(partPicked.userData)) return;
+  const i = paintCompMeshes.indexOf(partPicked), comps = serializePaintModel().comps;
+  const cp = motorOfPart(comps[i], comps) || comps[i], k = comps.indexOf(cp);
+  if (cp.type !== 'motor') {
+    editParts(set => { setCompRot(set.comps[k], compRot(cp) + 2); return set.comps[k]; }, COMP_DEFS[cp.type].name + ' התהפך');
+    return;
+  }
+  const on = axlePartOf(cp, comps), msg = 'המנוע התהפך, הציר שלו בקצה השני';
+  if (on) {
+    const m = partRect(cp), w = partRect(on), j = comps.indexOf(on);
+    const to = partAt(on.type, partFace(on), cp.orient === 'h' ? w.c : 2 * m.c + 1 - w.c, cp.orient === 'h' ? 2 * m.r + 1 - w.r : w.r, w.layer, bare(on));
+    if (!partFits(to, comps.filter(o => o !== on))) { showToast('אין מקום להפוך את המנוע כאן'); return; }
+    editParts(set => { set.comps[j] = to; return set.comps[i]; }, msg);
+    return;
+  }
+  const mount = motorMount(faceSets({ comps: comps })[partFace(cp)], cp);
+  if (mount.above) { showToast('הציר של המנוע מחובר לחלק המסובב שמעליו'); return; }
+  editParts(set => { set.comps[k].out = -mount.outEnd; return set.comps[k]; }, msg);
+}
+// what a part carries, without its place
+function bare(cp) {
+  const o = Object.assign({}, cp);
+  for (const k of ['type', 'x', 'y', 'z', 'face']) delete o[k];
+  return o;
+}
+// The new places of a part, and of the part on its axle, in one step.
+// moves: [[the old record, the new one], …]. Ropes follow their motor.
+function putParts(moves, pick, msg) {
+  const now = serializePaintModel(), rest = now.comps.filter(o => !moves.some(m => m[0].i === now.comps.indexOf(o)));
+  if (!moves.every(m => partFits(m[1], rest))) return false;
+  editParts(set => {
+    for (const [was, to] of moves) {
+      if (was.cp.type === 'motor') {
+        const a = partRect(was.cp), b = partRect(to), d = compDims(was.cp);
+        for (const x of set.ropes || []) if (partFace(was.cp) === 'y+' && x.motor.layer === a.layer &&
+            x.motor.r >= a.r && x.motor.r < a.r + d.h && x.motor.c >= a.c && x.motor.c < a.c + d.w)
+          x.motor = { layer: b.layer, r: b.r, c: b.c };
+      }
+      set.comps[was.i] = to;
+    }
+    return set.comps[pick];
+  }, msg);
+  return true;
+}
+// a rope and a spring work on the front only
+function heldInFront(mesh, list) {
+  if (paintRopes.some(x => list.some(m => paintCompMeshes[m.i] === x.motorMesh))) showToast(ROPE_FRONT);
+  else if (list.some(m => springLenOf(m.cp))) showToast(SPRING_FRONT);
+  else return false;
+  return true;
+}
+function movePartTo(hit, onto) {
+  const comps = serializePaintModel().comps, i = paintCompMeshes.indexOf(partPicked), cp = comps[i];
+  const others = comps.filter(o => o !== cp), name = COMP_DEFS[cp.type].name;
+  const again = () => { partMoving = true; refreshPartBar('לחצו על המקום החדש של: ' + name); };
+  if (onto) {
+    const m = comps[paintCompMeshes.indexOf(onto)];
+    if (m.type !== 'motor' || !AXLE_PARTS.includes(cp.type)) { showToast('לחצו על פאה פנויה של קובייה'); return; }
+    if (partFace(m) !== 'y+' && heldInFront(partPicked, [{ i: i, cp: cp }])) return;
+    const to = onAxle(cp.type, m, others, hit.point, bare(cp));
+    if (to) putParts([[{ i: i, cp: cp }, to]], i, name + ': הועבר למנוע');
+    return;
+  }
+  const face = tappedSide(hit);
+  if (!face) return;
+  // a motor takes along what is mounted on its axle
+  const on = cp.type === 'motor' ? axlePartOf(cp, comps) : null;
+  const group = [{ i: i, cp: cp }].concat(on ? [{ i: comps.indexOf(on), cp: on }] : []);
+  if (face !== 'y+' && heldInFront(partPicked, group)) return;
+  const to = bestPlace(cp.type, face, onFaceGrid(face, hit.object.userData), cubePoint(hit, face), bare(cp), others.filter(o => o !== on));
+  const moves = to ? [[group[0], to]] : [];
+  if (to && on) {
+    const a = partRect(cp), b = partRect(to), w = partRect(on);
+    moves.push([group[1], partAt(on.type, face, b.c + w.c - a.c, b.r + w.r - a.r, b.layer, bare(on))]);
+  }
+  if (!to || !putParts(moves, i, name + ': עכשיו בפאה ה' + FACE_NAMES[face])) { showToast('אין כאן מקום פנוי לרכיב הזה'); again(); }
+}
+// "לצד השני": straight through the model, to the opposite side of the
+// cubes it is on
+function partToOtherSide() {
+  if (!partPicked) return;
+  const comps = serializePaintModel().comps, i = paintCompMeshes.indexOf(partPicked), cp = comps[i];
+  const mate = cp.type === 'motor' ? axlePartOf(cp, comps) : motorOfPart(cp, comps);
+  const group = [{ i: i, cp: cp }].concat(mate ? [{ i: comps.indexOf(mate), cp: mate }] : []);
+  if (heldInFront(partPicked, group)) return;
+  const face = partFace(cp), to = oppositeFace(face), rest = comps.filter(o => o !== cp && o !== mate);
+  // the cells of each part, seen from the other side
+  const seen = group.map(({ cp: o }) => {
+    const p = partRect(o), d = o.type === 'bigwheel' ? { w: 1, h: 1 } : compDims(o), cells = [];
+    for (let a = 0; a < d.w; a++) for (let b = 0; b < d.h; b++) {
+      const q = faceCell(face, p.c + a, p.r + b, p.layer);
+      cells.push(onFaceGrid(to, { gx: q[0], gy: q[1], gz: q[2] }));
+    }
+    const at = { col: Math.min(...cells.map(q => q.gx)), row: Math.min(...cells.map(q => q.gy)), layer: cells[0].gz, more: bare(o) };
+    if (motorOut(o)) {               // the same end of the motor stays the output
+      const h = o.orient === 'h', q = faceCell(face, p.c + (!h && o.out === 1 ? 1 : 0), p.r + (h && o.out !== 1 ? 1 : 0), p.layer);
+      const g = onFaceGrid(to, { gx: q[0], gy: q[1], gz: q[2] });
+      at.more.out = h ? (g.gy === at.row ? 1 : -1) : (g.gx === at.col ? -1 : 1);
+    }
+    return at;
+  });
+  for (let deep = 0; deep < 40; deep++) {
+    const placed = seen.map((q, k) => partAt(group[k].cp.type, to, q.col, q.row, q.layer + deep, q.more));
+    if (!placed.every(o => partFits(o, rest))) continue;
+    // something has to hold it there
+    if (!placed.some(o => { const p = partRect(o), d = compDims(o);
+      for (let a = 0; a < d.w; a++) for (let b = 0; b < d.h; b++) if (paintCubes.has(key3(...faceCell(to, p.c + a, p.r + b, p.layer)))) return true;
+      return false; })) break;
+    putParts(placed.map((o, k) => [group[k], o]), i, COMP_DEFS[cp.type].name + ': עכשיו בפאה ה' + FACE_NAMES[to]);
+    viewSide(to);
+    return;
+  }
+  showToast('אין מקום לרכיב הזה בצד השני');
 }
 // the tapped point on the cube, wherever the cube has been turned to
 function cubePoint(hit, face) {
@@ -65654,6 +66019,17 @@ partRoom.observe(container);
 document.getElementById('partModeBtn').addEventListener('click', startParts);
 document.getElementById('partDone').addEventListener('click', () => { if (editMode === 'part') setEditMode(null); });
 document.getElementById('partTurn').addEventListener('click', turnPart);
+document.getElementById('partFlip').addEventListener('click', flipPart);
+document.getElementById('partOver').addEventListener('click', partToOtherSide);
+document.getElementById('partMove').addEventListener('click', () => {
+  if (!partPicked) return;
+  partMoving = !partMoving;
+  refreshPartBar(partMoving ? 'לחצו על המקום החדש של: ' + COMP_DEFS[partPicked.userData.comp].name : '');
+});
+document.getElementById('partLoose').addEventListener('click', loosenPart);
+document.getElementById('partSpringLess').addEventListener('click', () => stepSpring(-1));
+document.getElementById('partSpringMore').addEventListener('click', () => stepSpring(1));
+document.getElementById('partAll').addEventListener('click', () => { partType = null; pickPart(null); });
 document.getElementById('partRemove').addEventListener('click', () => { if (partPicked) removePart(partPicked); });
 document.getElementById('partUndo').addEventListener('click', undo3d);
 window.addEventListener('keydown', e => {
@@ -67725,6 +68101,7 @@ function mirrorPainting(axis) {
       if (cp.type === 'lamp') { m.color = cp.color; copySeqs(cp, m); }
       if (cp.type === 'turntable') copySeqs(cp, m);
       if (cp.type === 'motor') m.orient = cp.orient;
+      if (motorOut(cp)) m.out = mirroredOut(cp, axis);
       if (LIES.has(cp.type) && cp.orient) m.orient = cp.orient;
       // session 33: left/right trade places in a ↔ mirror; a ↕ mirror
       // keeps parts as they are (nothing is hung upside down)
@@ -67798,6 +68175,7 @@ function rotatePainting(dir) {
       setCompRot(out, compRot(cp) + (dir > 0 ? 1 : 3));   // session 33: parts turn with the painting
       if (cp.led) out.led = cp.led;                       // …and a controller keeps its drawing
       copySeqs(cp, out);
+      if (motorOut(cp)) out.out = turnedOut(cp, dir);
       return out;
     });
   }
@@ -68821,8 +69199,8 @@ function dropTapClick() {
   document.addEventListener('click', eat, true);
   document.addEventListener('pointerdown', off, true);
 }
-function openLampEditor(cp) {
-  lampEdit = { cp: cp, layer: activeLayer };
+function openLampEditor(cp, mesh) {        // mesh: a part of the 3D model, and not of the board
+  lampEdit = { cp: cp, layer: activeLayer, mesh: mesh };
   const seq = normalizeLampSeq(cp.lampSeq);
   document.getElementById('lampMsg').textContent = LAMP_SEQ_HINT;
   lampEditorEl.classList.add('open');
@@ -68847,20 +69225,23 @@ document.getElementById('lampSaveBtn').addEventListener('click', () => {
     document.getElementById('lampMsg').textContent = 'צריך לפחות צבע אחד ברצף, לא רק "כבוי".';
     return;
   }
-  const snap = snapshotState();
+  const own = lampEdit.mesh, snap = own ? snapshot3d() : snapshotState();
   cp.color = first.color;
   delete cp.lampSeq;
   if (steps.length > 1) cp.lampSeq = normalizeLampSeq({ type: 'robokeff-lamp-sequence', schema: 1, steps: steps });
-  pushUndoIfChanged(snap);
-  saveBoard();
-  renderBoard();
-  const m = liveMeshOf(cp, lampEdit.layer);
+  if (!own) {
+    pushUndoIfChanged(snap);
+    saveBoard();
+    renderBoard();
+  }
+  const m = own || liveMeshOf(cp, lampEdit.layer);
   if (m) {
     m.userData.lampColor = cp.color;
     delete m.userData.lampSeq;
     copySeqs(cp, m.userData);
     applyLampGlow(m);
   }
+  if (own) pushUndo3d(snap);
   closeLampEditor();
   showToast(cp.lampSeq ? 'הרצף נשמר על המנורה ✓' : 'צבע המנורה נשמר ✓');
 });
@@ -68932,8 +69313,8 @@ function refreshLedGallerySel() {
     ledGallerySel.appendChild(o);
   });
 }
-function openLedEditor(cp) {
-  ledEdit = { cp: cp, layer: activeLayer, history: [],
+function openLedEditor(cp, mesh) {         // mesh: a part of the 3D model, and not of the board
+  ledEdit = { cp: cp, layer: activeLayer, mesh: mesh, history: [],
     get pixels() { return ledStrip.items[ledStrip.cur].pixels; },
     set pixels(v) { ledStrip.items[ledStrip.cur].pixels = v; } };
   const seq = normalizeLedSeq(cp.ledSeq);
@@ -69063,7 +69444,7 @@ document.getElementById('ledGallerySaveBtn').addEventListener('click', () => {
 document.getElementById('ledCancelBtn').addEventListener('click', closeLedEditor);
 document.getElementById('ledSaveBtn').addEventListener('click', () => {
   if (!ledEdit) return;
-  const snap = snapshotState();
+  const own = ledEdit.mesh, snap = own ? snapshot3d() : snapshotState();
   const cp = ledEdit.cp, pics = ledStrip.items;
   const d = makeLedDrawing(pics[0].name, pics[0].pixels);
   if (!d) return;
@@ -69071,11 +69452,13 @@ document.getElementById('ledSaveBtn').addEventListener('click', () => {
   delete cp.ledSeq;
   if (pics.length > 1) cp.ledSeq = normalizeLedSeq({ type: 'robokeff-led-sequence', schema: 1,
     frames: pics.map(x => ({ name: x.name, pixels: x.pixels.map(v => v ? '1' : '0').join(''), ms: x.ms })) });
-  pushUndoIfChanged(snap);
-  saveBoard();
-  renderBoard();
+  if (!own) {
+    pushUndoIfChanged(snap);
+    saveBoard();
+    renderBoard();
+  }
   // the live 3D screen of THIS controller updates in place
-  const m = liveMeshOf(cp, ledEdit.layer);
+  const m = own || liveMeshOf(cp, ledEdit.layer);
   if (m) {
     m.userData.led = d;
     delete m.userData.ledSeq;
@@ -69083,6 +69466,7 @@ document.getElementById('ledSaveBtn').addEventListener('click', () => {
     m.ledScreen.shown = null;
     redrawLedScreen(m, d);
   }
+  if (own) pushUndo3d(snap);
   closeLedEditor();
   showToast(cp.ledSeq ? 'הרצף נשמר על הבקר ✓' : 'הציור נשמר על הבקר ✓');
 });
