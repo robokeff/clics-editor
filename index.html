@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="90">
+<meta name="site-version" content="91">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -68149,7 +68149,7 @@ const galleryEl = document.getElementById('gallery');
 const gallerySectionsEl = document.getElementById('gallerySections');
 const gallerySearchEl = document.getElementById('gallerySearch');
 const galleryEmptyEl = document.getElementById('galleryEmpty');
-const GALLERY_GROUPS = ['דגמים תלת־מימדיים', 'דגמי רובוכיף', 'דגמי פיקסלים', 'תבניות ועיצובים', 'הדגמים שלי', 'דגמי דף נחיתה תלמידים', 'רובוטים לתכנות אלפא', 'דגמים של כולם', 'דגמים קטנים לבנייה'];
+const GALLERY_GROUPS = ['דגמים תלת־מימדיים', 'דגמי רובוכיף', 'דגמי פיקסלים', 'תבניות ועיצובים', 'הדגמים שלי', 'דגמי דף נחיתה תלמידים', 'רובוטים לתכנות אלפא', 'דגמים של כולם', 'דגמים קטנים לבנייה', 'דגמים בינוניים לבנייה'];
 // the landing page's models are defined at the end of the script, which fills this in
 let homeGallery = () => [], robotGallery = () => [];
 // ----- everyone's gallery (Baruch, 31.12: "אני רוצה שכל דגם שבונים
@@ -68357,7 +68357,100 @@ const SMALL_MODELS = [
   { topic: 'בית וטבע', id: 'chair', name: 'כיסא', layers: [
     ['BBB', 'BBB', 'BBB', 'N.N'], ['...', '...', 'BBB', '...'], ['...', '...', 'BBB', 'N.N']] }
 ];
-const smallKey = id => 'robot:small-' + id;
+// ===== MEDIUM MODELS (Baruch, 31.12: "תיצור לי גם 30 דגמים בנונים") =====
+// One size up from the small ones, on other subjects; the same form.
+const MEDIUM_MODELS = [
+  { topic: 'עולם הים', id: 'whale', name: 'לווייתן', layers: [
+    ['........', '..BBBBB.', '..BBBBKB', '..BBBBBB', '..WWWWW.'], ['......L.', 'B.BBBBB.', 'BBBBBBBB', '.BBBBBBB', '..WWWWW.'], 0] },
+  { topic: 'עולם הים', id: 'shark', name: 'כריש', layers: [
+    ['........', '........', '........', '...AA...'], ['........', '........', '..AAAAK.', '..WWWWW.'],
+    ['...A....', 'A..AA...', 'AAAAAAAA', 'A.WWWWW.'], 1, 0] },
+  { topic: 'עולם הים', id: 'octopus', name: 'תמנון', layers: [
+    ['.....', '.....', '.....', '..P..', '..I..'], ['..P..', '.PPP.', '.PPP.', '.PPP.', '.I.I.'],
+    ['.PPP.', '.PPP.', '.PPP.', 'PPPPP', 'I...I'], ['..P..', '.KPK.', '.PPP.', '.PPP.', '.I.I.'], 0] },
+  { topic: 'עולם הים', id: 'crab', name: 'סרטן', layers: [
+    ['.........', '.........', '..RRRRR..', '..RRRRR..', '..O.O.O..'], ['R.R...R.R', 'RRR...RRR', '.RRRRRRR.', '..RRRRR..', '.........'],
+    ['.........', '...K.K...', '..RRRRR..', '..RRRRR..', '..O.O.O..']] },
+  { topic: 'עולם הים', id: 'submarine', name: 'צוללת', layers: [
+    ['........', '........', '........', '.YYYYYY.', '.YLYLYLY', '.YYYYYY.'], ['...AA...', '...A....', '..YYY...', '.YYYYYY.', 'RYYYYYYY', '.YYYYYY.'], 0] },
+
+  { topic: 'חיות גדולות', id: 'elephant', name: 'פיל', layers: [
+    ['.........', '......I..', '......I..', '.........', '.........', '.........'],
+    ['......AA.', '.AAAAAAK.', '.AAAAAAA.', '.AAAAA.W.', '.A...A...', '.A...A...'],
+    ['......AA.', '.AAAAAAAA', 'AAAAAAAAA', '.AAAAA..A', '........A', '.........'], 1, 0] },
+  { topic: 'חיות גדולות', id: 'giraffe', name: 'ג׳ירפה', layers: [
+    ['.......', '.......', '.......', '.......', '.......', '.YNYN..', '.NYYY..', '.Y..Y..', '.Y..Y..', '.N..N..'],
+    ['....N..', '....YYN', '....Y..', '....N..', '....Y..', 'NYNYY..', '.YYNY..', '.......', '.......', '.......'], 0] },
+  { topic: 'חיות גדולות', id: 'dinosaur', name: 'דינוזאור', layers: [
+    ['..........', '....GG....', '..GGGGGGK.', '..GGGGGG..', '..G....G..'],
+    ['....OO....', '..OOGGOO..', 'GGGGGGGGGG', '..GGGGGG..', '..........'], 0] },
+  { topic: 'חיות גדולות', id: 'camel', name: 'גמל', layers: [
+    ['........', '........', '.NNRNN..', '.NNNNN..', '.N...N..', '.N...N..'], ['......NK', '..N.N.N.', 'NNNRNNN.', '.NNNNN..', '........', '........'], 0] },
+  { topic: 'חיות גדולות', id: 'lion', name: 'אריה', layers: [
+    ['.....', '.....', '.....', '..N..', '.....', '.....', '.....'], ['.....', '.....', '.....', '.YYY.', '.YYY.', '.Y.Y.', '.Y.Y.'],
+    ['.....', '.....', '.....', '.YYY.', '.YYY.', '.....', '.....'], ['.NNN.', 'NNNNN', 'NNNNN', 'NNNNN', '.NNN.', '.Y.Y.', '.Y.Y.'],
+    ['.....', '.KYK.', '.YNY.', '.YYY.', '.....', '.....', '.....']] },
+
+  { topic: 'כלי עבודה והצלה', id: 'bulldozer', name: 'דחפור', layers: [
+    ['..YYY....', '..LLY....', '.YYYYYY.A', '.KKKKKKAA'], ['..YYY....', '..LYL....', '.YYYYYY.A', '........A'], 0] },
+  { topic: 'כלי עבודה והצלה', id: 'fire-truck', name: 'כבאית', wheels: [1, 6], layers: [
+    ['......B.', 'RRRRRRRL', 'RWWWWRRR', 'RRRRRRRR'], ['AAAAAA..', 'RRRRRRRL', 'RRRRRRRR', 'RRRRRRRR'], 0] },
+  { topic: 'כלי עבודה והצלה', id: 'helicopter', name: 'מסוק', layers: [
+    ['....K....', '.........', '.........', '.........', '.........', '.........'],
+    ['....K....', '.........', '...GGG...', '...GGGL..', '...GGGG..', '..AAAAAA.'],
+    ['.KKKKKKK.', '....A....', 'R..GGG...', 'GGGGGGGL.', '...GGGG..', '.........'], 1, 0] },
+  { topic: 'כלי עבודה והצלה', id: 'bus', name: 'אוטובוס', wheels: [1, 5], layers: [
+    ['YYYYYYY', 'LYLYLYL', 'RYYYYYW'], ['YYYYYYY', 'LYYYYYL', 'YYYYYYY'], 0] },
+  { topic: 'כלי עבודה והצלה', id: 'cement-mixer', name: 'מערבל בטון', wheels: [0, 3, 6], layers: [
+    ['.OWO....', 'OWOWO.BL', '.OWO..BB', 'KKKKKKKK'], ['.OWO....', 'OWOWOOBL', '.OWO..BB', 'KKKKKKKK'], 0] },
+
+  { topic: 'מבנים', id: 'lighthouse', name: 'מגדלור', layers: [
+    ['.....', '.....', '.....', '.....', '.....', '.....', '.....', '.....', '.AAA.'],
+    ['..R..', '.....', '..W..', '..R..', '..W..', '..R..', '..W..', '..R..', 'AAAAA'],
+    ['.RRR.', '..Y..', '.WWW.', '.RRR.', '.WWW.', '.RRR.', '.WWW.', '.RRR.', 'AAAAA'], 1, 0] },
+  { topic: 'מבנים', id: 'windmill', name: 'טחנת רוח', layers: [
+    ['.......', '...R...', '..RRR..', '..WWW..', '..WWW..', '..WWW..', '..WWW..', '..WWW..'],
+    ['.......', '...R...', '..RRR..', '..WWW..', '..WWW..', '..WWW..', '..WWW..', '..WNW..'],
+    ['...Y...', '...Y...', '...Y...', 'YYYKYYY', '...Y...', '...Y...', '...Y...', '.......']] },
+  { topic: 'מבנים', id: 'bridge', name: 'גשר', layers: [
+    ['..R.....R..', '..R.....R..', '.RRR...RRR.', 'AAAAAAAAAAA', '..R.....R..', '..R.....R..'],
+    ['..R.....R..', '...........', '...........', 'AAAAAAAAAAA', '..R.....R..', '..R.....R..'], 0] },
+  { topic: 'מבנים', id: 'fortress', name: 'מבצר', layers: [
+    ['B...B', 'A...A', 'A.A.A', 'AAAAA', 'AAAAA'], ['.....', '.....', '.....', 'A...A', 'A...A'], 1, 1,
+    ['B...B', 'A...A', 'A.A.A', 'AANAA', 'AANAA']] },
+  { topic: 'מבנים', id: 'pyramid', name: 'פירמידה', layers: [
+    ['.......', '.......', '.......', 'YYYYYYY'], ['.......', '.......', '.OOOOO.', 'YYYYYYY'], ['.......', '..YYY..', '.OOOOO.', 'YYYYYYY'],
+    ['...O...', '..YYY..', '.OOOOO.', 'YYYYYYY'], 2, 1, ['.......', '.......', '.......', 'YYYNYYY']] },
+
+  { topic: 'ספורט ומוזיקה', id: 'trophy', name: 'גביע', layers: [
+    ['..YYY..', '..YYY..', '..YYY..', '...Y...', '.......', '..NNN..', '.NNNNN.'],
+    ['.YYYYY.', 'YYYYYYY', 'Y.YYY.Y', '..YYY..', '...Y...', '..NNN..', '.NNNNN.'],
+    ['..YYY..', '..YRY..', '..YYY..', '...Y...', '.......', '..NNN..', '.NNNNN.']] },
+  { topic: 'ספורט ומוזיקה', id: 'piano', name: 'פסנתר', layers: [
+    ['KKKKKKK', 'KKKKKKK', 'KKKKKKK', 'KKKKKKK'], ['.......', '.......', 'WKWKWKW', 'K.....K'], ['.......', '.......', 'WWWWWWW', 'K.....K']] },
+  { topic: 'ספורט ומוזיקה', id: 'guitar', name: 'גיטרה', layers: [
+    ['.NNN.', '..N..', '..N..', '..N..', '..N..', '..N..', '.OOO.', '.OOO.', 'OOOOO', 'OOOOO', '.OOO.'],
+    ['.NNN.', '..N..', '..N..', '..N..', '..N..', '..N..', '.OOO.', '.OKO.', 'OOOOO', 'OONOO', '.OOO.']] },
+  { topic: 'ספורט ומוזיקה', id: 'goal', name: 'שער כדורגל', layers: [
+    ['.........', '.........', 'W.......W', 'W.......W', 'GGGGGGGGG'], ['WWWWWWWWW', 'W.......W', 'W.......W', 'W.......W', 'GGGGGGGGG'],
+    ['.........', '.........', '.........', '.........', 'GGGGGGGGG'], ['.........', '.........', '.........', '....K....', 'GGGGGGGGG']] },
+  { topic: 'ספורט ומוזיקה', id: 'drum', name: 'תוף', layers: [
+    ['.....', '.WWW.', '.RYR.', '.WWW.'], ['.N.N.', 'WWWWW', 'RRRRR', 'WWWWW'], ['.N.N.', 'WWWWW', 'YRRRY', 'WWWWW'], 1, 0] },
+
+  { topic: 'רהיטים וחפצים', id: 'sofa', name: 'ספה', layers: [
+    ['PPPPPPP', 'PPPPPPP', 'PPPPPPP', 'PPPPPPP'], ['.......', 'P.....P', 'PIIIIIP', 'PPPPPPP'], 1] },
+  { topic: 'רהיטים וחפצים', id: 'bed', name: 'מיטה', layers: [
+    ['N......', 'NWBBBBB', 'NNNNNNN', 'N.....N'], ['N......', 'NWBBBBB', 'NNNNNNN', '.......'], 1, 0] },
+  { topic: 'רהיטים וחפצים', id: 'television', name: 'טלוויזיה', layers: [
+    ['.......', '.......', '.......', '.......', '.......', '.NNNNN.'], ['KKKKKKK', 'KLLLYLK', 'KLRLLLK', 'KGGGGGK', '...K...', '.NNNNN.'], 0] },
+  { topic: 'רהיטים וחפצים', id: 'fridge', name: 'מקרר', layers: [
+    ['WWW', 'WWW', 'AAA', 'WWW', 'WWW', 'AAA'], 0, ['WWW', 'WWK', 'AAA', 'WWK', 'RWW', 'AAA']] },
+  { topic: 'רהיטים וחפצים', id: 'dining-table', name: 'שולחן אוכל', layers: [
+    ['.......', '.......', 'NNNNNNN', 'N.....N', 'N.....N'], ['...I...', '...G...', 'NNNNNNN', '.......', '.......'],
+    ['.......', 'W..R..W', 'NNNNNNN', '.......', '.......'], 0] }
+];
+const BUILD_MODELS = [...SMALL_MODELS, ...MEDIUM_MODELS];
+for (const m of BUILD_MODELS) m.key = (MEDIUM_MODELS.includes(m) ? 'robot:medium-' : 'robot:small-') + m.id;
 function smallBoard(m) {
   const at = Math.floor((BASE_COLS - m.layers[0][0].length) / 2);
   const all = m.layers.map(L => typeof L === 'number' ? m.layers[L] : L);
@@ -68369,17 +68462,17 @@ function smallBoard(m) {
 }
 const smallBases = {};
 function smallEntry(m) {
-  const key = smallKey(m.id), ed = editOf(key);
-  if (!smallBases[m.id]) {
+  const key = m.key, ed = editOf(key);
+  if (!smallBases[key]) {
     const own = { board: smallBoard(m), model3d: null };
-    smallBases[m.id] = { kind: 'small', id: m.id, own: own };
+    smallBases[key] = { kind: 'small', key: key, own: own };
   }
-  const from = ed || smallBases[m.id].own;
-  return { name: m.name, group: GALLERY_GROUPS[8], topic: m.topic, kind: 'saved', ready: key, base: smallBases[m.id], entryId: null,
+  const from = ed || smallBases[key].own;
+  return { name: m.name, group: GALLERY_GROUPS[MEDIUM_MODELS.includes(m) ? 9 : 8], topic: m.topic, kind: 'saved', ready: key, base: smallBases[key], entryId: null,
     entry: { name: m.name, board: from.board, model3d: from.model3d } };
 }
 const NAMED_MODELS = new Map([
-  ...SMALL_MODELS.map(m => [smallKey(m.id), m]),
+  ...BUILD_MODELS.map(m => [m.key, m]),
   ...ROBOTS.map(m => ['robot:' + m.id, m]),
   ...DATA.models.map(m => ['model3d:' + m.id, m]),
   ...LESSON_MODELS.map(m => ['lesson:' + m.id, m]),
@@ -68481,7 +68574,7 @@ function askRenameBuiltin(key) {
 }
 function copyNamesList() {
   const text = renamedModels().map(([k, m]) =>
-    m.origName + ' ← ' + m.name + ' (' + GALLERY_GROUPS[k.startsWith(smallKey('')) ? 8 : NAME_GROUPS[k.split(':')[0]]] + ', ' + k + ')').join('\n');
+    m.origName + ' ← ' + m.name + ' (' + GALLERY_GROUPS[k.startsWith('robot:small-') ? 8 : k.startsWith('robot:medium-') ? 9 : NAME_GROUPS[k.split(':')[0]]] + ', ' + k + ')').join('\n');
   if (text) copyText(text, 'רשימת השמות הועתקה ✓');
 }
 document.querySelectorAll('.adminCopyNames').forEach(b => b.addEventListener('click', copyNamesList));
@@ -68513,7 +68606,7 @@ function everyEntry() {            // with the ones deleted from the site
   for (const e of library) {
     list.push({ name: e.name, group: GALLERY_GROUPS[4], kind: 'saved', entryId: e.id, entry: e });
   }
-  list.push(...sharedEntries(), ...homeGallery(), ...robotGallery(), ...SMALL_MODELS.map(smallEntry));
+  list.push(...sharedEntries(), ...homeGallery(), ...robotGallery(), ...BUILD_MODELS.map(smallEntry));
   return list;
 }
 function galleryEntryThumb(en) {
@@ -68714,7 +68807,7 @@ try { hiddenKeys = new Set(JSON.parse(localStorage.getItem(LS_HIDDEN_KEY) || '[]
 function entryKey(en) {
   if (en.base) return entryKey(en.base);
   if (en.home) return 'home:' + en.home;
-  if (en.kind === 'small') return smallKey(en.id);
+  if (en.kind === 'small') return en.key;
   if (en.kind === 'model3d' || en.kind === 'robot') return en.kind + ':' + en.id;
   if (en.kind === 'pixel') return 'pixel:' + en.pixel.id;
   if (en.kind === 'design') return 'design:' + (en.design && en.design.id);
@@ -69073,7 +69166,7 @@ function renderGallery() {
   gallerySectionsEl.innerHTML = '';
   let shown = 0;
   // what people built comes first: my models, then everyone's
-  for (const g of [4, 7, 8, 6, 5, 0, 1, 2, 3].map(i => GALLERY_GROUPS[i])) {
+  for (const g of [4, 7, 8, 9, 6, 5, 0, 1, 2, 3].map(i => GALLERY_GROUPS[i])) {
     let inGroup = entries.filter(en => en.group === g), more = 0;
     if (!inGroup.length) continue;
     if (g === GALLERY_GROUPS[7] && inGroup.length > sharedShown) {
