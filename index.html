@@ -59,6 +59,7 @@
   #galleryAddNote { display: none; padding: 10px 14px; margin-bottom: 8px; border-radius: 12px; font-size: 16px; font-weight: 700;
     background: #e8f6ec; color: #1e5c2e; }
   #gallery.adding #galleryAddNote { display: block; }
+  .gGrid .gTopic { grid-column: 1 / -1; font-size: 17px; font-weight: 800; color: #1f4e79; margin-top: 4px; }
   .gcard .gBtn.gAdd { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px; background: #1b7a3d; color: #ffffff; }
   #wordAdd { min-height: 52px; font-size: 18px; border: 0; background: #1b7a3d; color: #ffffff; }
   #wordAdd[hidden] { display: none; }
@@ -68097,7 +68098,7 @@ const galleryEl = document.getElementById('gallery');
 const gallerySectionsEl = document.getElementById('gallerySections');
 const gallerySearchEl = document.getElementById('gallerySearch');
 const galleryEmptyEl = document.getElementById('galleryEmpty');
-const GALLERY_GROUPS = ['דגמים תלת־מימדיים', 'דגמי רובוכיף', 'דגמי פיקסלים', 'תבניות ועיצובים', 'הדגמים שלי', 'דגמי דף נחיתה תלמידים', 'רובוטים לתכנות אלפא', 'דגמים של כולם'];
+const GALLERY_GROUPS = ['דגמים תלת־מימדיים', 'דגמי רובוכיף', 'דגמי פיקסלים', 'תבניות ועיצובים', 'הדגמים שלי', 'דגמי דף נחיתה תלמידים', 'רובוטים לתכנות אלפא', 'דגמים של כולם', 'דגמים קטנים לבנייה'];
 // the landing page's models are defined at the end of the script, which fills this in
 let homeGallery = () => [], robotGallery = () => [];
 // ----- everyone's gallery (Baruch, 31.12: "אני רוצה שכל דגם שבונים
@@ -68228,7 +68229,106 @@ const TEMPLATE_CARDS = [{ id: 'robot', name: 'תבנית רובוט' },
 // lessons get their own prefix here
 // the example robots of Alpha programming (robotSet)
 const ROBOTS = [{ id: 'practice', name: 'רובוט לתרגול' }, { id: 'arms', name: 'רובוט עם זרועות תפיסה' }];
+// ===== SMALL MODELS TO BUILD (Baruch, 31.12: "תיצור לי דגמים קטנים
+// לבניה בנושאים שונים") =====
+// Each is small enough to build from real Clics in one go. Layers: the
+// back one first; rows from the top down, the last one stands on the
+// table (as in HOME_EXAMPLES). A number is a layer that is the same as
+// that one. wheels: columns of pairs of small wheels in the lowest row.
+// Their keys start with robot:small- , a form the table clics_models
+// already accepts, so the admin's edits need no change in the database.
+const SMALL_CHARS = Object.assign({}, CHAR_COLORS, { O: 'orange', P: 'purple', A: 'gray', L: 'lightblue', N: 'brown', I: 'pink' });
+const SMALL_MODELS = [
+  { topic: 'חיות', id: 'puppy', name: 'כלבלב', layers: [
+    ['...NK.', '...OO.', 'OOOO..', 'N..N..'], ['...OO.', 'N..OOK', 'OOOO..', '......'], 0] },
+  { topic: 'חיות', id: 'kitten', name: 'חתלתול', layers: [
+    ['....', 'AAA.', 'AAA.', 'AAAA', 'AAAA'], ['A.A.', 'GAG.', 'AIA.', 'AAA.', 'W.W.']] },
+  { topic: 'חיות', id: 'duckling', name: 'ברווזון', layers: [
+    ['.....', '.....', '.WW..', '.YY..'], ['..YK.', '..YYO', 'YYYY.', '.YYY.'], 0] },
+  { topic: 'חיות', id: 'turtle', name: 'צב', layers: [
+    ['......', '.GNG..', '.Y.Y..'], ['..G.Y.', 'YNGNY.', '......'], 0] },
+  { topic: 'חיות', id: 'penguin', name: 'פינגווין', layers: [
+    ['.KKK.', '.KKK.', '.KKK.', '.KKK.', '.KKK.'], ['.KKK.', '.WOW.', 'KWWWK', '.WWW.', '.O.O.']] },
+
+  { topic: 'כלי תחבורה', id: 'car', name: 'מכונית קטנה', wheels: [1, 4], layers: [
+    ['..LL..', 'RRRRRR', 'RRRRRR'], 0] },
+  { topic: 'כלי תחבורה', id: 'truck', name: 'משאית', wheels: [0, 4], layers: [
+    ['GGG..', 'GGGRL', 'GGGRR', 'KKKKK'], 0] },
+  { topic: 'כלי תחבורה', id: 'engine', name: 'קטר', wheels: [0, 2, 4], layers: [
+    ['BB...', 'LL..Y', 'RRRRR', 'RRRRR'], 0] },
+  { topic: 'כלי תחבורה', id: 'plane', name: 'מטוס', layers: [
+    ['......', '......', '..BB..'], ['......', '......', 'B.BB..'], ['R.....', 'W..L..', 'WWWWWR'], 1, 0] },
+  { topic: 'כלי תחבורה', id: 'sailboat', name: 'מפרשית', layers: [
+    ['.....', '.....', '.....', '.....', 'NNNNN', '.NNN.'], ['..R..', '..W..', '..WW.', '..WWW', 'NNNNN', '.NNN.'], 0] },
+
+  { topic: 'חלל', id: 'rocket', name: 'טיל לחלל', layers: [
+    ['...', '...', '.W.', '.W.', '.W.', 'RWR'], ['.R.', '.R.', 'WWW', 'WWW', 'WWW', 'WOW'], ['...', '...', '.W.', '.L.', '.W.', 'RWR']] },
+  { topic: 'חלל', id: 'satellite', name: 'לוויין', layers: [
+    ['........', '........', '...AA...', 'BBBAABBB'], ['...R....', '...W....', '...AA...', 'BBBYYBBB']] },
+  { topic: 'חלל', id: 'alien', name: 'חייזר', layers: [
+    ['Y.Y', 'GGG', 'GGG', 'GGG', 'PPP', 'P.P'], ['...', 'GGG', 'KGK', 'GGG', 'PPP', 'P.P']] },
+  { topic: 'חלל', id: 'rover', name: 'רכב ירח', wheels: [0, 2, 4], layers: [
+    ['.....', '.....', 'BBB..', 'AAAAA'], ['....K', '....W', 'BBBWW', 'AAAAA']] },
+  { topic: 'חלל', id: 'ufo', name: 'צלחת מעופפת', layers: [
+    ['.....', '.PYP.', '.....'], ['..L..', 'PPPPP', '.AAA.'], ['.LLL.', 'YPPPY', '.AAA.'], 1, 0] },
+
+  { topic: 'חגים', id: 'hanukkiah', name: 'חנוכייה', layers: [
+    ['.........', '.........', '.........', '.........', '...YYY...'],
+    ['....O....', 'OOOOBOOOO', 'BWBWBWBWB', 'YYYYYYYYY', '...YYY...'], 0] },
+  { topic: 'חגים', id: 'dreidel', name: 'סביבון', layers: [
+    ['...', 'BBB', 'BBB', '...'], ['.Y.', 'BBB', 'BBB', '.Y.'], ['...', 'BYB', 'BYB', '...']] },
+  { topic: 'חגים', id: 'sukkah', name: 'סוכה', layers: [
+    ['GGGG', 'WWWW', 'WWWW', 'WWWW'], ['GRGG', 'W..W', 'W..W', 'W..W'], ['GGYG', 'N..N', 'N..N', 'N..N']] },
+  { topic: 'חגים', id: 'hamantash', name: 'אוזן המן', layers: [
+    ['..N..', '.NNN.', 'NNNNN'], ['..N..', '.NPN.', 'NPPPN']] },
+  { topic: 'חגים', id: 'flag', name: 'דגל ישראל', layers: [
+    ['......', '......', '......', '......', 'AAAA..'], ['ABBBBB', 'AWWBWW', 'ABBBBB', 'A.....', 'AAAA..'], 0] },
+  { topic: 'חגים', id: 'shabbat-candles', name: 'נרות שבת', layers: [
+    ['.....', '.....', '.....', 'AAAAA'], ['.O.O.', '.W.W.', '.W.W.', 'AAAAA']] },
+
+  { topic: 'אוכל', id: 'ice-cream', name: 'גלידה', layers: [
+    ['...', '.I.', 'III', '.N.', '...'], ['.R.', 'III', 'III', 'NNN', '.N.'], ['...', '.I.', 'IWI', '.N.', '...']] },
+  { topic: 'אוכל', id: 'burger', name: 'המבורגר', layers: [
+    ['.O.', 'GGG', 'NNN', 'OOO'], ['OOO', 'GRG', 'NNN', 'OOO'], 0] },
+  { topic: 'אוכל', id: 'birthday-cake', name: 'עוגת יום הולדת', layers: [
+    ['...', '...', 'WWW', 'III'], ['.O.', '.B.', 'WWW', 'III'], ['...', '...', 'WRW', 'III']] },
+  { topic: 'אוכל', id: 'watermelon', name: 'אבטיח', layers: [
+    ['RKRKR', 'GRKRG', '.GGG.'], 0] },
+
+  { topic: 'בית וטבע', id: 'tree', name: 'עץ תפוחים', layers: [
+    ['...', '.G.', 'GGG', '...', '.G.'], ['.G.', 'GGG', 'GNG', '.N.', 'GNG'], ['...', '.R.', 'GGR', '...', '.G.']] },
+  { topic: 'בית וטבע', id: 'flower', name: 'פרח בעציץ', layers: [
+    ['...', '...', '...', '...', '...', 'NNN'], ['.I.', 'IYI', '.I.', '.GG', '.G.', 'NNN'], 0] },
+  { topic: 'בית וטבע', id: 'house', name: 'בית קטן', layers: [
+    ['....', '....', 'RRRR', 'YYYY', 'YYYY'], ['...N', 'RRRR', 'RRRR', 'Y..Y', 'Y..Y'], ['....', '....', 'RRRR', 'YYLY', 'NYYY']] },
+  { topic: 'בית וטבע', id: 'mushroom', name: 'פטרייה', layers: [
+    ['.R.', 'RRR', '...', '.G.'], ['RWR', 'RRR', '.W.', 'GWG'], ['.R.', 'WRW', '...', '.G.']] },
+  { topic: 'בית וטבע', id: 'chair', name: 'כיסא', layers: [
+    ['BBB', 'BBB', 'BBB', 'N.N'], ['...', '...', 'BBB', '...'], ['...', '...', 'BBB', 'N.N']] }
+];
+const smallKey = id => 'robot:small-' + id;
+function smallBoard(m) {
+  const at = Math.floor((BASE_COLS - m.layers[0][0].length) / 2);
+  const all = m.layers.map(L => typeof L === 'number' ? m.layers[L] : L);
+  return { layers: all.map((rows, k) => {
+    const b = emptyBoard(BASE_COLS, BASE_ROWS);
+    rows.slice().reverse().forEach((row, r) => [...row].forEach((ch, c) => { b[r][at + c] = SMALL_CHARS[ch] || null; }));
+    return { b: b, comps: k === all.length - 1 ? (m.wheels || []).map(c => ({ type: 'wheel', r: 0, c: at + c })) : [] };
+  }), activeLayer: 0, ropes: [] };
+}
+const smallBases = {};
+function smallEntry(m) {
+  const key = smallKey(m.id), ed = editOf(key);
+  if (!smallBases[m.id]) {
+    const own = { board: smallBoard(m), model3d: null };
+    smallBases[m.id] = { kind: 'small', id: m.id, own: own };
+  }
+  const from = ed || smallBases[m.id].own;
+  return { name: m.name, group: GALLERY_GROUPS[8], topic: m.topic, kind: 'saved', ready: key, base: smallBases[m.id], entryId: null,
+    entry: { name: m.name, board: from.board, model3d: from.model3d } };
+}
 const NAMED_MODELS = new Map([
+  ...SMALL_MODELS.map(m => [smallKey(m.id), m]),
   ...ROBOTS.map(m => ['robot:' + m.id, m]),
   ...DATA.models.map(m => ['model3d:' + m.id, m]),
   ...LESSON_MODELS.map(m => ['lesson:' + m.id, m]),
@@ -68289,7 +68389,7 @@ function editedEntry(en) {
 // opened from the gallery or from a link, like the model it replaces
 function openEditedEntry(en, in3d) {
   loadEntry(en.entry, en.ready);
-  if (en.entry.model3d || !(in3d || en.base.kind === 'model3d')) return;
+  if (en.entry.model3d || !(in3d || ['model3d', 'small'].includes(en.base.kind))) return;
   generateFromBoard();
   paintModelName = en.name;
   updatePaintInfo();
@@ -68330,11 +68430,13 @@ function askRenameBuiltin(key) {
 }
 function copyNamesList() {
   const text = renamedModels().map(([k, m]) =>
-    m.origName + ' ← ' + m.name + ' (' + GALLERY_GROUPS[NAME_GROUPS[k.split(':')[0]]] + ', ' + k + ')').join('\n');
+    m.origName + ' ← ' + m.name + ' (' + GALLERY_GROUPS[k.startsWith(smallKey('')) ? 8 : NAME_GROUPS[k.split(':')[0]]] + ', ' + k + ')').join('\n');
   if (text) copyText(text, 'רשימת השמות הועתקה ✓');
 }
 document.querySelectorAll('.adminCopyNames').forEach(b => b.addEventListener('click', copyNamesList));
 const isRemoved = en => !isMine(en) && siteRemoved.has(nameKey(en));
+// wheels alone do nothing in Alpha: the small vehicles are not offered there
+const canProgram = en => hasParts(en) && !((en.base || en).kind === 'small' && progSetOfEntry(en).comps.every(cp => ['wheel', 'bigwheel'].includes(cp.type)));
 const hasParts = en => en.kind === 'saved' && (en.entry.model3d ? en.entry.model3d.comps.length > 0 :
   (Array.isArray(en.entry.board.layers) ? en.entry.board.layers : [en.entry.board]).some(L => L && ((Array.isArray(L.comps) && L.comps.length > 0) || (Array.isArray(L.sides) && L.sides.length > 0))));
 function galleryEntries() { return everyEntry().filter(en => !isRemoved(en)); }
@@ -68360,7 +68462,7 @@ function everyEntry() {            // with the ones deleted from the site
   for (const e of library) {
     list.push({ name: e.name, group: GALLERY_GROUPS[4], kind: 'saved', entryId: e.id, entry: e });
   }
-  list.push(...sharedEntries(), ...homeGallery(), ...robotGallery());
+  list.push(...sharedEntries(), ...homeGallery(), ...robotGallery(), ...SMALL_MODELS.map(smallEntry));
   return list;
 }
 function galleryEntryThumb(en) {
@@ -68561,6 +68663,7 @@ try { hiddenKeys = new Set(JSON.parse(localStorage.getItem(LS_HIDDEN_KEY) || '[]
 function entryKey(en) {
   if (en.base) return entryKey(en.base);
   if (en.home) return 'home:' + en.home;
+  if (en.kind === 'small') return smallKey(en.id);
   if (en.kind === 'model3d' || en.kind === 'robot') return en.kind + ':' + en.id;
   if (en.kind === 'pixel') return 'pixel:' + en.pixel.id;
   if (en.kind === 'design') return 'design:' + (en.design && en.design.id);
@@ -68904,7 +69007,7 @@ function renderGallery() {
   if (galleryEl.classList.contains('picking')) return progRenderPick();
   const q = gallerySearchEl.value.trim();
   const every = everyEntry(), allEntries = every.filter(en => !isRemoved(en));
-  const passes = en => (!checkedOnly || isChecked(en)) && (!q || en.name.includes(q)) &&
+  const passes = en => (!checkedOnly || isChecked(en)) && (!q || en.name.includes(q) || (en.topic || '').includes(q)) &&
     (galleryLevelFilter === 'parts' ? hasParts(en) : !galleryLevelFilter || !en.level || en.level === galleryLevelFilter);
   const removedEntries = adminOn ? every.filter(en => isRemoved(en) && passes(en)) : [];
   const hiddenEntries = allEntries.filter(en => {
@@ -68919,7 +69022,7 @@ function renderGallery() {
   gallerySectionsEl.innerHTML = '';
   let shown = 0;
   // what people built comes first: my models, then everyone's
-  for (const g of [4, 7, 6, 5, 0, 1, 2, 3].map(i => GALLERY_GROUPS[i])) {
+  for (const g of [4, 7, 8, 6, 5, 0, 1, 2, 3].map(i => GALLERY_GROUPS[i])) {
     let inGroup = entries.filter(en => en.group === g), more = 0;
     if (!inGroup.length) continue;
     if (g === GALLERY_GROUPS[7] && inGroup.length > sharedShown) {
@@ -68931,7 +69034,9 @@ function renderGallery() {
     title.textContent = g;
     const grid = document.createElement('div');
     grid.className = 'gGrid';
+    let topic = '';
     for (const en of inGroup) {
+      if (en.topic && en.topic !== topic) grid.append(pEl('div', { cls: 'gTopic' }, topic = en.topic));
       // a div, not a <button>: the card carries two real buttons of
       // its own (item 10), and buttons cannot nest inside a button
       const card = document.createElement('div');
@@ -68988,7 +69093,7 @@ function renderGallery() {
         bAdd.addEventListener('click', e => { e.stopPropagation(); addEntryToBoard(en); });
         btns.appendChild(bAdd);
       }
-      if (hasParts(en)) {   // only a model with parts can be programmed
+      if (canProgram(en)) {   // only a model with parts can be programmed
         const bProg = document.createElement('button');
         bProg.className = 'gBtn gProg';
         bProg.textContent = '🧩 תכנות אלפא';
@@ -75442,7 +75547,7 @@ function robotEntry(id) {
     entry: { name: m.name, board: from.board, model3d: from.model3d } };
 }
 robotGallery = () => ROBOTS.map(m => robotEntry(m.id));
-function progReadyModels() { return galleryEntries().filter(en => !isMine(en) && hasParts(en)).map(progSavedModel); }
+function progReadyModels() { return galleryEntries().filter(en => !isMine(en) && canProgram(en)).map(progSavedModel); }
 function progRenderPick() {
   const q = gallerySearchEl.value.trim();
   const saved = galleryEntries().filter(isMine).map(progSavedModel).filter(m => m.set && m.set.comps.length);
