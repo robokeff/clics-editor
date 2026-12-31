@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="86">
+<meta name="site-version" content="87">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -1757,7 +1757,10 @@
   #homeEditBar #homeEditSave { background: #fff; color: #4c1d95; }
 
   :root:not(.homeStill) #homeMotionBtn { display: none; }
-  #homeLockBtn, #homeMotionBtn { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; margin-top: 10px; padding: 4px 18px;
+  #homeUpdateMsg { margin-top: 8px; font-size: 16px; font-weight: 700; color: #ffffff; }
+  #homeUpdateMsg:empty { display: none; }
+  #homeUpdateBtn:disabled { opacity: .7; cursor: default; }
+  #homeLockBtn, #homeMotionBtn, #homeUpdateBtn { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; margin-top: 10px; padding: 4px 18px;
     border: 0; border-radius: 12px; background: rgba(5, 30, 70, .28); color: #fff; cursor: pointer; }
 
   .hxProg { background: #efe8fd; }
@@ -2409,7 +2412,9 @@
       <button id="homeWordBtn" class="homeCta">✍️ כתיבת מילה</button>
     </div>
     <button id="homeLockBtn" type="button">🔒 נעילה</button>
+    <button id="homeUpdateBtn" type="button">🔄 עדכון האתר</button>
     <button id="homeMotionBtn" type="button">▶ להפעיל את ההנפשות</button>
+    <p id="homeUpdateMsg" role="status"></p>
     <p class="siteVersion"></p>
     </div>
   </section>
@@ -2949,6 +2954,16 @@
     </div>
   </div>
 </div>
+<div id="updateModal" class="modalShade" role="dialog" aria-modal="true" aria-labelledby="updateModalTitle">
+  <div class="modalCard">
+    <div class="modalTitle" id="updateModalTitle"></div>
+    <div class="modalText">יש כאן משהו שעוד לא נשמר, למשל דגם שעורכים בתלת־ממד, מילה שנכתבה או סרטון. עדכון עכשיו ימחק אותו.</div>
+    <div class="modalBtns col">
+      <button id="updateBackBtn">לחזור ולשמור קודם</button>
+      <button id="updateAnywayBtn">לעדכן ולוותר עליו</button>
+    </div>
+  </div>
+</div>
 <div id="delModal" class="modalShade">
   <div class="modalCard">
     <div class="modalTitle">🗑 מחיקת דגם שמור</div>
@@ -3333,15 +3348,21 @@
   for (const type of ['pointerdown', 'touchstart', 'keydown', 'wheel', 'input'])
     window.addEventListener(type, () => { touched = Date.now(); }, { capture: true, passive: true });
 
+  // something a reload would lose; a hold that fails counts as one
+  function held() {
+    try { return api.holds.some(hold => hold()); } catch (e) { return true; }
+  }
+  // the landing page itself is in front, with no window over it
+  function onLanding() {
+    const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    return !!front && !!front.closest('#home, #gate');
+  }
   function canReload() {
     if (!touched) return true;
     if (!window.__viewerReady)      // still loading, or broken for good
       return document.getElementById('fallback').style.display === 'block';
     if (Date.now() - touched < 2000) return false;
-    try { if (api.holds.some(hold => hold())) return false; } catch (e) { return false; }
-    // the landing page itself is in front, with no window over it
-    const front = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-    return !!front && !!front.closest('#home, #gate');
+    return !held() && onLanding();
   }
 
   const versionIn = text => {
@@ -3363,12 +3384,30 @@
     reader.cancel().catch(() => {});
     return versionIn(text);
   }
-  async function check() {
-    if (document.hidden || Date.now() - lastCheck < 60000) return;
-    lastCheck = Date.now();
+  async function findVersion() {       // 0 = no answer
     let v = 0;
     try { v = await publishedVersion(true); } catch (e) { /* some servers mishandle ranges */ }
     if (!v) try { v = await publishedVersion(false); } catch (e) { /* no internet */ }
+    return v;
+  }
+  // Downloads the new file past the browser's cache; the installed app's
+  // stored copy (sw.js) is replaced on the way. 0 = not the whole new file.
+  async function download(target) {
+    const res = await fetch(location.href.split('#')[0], { cache: 'reload' });
+    const text = res.ok ? await res.text() : '';
+    const got = versionIn(text.slice(0, 20000));
+    return got >= target && text.trimEnd().endsWith('</html>') ? got : 0;
+  }
+  function reload(target, got) {
+    sessionStorage.setItem(TRIED, target + '@' + Date.now());
+    sessionStorage.setItem(DONE, String(got));
+    api.beforeReload.forEach(fn => { try { fn(); } catch (e) { } });
+    location.reload();
+  }
+  async function check() {
+    if (document.hidden || Date.now() - lastCheck < 60000) return;
+    lastCheck = Date.now();
+    const v = await findVersion();
     if (!v) { lastCheck = 0; return; }
     api.waiting = v > mine ? v : 0;
     showVersion();
@@ -3384,17 +3423,58 @@
       const [v, at] = (sessionStorage.getItem(TRIED) || '').split('@').map(Number);
       if (v === target && Date.now() - at < RETRY_AFTER) { notBefore = at + RETRY_AFTER; return; }
       notBefore = Date.now() + 60000;
-      const res = await fetch(location.href.split('#')[0], { cache: 'reload' });
-      const text = res.ok ? await res.text() : '';
-      if (versionIn(text.slice(0, 20000)) < target || !text.trimEnd().endsWith('</html>')) return;
+      const got = await download(target);
+      if (!got) return;
       if (!canReload()) { notBefore = 0; return; }   // touched meanwhile
-      sessionStorage.setItem(TRIED, target + '@' + Date.now());
-      sessionStorage.setItem(DONE, String(versionIn(text.slice(0, 20000))));
-      api.beforeReload.forEach(fn => { try { fn(); } catch (e) { } });
-      location.reload();
+      reload(target, got);
     } catch (e) { /* offline or no storage: stay on this version */ }
     finally { working = false; }
   }
+  // ----- the update button on the landing page (Baruch, 31.12) -----
+  // The same update, now: it skips the waiting, and where a hold objects
+  // it asks first.
+  const btn = document.getElementById('homeUpdateBtn'), msg = document.getElementById('homeUpdateMsg');
+  const ask = document.getElementById('updateModal'), back = document.getElementById('updateBackBtn');
+  let answer = null;                 // the open question's resolve
+  function askToLose(v) {
+    document.getElementById('updateModalTitle').textContent = '🔄 גרסה ' + v + ' מוכנה';
+    ask.classList.add('open');
+    back.focus();
+    return new Promise(done => { answer = done; });
+  }
+  function closeAsk(yes) {
+    if (!answer) return;
+    ask.classList.remove('open');
+    answer(yes);
+    answer = null;
+  }
+  back.addEventListener('click', () => closeAsk(false));
+  document.getElementById('updateAnywayBtn').addEventListener('click', () => closeAsk(true));
+  ask.addEventListener('keydown', e => { if (e.key === 'Escape') closeAsk(false); });
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    msg.textContent = 'בודק אם יש גרסה חדשה…';
+    const mineToo = !working;        // an automatic update may already be downloading
+    working = true;
+    try {
+      const v = await findVersion();
+      if (!v) { msg.textContent = 'אין חיבור לאתר. נסו שוב כשיש אינטרנט.'; return; }
+      if (v <= mine) { msg.textContent = 'האתר מעודכן ✓ גרסה ' + mine + ' היא החדשה ביותר.'; return; }
+      api.waiting = v;
+      showVersion();
+      const agreed = held();
+      if (agreed && !await askToLose(v)) { msg.textContent = 'לא עודכן. שמרו את העבודה ולחצו שוב.'; return; }
+      msg.textContent = 'טוען את גרסה ' + v + '…';
+      const got = await download(v);
+      if (!got) { msg.textContent = 'גרסה ' + v + ' עוד לא הגיעה לכאן. נסו שוב בעוד כמה דקות.'; return; }
+      // started something else while it was loading: the automatic update
+      // reloads when that is done
+      if (!onLanding() || (!agreed && held())) { msg.textContent = ''; return; }
+      reload(v, got);
+    } catch (e) { msg.textContent = 'העדכון לא הצליח. בדקו את האינטרנט ונסו שוב.'; }
+    finally { if (mineToo) working = false; btn.disabled = false; }
+  });
+
   document.addEventListener('visibilitychange', check);
   window.addEventListener('online', check);
   window.addEventListener('pageshow', check);
