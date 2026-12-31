@@ -2030,6 +2030,33 @@
   #progHud .pTest { display: block; font-size: 13px; padding: 3px 9px; background: rgba(74, 85, 112, .92); }
   #progHud .pTest.on { background: #15803d; }
   .pTip { margin: 8px 0 0; font-size: 14px; color: #46586d; }
+  /* the chosen world, on screen before anything runs */
+  #progStageBar { display: none; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; gap: 6px; }
+  body.progStage #progStageBar { display: flex; }
+  #progStageBar button { font-family: inherit; font-size: 16px; font-weight: 700; min-height: 44px; min-width: 44px; padding: 4px 14px; white-space: nowrap; cursor: pointer;
+    border: 0; border-radius: 999px; background: rgba(11, 21, 48, .85); color: #fff; }
+  body.progStage #progStageBar #progStageHide { display: none; }
+  /* the course */
+  .pGo { background: #fff; border: 1px solid #d3dee8; border-radius: 14px; padding: 12px; margin-bottom: 12px; font-size: 15px; font-weight: 700; }
+  .pGo .pBar2 { height: 10px; border-radius: 5px; background: #e3e9f6; overflow: hidden; margin: 8px 0 10px; }
+  .pBar2 i { display: block; height: 100%; border-radius: 5px; background: #1f8a5b; }
+  #prog .pGo button { width: 100%; }
+  #prog button.pLevelBtn { display: flex; width: 100%; align-items: center; gap: 8px; text-align: start; font-size: 17px; font-weight: 800; margin-bottom: 8px; min-height: 50px; }
+  .pLevelBtn span { flex: 1; min-width: 0; } .pLevelBtn small { font-size: 14px; font-weight: 700; color: #4a5578; }
+  .pLevelBtn[aria-expanded="true"] { background: #f1eafe !important; }
+  .pCard.done .pNum { background: #1f8a5b; }
+  .pCard small.where { color: #4c1d95; font-weight: 700; }
+  .pGoal { font-size: 17px; line-height: 1.45; margin-bottom: 10px; }
+  .pCode { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+  .pCode span { border-radius: 10px; padding: 7px 10px; font-size: 15.5px; font-weight: 700; line-height: 1.3; background: color-mix(in srgb, var(--c) 13%, #fff); border-inline-start: 6px solid var(--c); }
+  .pCode span.now { outline: 3px solid #f08a00; }
+  .pCode span.word { background: none; border-color: transparent; color: #4a5578; padding-block: 0; }
+  .pTry { background: #fff7d6; border-radius: 14px; padding: 10px 12px; font-size: 16px; line-height: 1.45; margin-bottom: 12px; }
+  .pTry b { display: block; }
+  .pNav { display: flex; gap: 8px; } #prog .pNav button { flex: 1; font-size: 15px; }
+  #prog .pFoot.three button { flex: 1 1 auto; font-size: 16px !important; padding-inline: 6px; white-space: nowrap; } #prog .pFoot.three .pMain { flex-grow: 2; }
+  #prog .pMiss button { display: block; margin-top: 6px; font-size: 15px; }
+  #prog #progNextBtn[hidden], #prog #progStopBtn[hidden] { display: none; }
   .pMaps { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
   .pMaps button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; font-size: 14px; min-height: 0; }
   .pMaps canvas, .pMaps .pAuto { width: 88px; height: 88px; border-radius: 10px; }
@@ -2068,6 +2095,13 @@
   }
   @media (max-width: 699.98px), (max-width: 1023.98px) and (max-height: 480.98px) {
     body.progOpen:not(.progRun) #prog { position: fixed; inset: 0; z-index: 29; }
+    /* with a world or a lesson open, the model stays in view beside the panel */
+    body.progOpen.progPeek:not(.progRun) #prog { position: static; flex: 0 0 56%; order: 3; }
+    body.progPeek #sidePanel, body.progOpen.progPeek #scene > .goHome, body.progStage #hint { display: none; }
+    body.progPeek.progStage .pModel { display: none; }
+    body.progPeek .pHead { padding: 5px 12px; }
+    body.progPeek .pTabs { padding-top: 6px; }
+    body.progStage:not(.progLesson) #progStageBar #progStageHide { display: block; }
     body.progRun #sidePanel, body.progRun #prog > :not(#progRun) { display: none; }
     body.progRun #prog { flex: 0 0 300px; order: 3; }
     body.progRun #progRun { flex: 1 1 auto; }
@@ -2075,6 +2109,7 @@
   @media (max-width: 599.98px), (max-width: 699.98px) and (orientation: portrait) {
     /* #view3d is column-reverse here: the first item is the bottom one */
     body.progRun #prog { flex: 0 1 auto; order: -1; width: 100%; max-height: 52dvh; }
+    body.progOpen.progPeek:not(.progRun) #prog { flex: 0 0 62dvh; order: -1; width: 100%; }
   }
 </style>
 <style id="m5-style">
@@ -2577,10 +2612,11 @@
         <button id="progStopBtn" class="pStop">■ עצור!</button>
         <button id="progAgainBtn">↻ שוב</button>
         <button id="progDoneBtn">סיום</button>
+        <button id="progNextBtn" class="pMain" hidden>השיעור הבא ←</button>
       </div>
     </div>
   </section>
-  <div id="scene"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
+  <div id="scene"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><div id="progStageBar"><button type="button" id="progStageMap"></button><button type="button" id="progStageHide" aria-label="הסתרת המפה והרחבת התכנות">✕</button></div><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
   <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
     <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
     <div class="rotRow" style="--ring: #e53935">
@@ -72937,7 +72973,59 @@ const PB = {
   until: (sn, c, v) => ({ t: 'waitUntil', sn: sn, c: c, v: v }), cm: v => ({ t: 'driveCm', m: 'forward', v: v }),
   turn: (m, v) => ({ t: 'turnDeg', m: m, v: v }), hear: (tx, ...b) => ({ t: 'ifVoice', tx: tx, b: b })
 };
-const PROG_LEVELS = ['צעדים ראשונים', 'לולאות', 'אור, צליל ומסך', 'תנועה מדויקת', 'חיישנים ותנאים', 'רובוט שמקשיב', 'פרויקט סיום', 'חיישן צבע', 'חיישן קול', 'מפות ועולמות', 'זרועות: תפיסה ושחרור'];
+const PROG_LEVELS = ['צעדים ראשונים', 'לולאות', 'אור, צליל ומסך', 'תנועה מדויקת', 'חיישנים ותנאים', 'רובוט שמקשיב', 'פרויקט: רובוט שומר', 'חיישן צבע', 'חיישן קול', 'מפות ועולמות', 'זרועות: תפיסה ושחרור'];
+// one small change to make in each lesson, in the order of the lessons
+const PROG_TRY = [
+  'הוסיפו עוד צפצוף לפני הנפנוף. מה השתנה?',
+  'גרמו לרובוט לחזור אחורה פעמיים.',
+  'הפכו את הסדר: קודם ירוק, אחר כך צהוב ואז אדום.',
+  'שנו את סדר התנועות והמציאו ריקוד משלכם.',
+  'כתבו את השם שלכם על המסך.',
+  'הוסיפו עוד ציור אחרי החיוך.',
+  'שנו את המספר כך שיהיו 5 צפצופים.',
+  'גרמו לנורה להבהב מהר יותר.',
+  'איך עושים ריבוע לצד שמאל?',
+  'שנו ל־6 חזרות ולפנייה של 60°. איזו צורה יצאה?',
+  'הוסיפו צבע רביעי ללולאה הפנימית.',
+  'גרמו לזיגזג להיות ארוך פי שניים.',
+  'החליפו את המנגינה ואת צבע הנורה.',
+  'כתבו ברכה עם שם של חבר או חברה.',
+  'הוסיפו עוד ציור, ואחריו פנייה שמאלה.',
+  'התחילו לספור מ־5.',
+  'שנו ל־80 ס״מ והריצו שוב. ראיתם את ההבדל במסלול?',
+  'במקום סיבוב אחד, עשו שני חצאי סיבוב עם צפצוף באמצע.',
+  'הוסיפו עוד פנייה בסוף, כדי שהרובוט יסתכל שוב קדימה.',
+  'סובבו את המנוע רק חצי סיבוב. כמה מעלות צריך?',
+  'עצרו רחוק יותר, 40 ס״מ לפני הקיר.',
+  'הדליקו נורה אדומה כשהרובוט קרוב מדי.',
+  'פנו שמאלה במקום ימינה. מה קרה למסלול?',
+  'הדליקו נורה ירוקה אחרי הלחיצה.',
+  'הוסיפו צפצוף גם כשמטים לצד השני. רמז: קטן ממינוס 20.',
+  'גרמו לאזעקה להתחיל כבר ב־60 ס״מ.',
+  'בחרו מילה אחרת שמתחילה את הנסיעה.',
+  'הוסיפו פקודה חדשה: "אחורה".',
+  'בחרו מנגינה אחרת, והוסיפו מילה על המסך.',
+  'הוסיפו עוד מילה שהרובוט מגיב אליה.',
+  'עצרו על כחול במקום על אדום.',
+  'הוסיפו צפצוף כשהחיישן רואה כחול.',
+  'הוסיפו צהוב: כשרואים צהוב, מצפצפים.',
+  'עצרו אחרי הפס השלישי. באיזה צבע הוא?',
+  'בחרו תנועה גם לצבע ירוק.',
+  'הוסיפו מנגינה אחרי המחיאה, לפני הנסיעה.',
+  'שנו את המספרים, כך שהנורה תהיה אדומה כבר בדיבור.',
+  'כתבו על המסך מילה אחרת במקום "שקט".',
+  'הדליקו נורה ירוקה בנסיעה ואדומה בעצירה.',
+  'החליפו את הריקוד בתנועה אחרת.',
+  'שנו את הפנייה ל־15° במקום 5°. הנסיעה חלקה יותר או פחות?',
+  'הוסיפו מנגינת ניצחון על הריבוע הירוק.',
+  'המתינו בקו האדום 5 שניות, וצפצפו לפני שממשיכים.',
+  'בדרך חזרה, נסעו רק חצי מהדרך.',
+  'הדליקו נורה אדומה כשפוגשים סלע.',
+  'הוסיפו צפצוף אחרי כל סגירה של הזרועות.',
+  'קחו את החפץ רחוק יותר לפני שמשחררים אותו.',
+  'הדליקו נורה ירוקה כשהחפץ מגיע למקום.',
+  'פרויקט סיום: בחרו עולם, ובנו בו משימה משלכם עם זרועות, צבע וחיישן.'
+];
 const PROG_COURSE = [
   [0, 'שלום רובוט', 'פקודה ראשונה: נופפים ומצפצפים.', () => [PB.a('wave'), PB.beep()]],
   [0, 'קדימה ואחורה', 'רצף: נוסעים קדימה, עוצרים, וחוזרים אחורה.', () => [PB.a('forward'), PB.w(0.5), PB.a('backward')]],
@@ -73017,8 +73105,8 @@ const PROG_COURSE = [
     PB.a('right90'), PB.on('forward'), PB.until('color', 'equal', 2), PB.cm(20), PB.grip('open'), PB.beep(), { t: 'driveCm', m: 'backward', v: 40 }]],
   [10, 'דוחפים לאזור הכחול', 'זרועות סגורות דוחפות את החפץ, בלי לתפוס אותו.', () => [PB.grip('close'), PB.on('forward'), PB.until('color', 'equal', 3), PB.stop(), PB.beep(),
     { t: 'driveCm', m: 'backward', v: 30 }, PB.grip('open')]]
-].map((l, i) => ({ n: i + 1, level: l[0], title: l[1], goal: l[2],
-  program: () => Object.assign({ name: (i + 1) + '. ' + l[1], blocks: l[3]().map(b => progClean(b, 0)) }, l[4] ? { map: l[4] } : {}) }));
+].map((l, i) => ({ n: i + 1, level: l[0], title: l[1], goal: l[2], dare: PROG_TRY[i],
+  program: () => Object.assign({ lesson: i + 1, name: (i + 1) + '. ' + l[1], blocks: l[3]().map(b => progClean(b, 0)) }, l[4] ? { map: l[4] } : {}) }));
 
 // ----- storage -----
 function progLoad() {
@@ -73031,6 +73119,15 @@ function progLoad() {
 }
 const progState = { programs: progLoad(), view: 'home', tab: 'mine', program: null };
 if (!progState.programs.length) progState.tab = 'course';   // nothing of their own yet: show the examples
+// the lessons that were run, by their numbers
+const PROG_DONE_KEY = 'clicsCourseDone', progDone = new Set();
+try { for (const n of JSON.parse(localStorage.getItem(PROG_DONE_KEY) || '[]')) if (PROG_COURSE[n - 1]) progDone.add(n); } catch (e) { }
+function progLessonDone(n) {
+  if (progDone.has(n)) return;
+  progDone.add(n);
+  try { localStorage.setItem(PROG_DONE_KEY, JSON.stringify([...progDone])); } catch (e) { }
+}
+const progNextLesson = () => PROG_COURSE.find(l => !progDone.has(l.n));
 let progUnsaved = false;             // holds the automatic update (window.siteUpdate)
 function progSave() {
   try { localStorage.setItem(PROG_KEY, JSON.stringify(progState.programs)); progUnsaved = false; }
@@ -73096,8 +73193,9 @@ function progLackLine(blocks) {
 }
 function progShow() {
   progBlockEls = new Map();
-  progViewRig = progRig();
-  progMain.replaceChildren(...(progState.view === 'edit' ? progEditorView() : progHomeView()));
+  progViewRig = progRun && progRun.preview ? progRun.rig : progRig();
+  progMain.replaceChildren(...(progState.view === 'edit' ? progEditorView() : progState.view === 'lesson' ? progLessonView() : progHomeView()));
+  progStage();
 }
 function progHead(title, back) {
   return pEl('div', { cls: 'pHead' },
@@ -73124,15 +73222,27 @@ function progHomeView() {
         progShow();
       }), 'pIcon', { 'aria-label': 'מחיקת ' + p.name }))));
   } else {
-    body.append(pEl('p', { cls: 'pNote' }, PROG_COURSE.length + ' תוכניות לדוגמה — מהצעד הראשון ועד רובוט שמקשיב ומרגיש. פותחים, מריצים, ומעתיקים כדי לשנות.'));
+    const next = progNextLesson();
+    if (!progState.levels) progState.levels = new Set([next ? next.level : 0]);
+    body.append(pEl('div', { cls: 'pGo' }, progDone.size ? 'הרצתם ' + progDone.size + ' מתוך ' + PROG_COURSE.length + ' שיעורים' : PROG_COURSE.length + ' שיעורים, מהצעד הראשון ועד משימות עם זרועות',
+      pEl('div', { cls: 'pBar2' }, pEl('i', { css: { width: progDone.size / PROG_COURSE.length * 100 + '%' } })),
+      next ? pBtn((progDone.size ? '▶ להמשיך: ' : '▶ להתחיל: ') + next.n + '. ' + next.title, () => progLesson(next), 'pMain') : '🏆 סיימתם את כל הקורס!'));
     PROG_LEVELS.forEach((name, lv) => {
-      body.append(pEl('div', { cls: 'pLevel' }, name));
-      for (const l of PROG_COURSE.filter(x => x.level === lv)) body.append(pEl('div', { cls: 'pCard' },
-        pBtn([pEl('span', { cls: 'pNum' }, String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal), progLackLine(l.program().blocks))], () => progLesson(l))));
+      const list = PROG_COURSE.filter(x => x.level === lv), did = list.filter(l => progDone.has(l.n)).length, open = progState.levels.has(lv);
+      body.append(pBtn([pEl('span', {}, (open ? '▾ ' : '◂ ') + name), pEl('small', {}, (did === list.length ? '✓ ' : '') + did + '/' + list.length)], () => {
+        if (open) progState.levels.delete(lv); else progState.levels.add(lv);
+        progRedrawBlocks();
+      }, 'pLevelBtn', { 'aria-expanded': String(open) }));
+      if (open) for (const l of list) {
+        const p = l.program(), done = progDone.has(l.n), world = progMapFor(p), at = PROG_MAPS[world];
+        body.append(pEl('div', { cls: 'pCard' + (done ? ' done' : ''), 'data-n': String(l.n) },
+          pBtn([pEl('span', { cls: 'pNum' }, done ? '✓' : String(l.n)), pEl('span', {}, pEl('b', {}, l.title), pEl('small', {}, l.goal),
+            world !== 'none' && world !== progMapChoice && pEl('small', { cls: 'where' }, at.icon + ' ' + at.name), progLackLine(p.blocks))], () => progLesson(l), '', { 'aria-label': 'שיעור ' + l.n + ': ' + l.title + (done ? ', נעשה' : '') })));
+      }
     });
   }
   return [progHead('🧩 תכנות אלפא'), progModelBar(),
-    pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · ' + PROG_COURSE.length + ' דוגמאות')),
+    pEl('div', { cls: 'pTabs', role: 'tablist' }, tab('mine', 'התוכניות שלי'), tab('course', '🎓 קורס · ' + PROG_COURSE.length + ' שיעורים')),
     body,
     pEl('div', { cls: 'pFoot' }, pBtn('＋ תוכנית חדשה', () => {
       const p = { name: 'תוכנית ' + (progState.programs.length + 1), blocks: [] };
@@ -73141,24 +73251,57 @@ function progHomeView() {
       progOpen(p);
     }, 'pMain'))];
 }
-function progOpen(p) { progState.program = p; progState.view = 'edit'; progShow(); }
+function progOpen(p) { progState.program = p; progState.view = 'edit'; progPeek = false; progShow(); }
+// A lesson is a page beside the model, so that its world is seen at once
+// (Baruch, 31.12: "כאשר בוחרים עולם תציג אותו לא רק אחרי שלוחצים על שיעור").
 function progLesson(l) {
-  const p = l.program();
-  pSheet((s, close) => s.append(...[
-    pEl('p', {}, 'שיעור ' + l.n + ' · ' + PROG_LEVELS[l.level]), pEl('h3', {}, l.title), pEl('p', {}, l.goal),
-    pEl('div', { cls: 'pLines' }, progLines(p.blocks, 0).map(([d, t]) => pEl('div', { css: { 'padding-inline-start': d * 18 + 'px' } }, t))),
-    progLacks(p.blocks) && pEl('p', { cls: 'pMiss' }, '⚠️ חסר בדגם: ' + progLacks(p.blocks) + '. בלי זה הדוגמה לא תעבוד.'),
-    pEl('div', { cls: 'pSheetBtns two' },
-      pBtn('▶ הרצה על הדגם', () => { close(); progStart(p); }, 'pMain'),
-      pBtn('📲 לבקר M5', () => { close(); m5Sheet(p); }, 'pM5'),
-      pBtn('להעתיק ולשנות', () => {
-        close();
+  progState.lesson = l;
+  progState.program = l.program();
+  progState.view = 'lesson';
+  progState.tab = 'course';
+  (progState.levels = progState.levels || new Set()).add(l.level);
+  progShow();
+}
+function progLessonBack() {
+  progState.view = 'home';
+  progShow();
+  const card = progMain.querySelector('[data-n="' + progState.lesson.n + '"]');
+  if (card) card.scrollIntoView({ block: 'center' });
+}
+// the lesson's blocks, to read; the one that runs is marked like in the editor
+function progCode(list, depth) {
+  const row = (text, color, d) => pEl('span', { cls: color ? '' : 'word', css: { '--c': color || '#4a5578', 'margin-inline-start': d * 16 + 'px' } }, text);
+  return list.flatMap(b => {
+    const el = row(progDescribe(b), PROG_COLORS[b.t], depth);
+    progBlockEls.set(b, el);
+    return [el, ...(b.b ? progCode(b.b, depth + 1) : []), ...(b.e && b.e.length ? [row('אחרת:', '', depth), ...progCode(b.e, depth + 1)] : [])];
+  });
+}
+function progLessonView() {
+  const l = progState.lesson, p = progState.program, before = PROG_COURSE[l.n - 2], after = PROG_COURSE[l.n], lacks = progLacks(p.blocks);
+  return [progHead(l.n + '. ' + l.title, progLessonBack), progModelBar(),
+    pEl('div', { cls: 'pBody' }, pEl('p', { cls: 'pGoal' }, (progDone.has(l.n) ? '✅ ' : '') + l.goal),
+      lacks && pEl('p', { cls: 'pMiss' }, '⚠️ חסר בדגם: ' + lacks + '. בלי זה הדוגמה לא תעבוד. ',
+        pBtn('🤖 לעבור לרובוט לתרגול', () => { progBuildPractice(p); progShow(); })),
+      pEl('div', { cls: 'pCode' }, progCode(p.blocks, 0)),
+      pEl('div', { cls: 'pTry' }, pEl('b', {}, '🎯 עכשיו תורכם'), l.dare),
+      pEl('div', { cls: 'pNav' }, before && pBtn('→ ' + before.n + '. ' + before.title, () => progLesson(before)), after && pBtn(after.n + '. ' + after.title + ' ←', () => progLesson(after)))),
+    pEl('div', { cls: 'pFoot three' },
+      pBtn('▶ הרצה', () => progStart(p), 'pMain'),
+      pBtn('✎ לשנות', () => {
         let mine = progState.programs.find(x => x.name === p.name);
         if (mine) showToast('התוכנית כבר אצלכם — פותחים אותה');
-        else { mine = p; progState.programs.push(p); progSave(); }
+        else {
+          mine = { name: p.name, blocks: p.blocks };
+          const world = progMapFor(p);         // the copy keeps the lesson's world
+          if (world !== 'none') mine.map = world;
+          progState.programs.push(mine);
+          progSave();
+        }
         progState.tab = 'mine';
         progOpen(mine);
-      }))].filter(Boolean)));
+      }),
+      pBtn('📲 M5', () => m5Sheet(p), 'pM5', { 'aria-label': 'לבקר M5' }))];
 }
 function progRename() {
   const p = progState.program;
@@ -73548,11 +73691,13 @@ const PROG_MAPS = {
 const PROG_MAP_KEY = 'clicsProgMap';
 let progMapChoice = '';
 try { const m = localStorage.getItem(PROG_MAP_KEY); if (Object.hasOwn(PROG_MAPS, m)) progMapChoice = m; } catch (e) { }
+// A world chosen for this program comes first, then the lesson's own, then
+// what a lesson needs (a wall, colours…), then the world chosen in general.
 function progMapFor(program) {
-  if (progMapChoice) return progMapChoice;
-  if (Object.hasOwn(PROG_MAPS, program.map || '')) return program.map;
+  for (const id of [program.pick, program.map]) if (Object.hasOwn(PROG_MAPS, id || '')) return id;
   const u = progUses(program.blocks);
-  return u.grips ? 'collect' : u.sensors.has('color') ? 'mats' : u.sensors.has('distance') && u.moves ? (u.turns ? 'boxes' : 'wall') : 'none';
+  const need = u.grips ? 'collect' : u.sensors.has('color') ? 'mats' : u.sensors.has('distance') && u.moves ? (u.turns ? 'boxes' : 'wall') : 'none';
+  return program.lesson && need !== 'none' ? need : progMapChoice || need;
 }
 // the floor's picture, also shown small in the list of maps
 function progFloor(map, px) {
@@ -73577,14 +73722,24 @@ function progMapThumb(id) {
   o.translate(144, 144); o.rotate(Math.PI); o.drawImage(cv, 0, 0);
   return out;
 }
-function progMapSheet(after) {
+// program: the lesson or the program the world is for; without one, for all
+function progMapSheet(after, program) {
+  const now = !program ? progMapChoice : program.lesson ? program.pick || '' : program.map || '';
   pSheet((sh, close) => {
     const pick = (id, pic, text) => pBtn([pic, pEl('span', {}, text)], () => {
-      progMapChoice = id;
-      try { localStorage.setItem(PROG_MAP_KEY, id); } catch (e) { }
+      if (!program) {
+        progMapChoice = id;
+        try { localStorage.setItem(PROG_MAP_KEY, id); } catch (e) { }
+      } else if (program.lesson) program.pick = id;
+      else {
+        if (id) program.map = id; else delete program.map;
+        progSave();
+      }
+      progPeek = !!id;
       close();
       after();
-    }, '', { 'aria-pressed': String(progMapChoice === id) });
+      if (id && !progRig().drive.length) showToast('הדגם הזה לא נוסע. כדי לראות אותו במפה צריך מנוע עם גלגל.');
+    }, '', { 'aria-pressed': String(now === id) });
     sh.append(pEl('h3', {}, '🗺️ באיזו מפה הרובוט ייסע?'),
       pEl('p', {}, 'חיישן הצבע קורא את הצבעים שעל הרצפה. גודל המפה מתאים את עצמו לגודל הרובוט.'),
       pEl('div', { cls: 'pMaps' }, pick('', pEl('span', { cls: 'pAuto' }, '✨'), 'לפי התוכנית'),
@@ -74428,7 +74583,7 @@ function progRunControls(run) {
   const tilts = used.has('tiltX') ? [['ימינה', 35, 0], ['ישר', 0, 0], ['שמאלה', -35, 0]] : [['קדימה', 0, 35], ['ישר', 0, 0], ['אחורה', 0, -35]];
   progSenseEl.replaceChildren(...[
     used.has('distance') && slider('distance', '🖐 יד לפני החיישן', 0, 200, ' ס״מ'),
-    progArena.trail && pEl('div', { cls: 'pPads pScene' }, pBtn('🗺️ מפה: ' + PROG_MAPS[progArena.scene].name, () => progMapSheet(() => { if (progRun) progStart(progRun.program, progRun.anyway); })),
+    progArena.trail && pEl('div', { cls: 'pPads pScene' }, pBtn('🗺️ מפה: ' + PROG_MAPS[progArena.scene].name, () => progMapSheet(() => { if (progRun) progStart(progRun.program, progRun.anyway); }, run.program)),
       pBtn(progTop ? '🎥 מבט מאחור' : '🔝 מבט מלמעלה', e => { progTop = !progTop; e.currentTarget.textContent = progTop ? '🎥 מבט מאחור' : '🔝 מבט מלמעלה'; progFrame(run); })),
     used.has('distance') && progArena.trail && pEl('p', { cls: 'pTip' }, 'הקישו על הרצפה כדי להוסיף מכשול, ועל מכשול כדי להוריד אותו.'),
     used.has('tiltX') && slider('tiltX', '↔ הטיה X', -90, 90, '°'),
@@ -74479,11 +74634,55 @@ window.addEventListener('resize', () => {
   if (document.body.classList.contains('progOpen')) progRefit();
 });
 let progTop = false;                   // the map from above
+// ----- the chosen world with the model in it, before anything runs -----
+// It is a run that has already ended: progStart and progEnd put the model
+// back from it as from any run. Only progShow brings it up.
+let progPeek = false;                  // a phone: the world above the panel
+const progMapOwner = () => progState.view === 'home' ? null : progState.program;
+function progStage() {
+  const body = document.body.classList;
+  if (!body.contains('progOpen') || (progRun && !progRun.preview)) return;
+  const p = progMapOwner(), lesson = progState.view === 'lesson', peek = lesson || progPeek, had = body.contains('progPeek');
+  let id = p ? progMapFor(p) : progMapChoice;
+  if (id === 'none' && p && !p.pick && !p.map && !progMapChoice) id = '';        // no world was asked for: the model alone
+  if (id && !progViewRig.drive.length) id = '';
+  const same = progRun ? progRun.scene === id && progRun.before.root === paintRoot : !id;
+  if (!same) {
+    progEnd(true);
+    if (id) {
+      setMotorsOn(false);
+      controls.autoRotate = false;
+      const run = progRun = { preview: true, program: { name: '', blocks: [] }, scene: id, sync: [], checks: [], aimed: [], rig: null, motion: null, steps: 0, start: 0, cancelled: false, ended: true,
+        why: '', heard: [], sounds: new Set(), nowEl: null, showsDistance: false,
+        before: { lit: lampsLit, root: paintRoot, pos: paintRoot.position.clone(), yaw: paintRoot.rotation.y, order: paintRoot.rotation.order } };
+      paintRoot.position.set(0, 0, 0);
+      paintRoot.rotation.y = 0;
+      paintRoot.updateMatrixWorld(true);
+      run.rig = progRig();
+      progBuildArena(run);
+      body.add('progStage');
+      document.getElementById('progStageMap').textContent = PROG_MAPS[id].icon + ' ' + PROG_MAPS[id].name + ' ▾';
+    }
+  }
+  body.toggle('progPeek', peek);
+  body.toggle('progLesson', lesson);
+  if (!same || had !== peek) progRefit();
+}
+document.getElementById('progStageMap').addEventListener('click', () => progMapSheet(progShow, progMapOwner()));
+document.getElementById('progStageHide').addEventListener('click', () => { progPeek = false; progStage(); });
 function progFrame(run) {
   frameModel();
   if (!run.rig.drive.length || !progArena.trail) return;
   const h = progArena.half, view = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * Math.min(1, camera.aspect);
   controls.maxDistance = h * 1.3 / view;
+  if (run.preview) {                   // the whole world, from above and from the robot's side
+    const far = h * 1.25 / view;
+    controls.maxDistance = Math.max(controls.maxDistance, far * 1.2);
+    controls.target.set(0, 0, 0);
+    camera.position.set(-far * 0.12, far * 0.8, -far * 0.58);
+    controls.update();
+    return;
+  }
   if (progTop) {                       // the whole map from above, its near side down
     controls.target.set(0, 0, 0);
     camera.position.set(0, h * 1.12 / view, -h * 0.02);
@@ -74556,6 +74755,7 @@ async function progStart(program, anyway) {
   setEditMode(null);
   setMotorsOn(false);
   if (!document.body.classList.contains('progOpen')) openProg();
+  progEnd(true);         // openProg may have put a world on screen
   controls.autoRotate = false;
   const run = progRun = { program: program, anyway: anyway, scene: 'none', sync: [], checks: [], aimed: [], rig: null, motion: null, steps: 0, start: performance.now(), cancelled: false, ended: false,
     why: '', heard: [], sounds: new Set(), nowEl: null, showsDistance: false,
@@ -74579,6 +74779,8 @@ async function progStart(program, anyway) {
   if (usesLamp) setLampsLit(false);
   document.body.classList.add('progRun');
   document.getElementById('progStopBtn').disabled = false;
+  document.getElementById('progStopBtn').hidden = false;
+  document.getElementById('progNextBtn').hidden = true;
   progBusy(true);
   progRunControls(run);
   progStatusEl.textContent = 'רץ…';
@@ -74597,6 +74799,12 @@ function progFinish(run) {
   document.getElementById('progStopBtn').disabled = true;
   progBusy(false);
   progStatusEl.textContent = run.why || (run.cancelled ? 'נעצר' : 'התוכנית הסתיימה ✓');
+  // a lesson counts when it ran to its end, or, as many never end, for a while
+  const n = run.program.lesson;
+  if (!n || progMissing(run.program.blocks, run.rig).length || ((run.cancelled || run.why) && performance.now() - run.start < 5000)) return;
+  progLessonDone(n);
+  document.getElementById('progStopBtn').hidden = PROG_COURSE.length > n;
+  document.getElementById('progNextBtn').hidden = PROG_COURSE.length <= n;
 }
 function progCancel() {
   const run = progRun;
@@ -74610,6 +74818,7 @@ function progEnd(again) {
   if (!run) return;
   progCancel();
   progRun = null;
+  document.body.classList.remove('progStage');
   for (const m of run.rig.lamps) delete m.userData.progHold;      // setLampsLit gives them their own colour
   setLampsLit(run.before.lit);
   progClearArena();
@@ -74630,7 +74839,12 @@ function progEnd(again) {
 }
 document.getElementById('progStopBtn').addEventListener('click', progCancel);
 document.getElementById('progAgainBtn').addEventListener('click', () => { if (progRun) progStart(progRun.program, progRun.anyway); });
-document.getElementById('progDoneBtn').addEventListener('click', () => progEnd());
+document.getElementById('progDoneBtn').addEventListener('click', () => { progEnd(); progRedrawBlocks(); });
+document.getElementById('progNextBtn').addEventListener('click', () => {
+  const next = progRun && PROG_COURSE[progRun.program.lesson];
+  progEnd();
+  if (next) progLesson(next); else progRedrawBlocks();
+});
 
 // ----- the practice robot: every part that the commands use -----
 // Baruch (30.12): "הרובוט הדוגמא צריך להיות כמו הרובוטים של התחרויות:
@@ -74771,7 +74985,7 @@ function progModelBar() {
     !has && pEl('p', {}, PROG_NO_PARTS),
     !has && pBtn('🎨 להוסיף רכיבים בלוח', progAddParts),
     pBtn('🖼️ בחירת דגם', () => openGallery('prog')),
-    has && pBtn('🗺️ מפה', () => progMapSheet(progShow), '', { title: progMapChoice ? PROG_MAPS[progMapChoice].name : 'לפי התוכנית' }));
+    has && pBtn('🗺️ מפה', () => progMapSheet(progShow, progMapOwner())));
 }
 // the shown set as a drawing, so that a saved model can be painted on
 function progBoardOf(set) {
@@ -74794,7 +75008,7 @@ function openProg() {
 function closeProg() {
   if (pSheetClose) pSheetClose();
   progEnd();
-  document.body.classList.remove('progOpen');
+  document.body.classList.remove('progOpen', 'progPeek', 'progLesson');
   progRefit();
 }
 document.getElementById('progBtn').addEventListener('click', openProg);
@@ -74823,7 +75037,7 @@ Object.assign(window.__paintTest, {
     practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand, read: progRead, paper: progPaper, scene: progSetScene, map: id => { progMapChoice = id; }, maps: () => Object.keys(PROG_MAPS), color: progColor, props: () => progArena.props.map(p => [p.k, p.x, p.z]),
     distance: progDistance, buildSet: s => buildPaintModelFromSet(s), setFromLayers: setFromLayers,
     hear: w => { if (progRun) progRun.heard.push(w); }, describe: progDescribe,
-    info: () => ({ running: !!progRun && !progRun.ended, status: progStatusEl.textContent, steps: progRun ? progRun.steps : 0,
+    lesson: n => progLesson(PROG_COURSE[n - 1]), done: progDone, info: () => ({ running: !!progRun && !progRun.ended, status: progStatusEl.textContent, steps: progRun ? progRun.steps : 0,
       missing: progMissingEl.hidden ? '' : progMissingEl.textContent,
       pos: paintRoot ? [paintRoot.position.x, paintRoot.position.z, progYaw()] : null,
       motors: progRun ? progRun.rig.motors.map(m => ({ drive: m.drive.length, wheels: m.wheels.length, tables: m.tables.map(s => s.group.rotation[s.axis]), ropes: m.ropes.map(r => r.lift) })) : [],
@@ -75996,11 +76210,10 @@ document.querySelectorAll('.adminCopyHome').forEach(b => b.addEventListener('cli
 // a lesson of the course, on the practice robot; the board is not touched
 function openHomeLesson(n) {
   homeAskFirst(false, () => {
-    const program = PROG_COURSE[n - 1].program();
+    const l = PROG_COURSE[n - 1], program = l.program();
     homeLeaveTools();
     progBuildPractice(program);
-    progState.view = 'home';
-    progState.tab = 'course';
+    Object.assign(progState, { view: 'lesson', tab: 'course', lesson: l, program: program });
     progStart(program);
   });
 }
