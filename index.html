@@ -60208,7 +60208,7 @@ function compPicOnCanvas(ctx, cp, at, x, y, q) {
 function sidePlace(cp, k, on) {
   const q = sideRect(cp, k, on), d = compDims(cp);
   if (!q) return null;
-  const s = q.back ? 0.5 : 1, w = q.w * s, h = q.h * s;
+  const s = q.back ? 0.68 : 1, w = q.w * s, h = q.h * s;
   const x = q.c + q.w - w - (q.back ? 0.04 : 0), y = q.r + (q.back ? 0.04 : 0);      // y = its bottom, in rows
   return { q: q, x: x, y: y, w: w, h: h, scale: Math.min(w / d.w, h / d.h) * 0.84,
     cp: Object.assign({}, cp, { r: 0, c: 0 }) };
@@ -64851,6 +64851,7 @@ function layersFromSet(set, base) {
   const rot = cleanRot(set.rot);
   if (rot.some(v => v !== 0)) ls[0].rot = rot;
   const ref = q => ({ layer: q.layer + at[2], r: q.r + at[1], c: q.c + at[0] });
+  for (const L of ls) for (const f of ['sides', 'open', 'rot']) if (L[f]) { const v = L[f]; delete L[f]; L[f] = v; }   // in the order of layerExtras
   return { layers: ls, ropes: (set.ropes || []).map(x => ({ motor: ref(x.motor), anchor: ref(x.anchor), cells: JSON.parse(JSON.stringify(x.cells)) })),
     at: at, seen: seen };
 }
@@ -64866,6 +64867,14 @@ const touchedLayers = new Set();
 function linkBoard(set) {
   boardLink = { cols: COLS, rows: ROWS, n: layers.length, at: [0, 0, 0], seen: (layersFromSet(set, { cols: 1, rows: 1, n: 1 }) || { seen: [] }).seen };
   touchedLayers.clear();
+  syncActive();
+  boardLink.first = JSON.stringify([layers, ropes]);
+  boardLink.firstKey = boardKey(boardInSetOrder());
+}
+const boardKey = st => st && JSON.stringify([st.layers, st.ropes]);
+// the drawing as layersFromSet would write it
+function boardInSetOrder() {
+  return layersFromSet(Object.assign(setFromLayers(layers), { ropes: ropes }), { cols: COLS, rows: ROWS, n: layers.length });
 }
 function syncBoardFrom3d(quiet) {
   if (model3dStale || !paintRoot || !boardLink) return;
@@ -64877,16 +64886,16 @@ function syncBoardFrom3d(quiet) {
     return;
   }
   board3dEdits = false;
-  const now = layersFromSet(Object.assign(setFromLayers(layers), { ropes: ropes }), { cols: COLS, rows: ROWS, n: layers.length });
-  if (now && JSON.stringify([now.layers, now.ropes]) === JSON.stringify([to.layers, to.ropes])) return;
+  const key = boardKey(to);
+  if (key === boardKey(boardInSetOrder())) return;
   const was = new Set(boardLink.seen.map(x => x[1])), is = new Set(to.seen.map(x => x[1]));
   for (const [k] of to.seen.filter(x => !was.has(x[1])).concat(boardLink.seen.filter(x => !is.has(x[1])))) {
     touchedLayers.delete(k);         // the latest one comes last
     touchedLayers.add(k);
   }
   const snap = snapshotState(), sameRun = snap === syncSnap && undoStack.length > 0, up = to.at[2] - boardLink.at[2];
-  layers = to.layers;
-  ropes = to.ropes;
+  // all taken back: the drawing exactly as it was
+  [layers, ropes] = key === boardLink.firstKey ? JSON.parse(boardLink.first) : [to.layers, to.ropes];
   ropePick = null;
   activeLayer = Math.max(0, Math.min(layers.length - 1, activeLayer + up));
   layerHidden = layers.map((L, k) => !!layerHidden[k - up]);
