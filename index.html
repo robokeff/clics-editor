@@ -1354,14 +1354,14 @@
   #partBar #partAll { display: none; }
   #partSides button { flex: 1 1 0; min-height: 40px; padding: 2px; font-size: 13px; }
   #partBtns button { flex: 1 1 0; min-height: 44px; }
-  #partList { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; max-height: 42vh; overflow: hidden auto; touch-action: pan-y; }
+  #partList { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; max-height: max(62px, min(42vh, 100vh - 300px)); overflow: hidden auto; touch-action: pan-y; }
   #partList button { min-height: 56px; padding: 2px 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
     font-size: 11.5px; line-height: 1.1; }
   #partList img { width: 30px; height: 26px; object-fit: contain; }
   #partList .partSign { font-size: 21px; line-height: 26px; }
   #partList button.sel { background: var(--ui-blue); border-color: var(--ui-blue); color: #fff; }
   /* on a phone the list folds away once something is chosen, so that the model has room */
-  @media (max-width: 599px) { #partBar.folded #partList { display: none; } #partBar.folded #partAll { display: block; } }
+  @media (max-width: 599px), (max-height: 520px) { #partBar.folded #partList { display: none; } #partBar.folded #partAll { display: block; } }
   #partColors { display: none; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
   #partColors.show { display: grid; }
   #partColors .swatch { width: 100%; min-width: 0; min-height: 34px; padding: 0; font-size: 0; border: 1.5px solid rgba(16, 42, 67, .18); border-radius: 9px; }
