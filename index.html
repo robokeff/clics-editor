@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="79">
+<meta name="site-version" content="80">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -546,22 +546,30 @@
   #compBar button:active { transform: scale(0.97); }
   /* session 15: motor orientation row — visible only while the
      motor tool is selected */
-  :is(#motorOrientRow, #compMoveRow, #springRow) { display: none; gap: 8px; align-items: center; justify-content: center;
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow) { display: none; gap: 8px; align-items: center; justify-content: center;
     flex-wrap: wrap; margin-top: 8px; }
-  :is(#motorOrientRow, #compMoveRow, #springRow).show { display: flex; }
-  :is(#motorOrientRow, #compMoveRow, #springRow) .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
-  :is(#motorOrientRow, #compMoveRow, #springRow) .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
-  :is(#motorOrientRow, #compMoveRow, #springRow) button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow).show { display: flex; }
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow) .moLabel { font-size: 15px; font-weight: 700; color: #274b63; }
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow) .moHint { font-size: 13px; color: #6b7d8f; width: 100%; text-align: center; }
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow) button { font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
     border-radius: 10px; border: 2px solid #5b7a94; background: #eef4f9; color: #274b63;
     padding: 6px 14px; min-height: 38px; }
-  :is(#motorOrientRow, #compMoveRow, #springRow) button.sel { background: #274b63; color: #fff; }
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow) button.sel { background: #274b63; color: #fff; }
   /* both rows stay in sight above the pinned create button, wherever
      the list of parts is scrolled to */
-  #paintMain :is(#motorOrientRow, #compMoveRow, #springRow).show { position: sticky; bottom: 66px; top: 0; z-index: 2;
+  #paintMain :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow).show { position: sticky; bottom: 66px; top: 0; z-index: 2;
     background: var(--ui-bg); padding: 6px 0; margin-top: 0; }
   #compMoveRow .keys { display: flex; gap: 6px; direction: ltr; }
   #compMoveRow .keys button { min-width: 44px; min-height: 44px; padding: 4px 8px; font-size: 18px; touch-action: manipulation; }
-  #compMoveRow button:disabled { opacity: 0.4; cursor: default; }
+  #groupRow .keys { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  #groupRow .keys button { min-height: 44px; min-width: 52px; padding: 4px 8px; touch-action: manipulation; }
+  #groupRow #groupAllBtn[aria-pressed="true"] { background: #274b63; color: #fff; }
+  #groupRow [hidden] { display: none; }
+  #groupSvg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 3; }
+  #groupSvg rect { fill: rgba(255, 122, 0, .28); stroke: #e65100; stroke-width: 0.09; }
+  #groupSvg rect.drag { fill: rgba(11, 92, 173, .12); stroke: #0b5cad; stroke-dasharray: 0.25 0.15; }
+  body.placing.groupMove #placeBar .row:has([data-side]) { display: none; }
+  :is(#compMoveRow, #groupRow) button:disabled { opacity: 0.4; cursor: default; }
   @media (hover: none) { #compMoveRow .keysHint { display: none; } }
   #grid .cell.compSel { outline: 3px solid #ffb300; outline-offset: -2px; z-index: 1; }
   /* session 15: motors activation + remote in the 3D side panel */
@@ -1208,7 +1216,7 @@
     /* the commands flow under the board, in reading order */
     #paintMain #boardModes, #paintMain .paintRowLabel,
     #paintMain #palette, #paintMain #compBar,
-    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar { order: 2; }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow), #paintMain #layerBar { order: 2; }
     #paintMain #paintActions { order: 3; }
     /* the open 3D side panel on a narrow phone caps at ~85vw
        (session 28 fixed it at 320px — 89% of a 360px screen) */
@@ -1285,14 +1293,14 @@
 
   /* ---------- one button language ---------- */
   #paintTopRow button, #boardModes button, #layerBar button, #paintActions button,
-  :is(#motorOrientRow, #compMoveRow, #springRow) button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow) button, #compBar button, #templates button, #moreBackBtn, #galleryBack,
   #sidePanel #editbar button, #sidePanel #bar button, #sidePanel header button,
   #instrHead button, .gLvlBtn, .gBtn, .libItem button, #exportClose, #textGenBtn {
     border-width: 1.5px; border-style: solid; border-color: var(--ui-line); background: #ffffff; color: var(--ui-ink);
     border-radius: 12px; font-family: inherit; font-weight: 700; cursor: pointer;
   }
   #generateBtn, #textGenBtn, #boardModes button.active, #layerBar #layerGhost.on,
-  :is(#motorOrientRow, #compMoveRow, #springRow) button.sel, .gLvlBtn.sel, #compBar button.sel,
+  :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow) button.sel, .gLvlBtn.sel, #compBar button.sel,
   #sidePanel #editbar #editModes button.active, #sidePanel #editbar #motorsBtn.active {
     background: var(--ui-blue); border-color: var(--ui-blue); color: #ffffff;
   }
@@ -1410,20 +1418,27 @@
   /* one single Clics, added and moved in 3D ("single Clics" in the script) */
   #sidePanel #editbar #addOne3d { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #3d8b4f; background: #e8f6ec; color: #1e5c2e; }
-  #soloBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
+  #soloBar, #dupBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
     background: rgba(255, 255, 255, .95); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
-  body.soloMode #soloBar { display: flex; }
-  body.soloMode #hint { display: none; }
-  body.soloMode #toast { bottom: auto; top: 76px; }      /* clear of the bar's buttons */
-  #soloMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
-  #soloBar .row { display: flex; gap: 6px; }
-  #soloBar .row.keys { direction: ltr; }
-  #soloBar button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700;
+  body.soloMode #soloBar, body.dupMode #dupBar { display: flex; }
+  body:is(.soloMode, .dupMode) #hint { display: none; }
+  body:is(.soloMode, .dupMode) #toast { bottom: auto; top: 76px; }      /* clear of the bar's buttons */
+  #soloMsg, #dupMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
+  :is(#soloBar, #dupBar) .row { display: flex; gap: 6px; }
+  :is(#soloBar, #dupBar) .row.keys { direction: ltr; }
+  :is(#soloBar, #dupBar) button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700;
     cursor: pointer; border-radius: 12px; border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); touch-action: manipulation; }
-  #soloBar #soloMore { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
-  #soloBar #soloRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
-  #soloBar #soloDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
-  @media (min-width: 600px) { #soloBar { inset: auto auto 14px 14px; width: 340px; } }
+  #soloBar #soloMore, #dupBar #dupMore { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
+  #soloBar #soloRemove, #dupBar #dupRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
+  #soloBar #soloDone, #dupBar #dupDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+  /* choosing a group and moving or copying it ("a group in 3D" in the script) */
+  #dupBar.waiting .keys, #dupBar.waiting :is(#dupDone, #dupMore), #dupBar.moving #dupMore { display: none; }
+  #dupBar.placing .pick, #dupBar:not(.placing) .place { display: none; }
+  #dupBar button[aria-pressed="true"] { background: #0b5cad; border-color: #0b5cad; color: #fff; }
+  #dupBar button:disabled { opacity: .4; cursor: default; }
+  #dupBar [data-unit="cube"] { flex-grow: 1.7; }
+  #sidePanel #editModes #dupModeBtn { flex: 1 0 100%; }
+  @media (min-width: 600px) { #soloBar, #dupBar { inset: auto auto 14px 14px; width: 340px; } }
   /* parts added, turned and removed in 3D ("parts in 3D" in the script) */
   #sidePanel #editbar #partModeBtn { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #0b5cad; background: #e8f1fb; color: #0b3d75; }
@@ -1565,12 +1580,12 @@
     #paintMain #paintSide > * { width: 100%; }
     #paintMain #paintCount, #paintMain #saveForm { order: 2; }
     #paintMain #palette, #paintMain #paintActions > button { order: 3; }
-    #paintMain #compBar, #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar,
+    #paintMain #compBar, #paintMain :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow), #paintMain #layerBar,
     #paintMain #paintSide > .paintRowLabel { order: 4; }
     #paintMain #paintSide > #boardModes + .paintRowLabel { display: none; }
     #paintMain .arrangeCluster > button { order: 5; }
     #paintMain #boardModes { order: 6; }
-    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow).show { top: calc(72px + var(--ui-board)); }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow).show { top: calc(72px + var(--ui-board)); }
     /* a focused field stops below the pinned board, not under it */
     #paintMain { scroll-padding: calc(80px + var(--ui-board)) 0 66px; }
     #paintMain #paintActions > #generateBtn { order: 9; }
@@ -1623,7 +1638,7 @@
       min-height: 0; overflow-y: auto; padding: 0 2px 8px; }
     #paintMain #paintSide > #palette, #paintMain #paintActions > button,
     #paintMain #paintSide > .paintRowLabel, #paintMain #compBar,
-    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow), #paintMain #layerBar { order: 1; }
+    #paintMain :is(#motorOrientRow, #compMoveRow, #springRow, #groupRow), #paintMain #layerBar { order: 1; }
     #paintMain .arrangeCluster > button { order: 2; }
     #paintMain #paintCount, #paintMain #saveForm { order: 0; }
     #paintMain #boardModes { order: 3; }
@@ -1904,7 +1919,7 @@
     font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; border: 2px solid #fff; border-radius: 999px;
     background: #7c3aed; color: #fff; box-shadow: 0 4px 14px rgba(16, 42, 67, .28); }
   @media (max-width: 1023px) { #view3d:not(.panelOpen) #progFab { display: block; } }
-  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .partMode, .homeOpen) #progFab { display: none !important; }
+  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .partMode, .dupMode, .homeOpen) #progFab { display: none !important; }
   .pHead { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #d3dee8; }
   .pHead h2 { flex: 1; min-width: 0; font-size: 19px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pTabs { flex: 0 0 auto; display: flex; gap: 6px; padding: 10px 12px 0; }
@@ -2427,6 +2442,7 @@
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
         <button id="faceModeBtn">הסר פאה מקובייה</button>
+        <button id="dupModeBtn">⧉ בחר קבוצה: הזז, שכפל, העתק</button>
       </div>
       <div id="editHistory">
         <button id="undoBtn3d" disabled>↩ חזור</button>
@@ -2511,6 +2527,20 @@
     </div>
     <div class="row"><button id="soloDone">✓ סיום</button><button id="soloTurn">↻ סובב</button><button id="soloMore">➕ עוד אחד</button><button id="soloRemove">הסר</button></div>
   </div>
+  <div id="dupBar" role="group" aria-label="בחירת קבוצה: הזזה, שכפול והעתקה">
+    <div id="dupMsg" aria-live="polite"></div>
+    <div class="row pick"><button data-unit="cube" aria-pressed="true">קוביות ורכיבים</button><button data-unit="face" aria-pressed="false">פאות</button><button id="dupAll">בחר הכול</button><button id="dupClear">נקה</button></div>
+    <div class="row pick"><button id="dupMove">הזז</button><button id="dupGo">שכפל</button><button id="dupCopy">העתק</button><button id="dupPaste">הדבק</button><button id="dupClose">סגור</button></div>
+    <div class="row keys place">
+      <button data-dup="left" aria-label="הזז שמאלה">◀</button>
+      <button data-dup="up" aria-label="הזז למעלה">▲</button>
+      <button data-dup="down" aria-label="הזז למטה">▼</button>
+      <button data-dup="right" aria-label="הזז ימינה">▶</button>
+      <button data-dup="near">קרוב</button>
+      <button data-dup="far">רחוק</button>
+    </div>
+    <div class="row place"><button id="dupDone">✓ הנח כאן</button><button id="dupMore">➕ עוד עותק</button><button id="dupRemove">ביטול</button></div>
+  </div>
   <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
     <div id="partGrip" title="גררו כדי להזיז את החלון"><div id="partMsg" aria-live="polite"></div></div>
     <div id="partSides" role="group" aria-label="הצג את הדגם מצד אחר"></div>
@@ -2549,6 +2579,7 @@
       <button data-comp="turn"><span class="turnIcon" aria-hidden="true">🔄</span><span>סובב רכיב</span></button>
       <button data-comp="flip"><span class="turnIcon" aria-hidden="true">⇅</span><span>הפוך רכיב</span></button>
       <button data-comp="select"><span class="turnIcon" aria-hidden="true">✋</span><span>הזז רכיב</span></button>
+      <button data-comp="group"><span class="turnIcon" aria-hidden="true">⬚</span><span>בחר קבוצה</span></button>
       <button data-comp="controller"><img class="compIcon" data-comp-icon="controller" alt=""><span>בקר 2×2</span></button>
       <button data-comp="motor"><img class="compIcon" data-comp-icon="motor" alt=""><span>מנוע 2×1</span></button>
       <button data-comp="wheel"><img class="compIcon" data-comp-icon="wheel" alt=""><span>גלגל 1×1</span></button>
@@ -2592,6 +2623,13 @@
         <button data-flip="1" aria-label="הפוך רכיב" title="הפוך רכיב">⇅</button>
       </span>
       <span class="moHint keysHint">במקלדת: חצים מזיזים · Shift עם חץ ימינה או שמאלה מסובב, למעלה או למטה הופך</span>
+    </div>
+    <div id="groupRow">
+      <span class="moLabel" id="groupLabel" aria-live="polite"></span>
+      <span class="keys">
+        <button data-group="move">הזז</button><button data-group="dup">שכפל</button><button data-group="copy">העתק</button><button data-group="paste">הדבק</button><button data-group="clear">נקה</button>
+      </span>
+      <button id="groupAllBtn" aria-pressed="false">מכל השכבות</button>
     </div>
     <div id="layerBar">
       <button id="layerPrev" aria-label="שכבה קודמת" title="שכבה קודמת">‹</button>
@@ -59534,6 +59572,7 @@ renderer.setAnimationLoop(() => {
   tickSeqs(performance.now());
   tickRotate();
   tickSolo();
+  tickDup();
   renderer.render(scene, camera);
   if (videoRec) { drawVideoFrame(videoRec.film); if (videoRec.rec.frame) videoRec.rec.frame(); }   // same task as the render: the WebGL buffer is still readable
 });
@@ -59804,6 +59843,7 @@ function setOpenModel(k) {
 function saveBoard() {
   model3dStale = true;   // any board change invalidates the built 3D set
   syncActive();
+  if (window.groupSvgEl && placing && placing.kind === 'move') return;   // the device keeps the whole drawing until it is placed
   try {
     localStorage.setItem(LS_KEY, boardStateJSON());
     boardUnsaved = false;
@@ -60059,6 +60099,8 @@ function buildCells() {
     }
   }
   gridEl.replaceChildren(...els, compSvg, ropeSvg);
+  const marks = window.groupSvgEl;
+  if (marks) { gridEl.append(marks); marks.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS); }
   gridEl.style.gridTemplateColumns = 'repeat(' + COLS + ', minmax(0, 1fr))';
   gridEl.style.gridTemplateRows = 'repeat(' + ROWS + ', minmax(0, 1fr))';
   ropeSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
@@ -60424,6 +60466,7 @@ function renderBoard() {
     for (let c = 0; c < COLS; c++) paintCellEl(r, c);
   drawCompPics();
   drawRopeLines();
+  if (window.groupSvgEl) drawGroup();
   updateBoardCount();
   updateLayerBar();
 }
@@ -61114,11 +61157,13 @@ gridEl.addEventListener('pointerdown', e => {
   try { gridEl.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   growForStroke(e);
   if (erasing) eraseAtPoint(e.clientX, e.clientY);
+  else if (paintTool === 'group') startGroupDrag(e);
   else paintAt(e.clientX, e.clientY, true);
   e.preventDefault();
 });
 gridEl.addEventListener('pointermove', e => {
   if (placing) { dragStamp(e); return; }
+  if (groupDrag) { groupDrag.to = groupPoint(e); drawGroup(); return; }
   growForStroke(e);
   if (erasing) eraseAtPoint(e.clientX, e.clientY);
   else if (painting) paintAt(e.clientX, e.clientY, false);
@@ -61130,6 +61175,7 @@ gridEl.addEventListener('pointermove', e => {
 for (const ev of ['pointerup', 'pointercancel']) {
   gridEl.addEventListener(ev, () => {
     if (placing) placing.grab = null;
+    endGroupDrag(ev === 'pointercancel');
     painting = false;
     erasing = false;
     if (strokeSnap !== null) { pushUndoIfChanged(strokeSnap); strokeSnap = null; }
@@ -61346,12 +61392,14 @@ function refreshPalettes() {
                               (paintTool === 'turn' && b.dataset.comp === 'turn') ||
                               (paintTool === 'flip' && b.dataset.comp === 'flip') ||
                               (paintTool === 'select' && b.dataset.comp === 'select') ||
+                              (paintTool === 'group' && b.dataset.comp === 'group') ||
                               (paintTool === 'led' && b.dataset.comp === 'led') ||
                               (paintTool === 'spring' && b.dataset.comp === 'spring') ||
                               (paintTool === 'lampseq' && b.dataset.comp === 'lampseq')));
   if (selComp && paintTool !== 'select') { selComp = null; renderBoard(); }
   refreshCompMoveRow();
   refreshSpringRow();
+  if (window.groupSvgEl) drawGroup();
   const moRow = document.getElementById('motorOrientRow');
   if (moRow) moRow.classList.toggle('show', paintTool === 'comp' && (compType === 'motor' || compType in standDefault));
 }
@@ -61374,6 +61422,12 @@ function setCompTool(type) {
     paintTool = 'select';
     refreshPalettes();
     selMessage('לחץ על רכיב בלוח כדי לבחור אותו');
+    return;
+  }
+  if (type === 'group') {
+    paintTool = 'group';
+    refreshPalettes();
+    selMessage('גררו על הלוח כדי לבחור קבוצה. לחיצה מוסיפה או מורידה קובייה או רכיב');
     return;
   }
   if (type === 'turn' || type === 'flip') {
@@ -62056,7 +62110,7 @@ function hideMore() {
   requestAnimationFrame(fitGrid);
 }
 function openPaintPanel() {
-  if (editMode === 'solo' || editMode === 'part') setEditMode(null);
+  if (['solo', 'part', 'dup'].includes(editMode)) setEditMode(null);
   hideHome();
   barEl.classList.remove('barHidden');   // class state only — while the
                                           // paint screen is open the bar
@@ -62101,8 +62155,9 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
   off: [t.c[0], t.c[1], t.c[2] - CUBE_CZ], u: t.u, v: t.v, n: t.n
 }));
 let paintRoot = null, paintTilt = null;
-let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'part' | null
+let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'part' | 'dup' | null
 let solo = null;                   // the single Clics being placed in 3D (addSolo)
+let dup = null;                    // the group that is chosen, moved or copied in 3D (setDup)
 let partDrag = null;               // the parts window while it is dragged: { id, x, y, dx, dy }
 let partType = null;               // parts in 3D: the part a tap adds
 let partPicked = null;             // and the mesh of the one that is outlined
@@ -62132,7 +62187,14 @@ function cubeRecord(mesh) {
   if (u.open.length) o.open = u.open.slice();
   return o;
 }
+// each colour and set of open faces is built once and then copied
+const cubeGeometries = new Map();
 function buildCubeGeometry(colorId, open) {
+  const k = colorId + ':' + open.join();
+  if (!cubeGeometries.has(k)) cubeGeometries.set(k, makeCubeGeometry(colorId, open));
+  return cubeGeometries.get(k).clone();
+}
+function makeCubeGeometry(colorId, open) {
   const rgb = DATA.colors[colorId];
   const geos = [];
   const basis = new THREE.Matrix4();
@@ -62493,7 +62555,7 @@ function refreshMotorHint() {
   motorHintEl.classList.toggle('show', undriven);
 }
 function setMotorsOn(on) {
-  if (on && (editMode === 'solo' || editMode === 'part')) setEditMode(null);   // a running model is not being built
+  if (on && ['solo', 'part', 'dup'].includes(editMode)) setEditMode(null);   // a running model is not being built
   if (on && window.__prog) window.__prog.leave();   // the motors button takes over from a program
   if (!on) { cruiseDir = 0; driveV = 0; driveLane = 0; laneView = 0; }
   else if (!motorsOn) {
@@ -62881,7 +62943,7 @@ function recordVideo(seconds) {
   if (videoRec) return videoRec.promise;
   if (window.__prog) window.__prog.leave(true);
   setRotMode(false);     // no rings in the video
-  if (['face', 'solo', 'part'].includes(editMode)) setEditMode(null);     // no marks in the video
+  if (['face', 'solo', 'part', 'dup'].includes(editMode)) setEditMode(null);     // no marks in the video
   const name = knownModelName();
   const saved = {
     camPos: camera.position.clone(), target: controls.target.clone(),
@@ -64005,7 +64067,7 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 function composeExportPNG(name) {
-  if (['face', 'solo', 'part'].includes(editMode)) setEditMode(null);     // no marks in the picture
+  if (['face', 'solo', 'part', 'dup'].includes(editMode)) setEditMode(null);     // no marks in the picture
   const W = 2400, H = 1800;
   // Session 16: a DESIGNED download sheet. A blue header band
   // (inset from the edges, rounded) carries the RoboKeff logo on a
@@ -64952,6 +65014,7 @@ function fallRider(rd, dt) {
   rd.group.matrixWorldNeedsUpdate = true;
 }
 function buildPaintModelFromSet(set) {
+  if (dup) dup.hold = null;                   // a group being placed goes with the old model
   modelSound = cleanSnd(set.snd);
   if (window.__prog) window.__prog.leave();   // a program runs on the model it started with
   restartSeqs();
@@ -64966,7 +65029,7 @@ function buildPaintModelFromSet(set) {
   freeWheels = [];
   turntableSpinners = [];
   springs = [];
-  if (editMode === 'solo' || editMode === 'part') setEditMode(null);
+  if (['solo', 'part', 'dup'].includes(editMode)) setEditMode(null);
   resetHistory3d();          // a freshly built model starts a new history
   clearFaceMarks();
   paintTilt = new THREE.Group();
@@ -65183,6 +65246,7 @@ document.getElementById('generateBtn').addEventListener('click', generateFromBoa
 function setEditMode(m) {
   editMode = (editMode === m) ? null : m;
   if (editMode !== 'solo') endSolo();
+  if (editMode !== 'dup') endDup();
   if (editMode !== 'part') endParts();
   if (editMode) setRotMode(false);           // the two bars share the same place, and so do the taps
   document.getElementById('addModeBtn').classList.toggle('active', editMode === 'add');
@@ -65190,6 +65254,7 @@ function setEditMode(m) {
   const face = editMode === 'face';
   document.getElementById('faceModeBtn').classList.toggle('active', face);
   document.body.classList.toggle('faceMode', face);
+  document.getElementById('dupModeBtn').classList.toggle('active', editMode === 'dup');
   for (const mesh of paintCubes.values()) for (const h of mesh.userData.holes) h.visible = face;
   clearFaceMarks();
   // on a phone the open panel leaves the model a thin strip: close it,
@@ -65301,7 +65366,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   pDown = null;
   if (moved > 7 || dt > 600) return;              // it was a drag — orbit only
   if (currentId !== 'paint_model' || !editMode) return;
-  if (!paintCubes.size && !paintCompMeshes.length) return;
+  if (!paintCubes.size && !paintCompMeshes.length && !dup) return;
   handleEditTap(e);
 });
 // a tap on a spring: delete takes it off, add puts one more piece on it
@@ -65361,9 +65426,9 @@ soloLine.renderOrder = 11;
 let soloViewKey = '';
 const soloBarEl = document.getElementById('soloBar');
 // the space the rest of the model takes, in cells
-function soloRoom() {
-  const own = solo && solo.at && !solo.at.joined && solo.mesh;
-  const cells = [...paintCubes.values()].filter(m => m !== own).map(m => [m.userData.gx, m.userData.gy, m.userData.gz]);
+function soloRoom() { return modelRoom(m => !!solo && !!solo.at && !solo.at.joined && m === solo.mesh); }
+function modelRoom(skip) {
+  const cells = [...paintCubes.values()].filter(m => !skip(m)).map(m => [m.userData.gx, m.userData.gy, m.userData.gz]);
   for (const m of paintCompMeshes) {
     const c = m.userData.cell, d = compDims(Object.assign({ type: m.userData.comp }, m.userData));
     const f = partFace(m.userData);
@@ -65519,9 +65584,9 @@ function handleSoloTap(hits) {
 }
 // the whole model with its new Clics, in the part of the canvas that the
 // bar leaves free; onlyOut = never come closer while it is being moved
-function fitSolo(onlyOut) {
-  if (!solo && editMode !== 'part') return;
-  const s = paintRoot.userData.sphere, f = rotFreeArea(solo ? soloBarEl : partBarEl);
+function fitSolo(onlyOut) { if (solo || editMode === 'part') fitAbove(solo ? soloBarEl : partBarEl, onlyOut); }
+function fitAbove(barEl, onlyOut) {
+  const s = paintRoot.userData.sphere, f = rotFreeArea(barEl);
   if (!f.w || !f.h) return;
   const half = Math.min(f.w - f.side, f.h - f.bar) / f.h * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const dist = s.radius / Math.sin(Math.atan(half)) * 1.02;
@@ -65533,10 +65598,13 @@ function fitSolo(onlyOut) {
   controls.update();
 }
 function tickSolo() {
-  if (!solo && (editMode !== 'part' || currentId !== 'paint_model' || partDrag)) return;
-  const f = rotFreeArea(solo ? soloBarEl : partBarEl);
+  if (solo) centerAbove(soloBarEl);
+  else if (editMode === 'part' && currentId === 'paint_model' && !partDrag) centerAbove(partBarEl);
+}
+function centerAbove(barEl) {
+  const f = rotFreeArea(barEl);
   // the parts window can be moved: the model goes to the other side of it
-  if (!solo) {
+  if (barEl === partBarEl) {
     const b = partBarEl.getBoundingClientRect(), c = container.getBoundingClientRect();
     if (b.top + b.bottom < c.top + c.bottom) f.bar = -f.bar;
     if (b.left + b.right > c.left + c.right) f.side = -f.side;
@@ -65558,6 +65626,491 @@ window.addEventListener('keydown', e => {
   if (!dir && e.key !== 'Escape') return;
   e.preventDefault();
   if (dir) moveSolo(dir); else setEditMode(null);
+});
+
+// ----- a group in 3D (ברוך, 30.12: "לבחור קבוצה של קוביות או רכיבים
+// ולהזיז אותם או לשכפל או להעתיק, וכאשר מדביקים אני בוחר היכן") -----
+// Cubes, parts and single faces are marked by tapping them. Then the
+// group is moved, duplicated, or copied and pasted. While it is being
+// placed it goes with the arrows, or to the cube or the ground that is
+// tapped, always to a free place, and is part of the model from the
+// start; the whole placing is one undo step. Faces are cubes with only
+// those faces, and may join an open cube of their colour that misses
+// them. A rope goes along when both its ends do.
+// dup: { unit, marks: [{ mesh, comp, face (null = all of it), plate }], hold }
+// hold: { kind: 'move' | 'copy' | 'paste', pre (snapshot before it),
+//   keys (what was marked), rest (the set without the group), items,
+//   off: [gx, gy, gz] from where the items were, null = not placed yet,
+//   start (off of the copy before this one, null = there is none),
+//   turned (parts that went to another side), lines, radius }
+// items: { cubes: [{ at, color, open }], comps: [set comps], slots:
+//   their places in rest.comps when moved, ropes: [{ rope, motor, load }] }
+const dupBarEl = document.getElementById('dupBar');
+const dupMsgEl = document.getElementById('dupMsg');
+const dupShell = new THREE.MeshBasicMaterial({ color: 0xff7a00, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
+let dupClip = null;                // the copied group (items); also for another model
+const cloneJSON = o => JSON.parse(JSON.stringify(o));
+function setDup() {
+  if (currentId !== 'paint_model' || !paintRoot) return;
+  if (editMode === 'dup') { setEditMode(null); return; }
+  if (motorsOn) setMotorsOn(false);          // a group is chosen on a model that stands still
+  setEditMode('dup');
+  dup = { unit: 'cube', marks: [], hold: null };
+  document.body.classList.add('dupMode');
+  if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) {   // give the model the whole width
+    view3dEl.classList.remove('panelOpen');
+    panelToggleBtn.textContent = '☰';
+  }
+  refreshDupBar();
+  showDupBar();
+}
+// the bar has another height now: the model goes back above it
+function showDupBar() {
+  soloViewKey = '';
+  requestAnimationFrame(() => { if (!dup) return; resize(); tickDup(); fitAbove(dupBarEl, true); });
+}
+function tickDup() { if (dup) centerAbove(dupBarEl); }
+function endDup() {
+  if (!dup) return;
+  if (dup.hold) settleHold();
+  clearDupMarks();
+  dup = null;
+  document.body.classList.remove('dupMode');
+  camera.clearViewOffset();
+}
+// ----- marking
+function dropDupMark(m) { m.mesh.remove(m.plate); m.plate.geometry.dispose(); }
+function clearDupMarks() {
+  if (!dup) return;
+  dup.marks.forEach(dropDupMark);
+  dup.marks = [];
+  refreshDupBar();
+}
+// a box around a part's own shape
+function partShell(mesh, grow) {
+  mesh.geometry.computeBoundingBox();
+  const b = mesh.geometry.boundingBox, size = b.getSize(new THREE.Vector3()).addScalar(PITCH * grow);
+  const c = b.getCenter(new THREE.Vector3());
+  return new THREE.BoxGeometry(size.x, size.y, size.z).translate(c.x, c.y, c.z);
+}
+function addDupMark(mesh, face) {
+  const comp = !!mesh.userData.comp;
+  const plate = face ? facePlate(face, 5.5, 0.62, markMaterials[0])
+    : new THREE.Mesh(comp ? partShell(mesh, 0.06) : new THREE.BoxGeometry(PITCH * 1.04, PITCH * 1.04, PITCH * 1.04), dupShell);
+  mesh.add(plate);
+  dup.marks.push({ mesh: mesh, comp: comp, face: face, plate: plate });
+}
+function toggleDupMark(mesh, face) {
+  const same = m => m.mesh === mesh && m.face === face;
+  const was = dup.marks.some(same);
+  // a whole cube and its single faces are not marked together
+  const off = m => same(m) || (m.mesh === mesh && (!face || !m.face));
+  dup.marks.filter(off).forEach(dropDupMark);
+  dup.marks = dup.marks.filter(m => !off(m));
+  if (!was) addDupMark(mesh, face);
+  // a motor takes along what is mounted on its axle
+  if (mesh.userData.comp === 'motor') for (const o of axleParts(mesh)) {
+    const mark = dup.marks.find(m => m.mesh === o);
+    if (!was && !mark) addDupMark(o, null);
+    if (was && mark) { dropDupMark(mark); dup.marks = dup.marks.filter(m => m !== mark); }
+  }
+  refreshDupBar();
+}
+function axleParts(motor) {
+  const comps = serializePaintModel().comps, me = comps[paintCompMeshes.indexOf(motor)];
+  return paintCompMeshes.filter((m, i) => comps[i] !== me && partsPair(me, comps[i]));
+}
+function partsPair(a, b) {
+  return partFace(a) === partFace(b) && partRect(a).layer === partRect(b).layer && pairCompatible(partRect(a), partRect(b));
+}
+function markAllDup() {
+  clearDupMarks();
+  for (const mesh of [...paintCubes.values(), ...paintCompMeshes]) addDupMark(mesh, null);
+  refreshDupBar();
+}
+// the marks as plain data, to find the same ones in a rebuilt model
+function dupKeys() {
+  return dup.marks.map(m => m.comp ? { i: paintCompMeshes.indexOf(m.mesh) }
+    : { k: key3(m.mesh.userData.gx, m.mesh.userData.gy, m.mesh.userData.gz), face: m.face });
+}
+function dupText() {
+  const n = { cube: 0, tile: 0, face: 0, comp: 0 };
+  for (const m of dup.marks) n[m.comp ? 'comp' : m.face ? 'face' : singleFace(m.mesh.userData.open) ? 'tile' : 'cube']++;
+  const say = (k, one, many) => k ? [k === 1 ? one : k + ' ' + many] : [];
+  return [...say(n.cube, 'קובייה אחת', 'קוביות'), ...say(n.tile, 'קליקס בודד אחד', 'קליקסים בודדים'),
+    ...say(n.comp, 'רכיב אחד', 'רכיבים'), ...say(n.face, 'פאה אחת', 'פאות')].join(' · ');
+}
+function refreshDupBar(msg) {
+  const h = dup.hold, partsOnly = h && !h.items.cubes.length;
+  dupBarEl.classList.toggle('placing', !!h);
+  dupBarEl.classList.toggle('waiting', !!h && !h.off);
+  dupBarEl.classList.toggle('moving', !!h && h.kind === 'move');
+  dupBarEl.querySelectorAll('[data-unit]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.unit === dup.unit)));
+  for (const id of ['dupMove', 'dupGo', 'dupCopy', 'dupClear']) document.getElementById(id).disabled = !dup.marks.length;
+  document.getElementById('dupPaste').disabled = !dupClip;
+  dupMsgEl.textContent = msg || (h
+    ? (h.off ? 'הזיזו בחצים, או לחצו ' : 'איפה להניח? לחצו ') + (partsOnly ? 'על פאה של קובייה' : 'על קובייה או על הרצפה')
+    : dup.marks.length ? 'נבחרו: ' + dupText()
+    : dup.unit === 'face' ? 'לחצו על הפאות שרוצים לבחור' : 'לחצו על הקוביות והרכיבים שרוצים לבחור');
+}
+// ----- the group as data
+function shiftPart(cp, d) {        // d in cells: [gx, gy, gz]
+  const g = onFaceGrid(partFace(cp), { gx: d[0], gy: d[1], gz: d[2] });
+  return Object.assign(cloneJSON(cp), { x: cp.x + g.gx * PITCH, y: cp.y + g.gz * PITCH, z: cp.z + g.gy * PITCH });
+}
+function partHome(cp) { const p = partRect(cp); return faceCell(partFace(cp), p.c, p.r, p.layer); }
+function shownFaces(open) { return CUBE_FACES.filter(f => !(open || []).includes(f)); }
+// { items, rest, cut }: the marked group, the model without it, and
+// whether a rope has to go because only a part of its load is taken
+function splitDup(kind) {
+  const set = serializePaintModel(), whole = new Set(), items = { cubes: [], comps: [], slots: [], ropes: [] };
+  const byMesh = new Map(), taken = new Set();
+  for (const m of dup.marks) {
+    if (m.comp) { taken.add(paintCompMeshes.indexOf(m.mesh)); continue; }
+    if (!byMesh.has(m.mesh)) byMesh.set(m.mesh, []);
+    if (m.face) byMesh.get(m.mesh).push(m.face);
+  }
+  const left = new Map(set.cubes.map(q => [key3(q.gx, q.gy, q.gz), q]));
+  for (const [mesh, faces] of byMesh) {
+    const u = mesh.userData, k = key3(u.gx, u.gy, u.gz);
+    items.cubes.push({ at: [u.gx, u.gy, u.gz], color: u.color, open: faces.length ? CUBE_FACES.filter(f => !faces.includes(f)) : u.open.slice() });
+    const open = faces.length ? u.open.concat(faces) : CUBE_FACES;
+    if (open.length < CUBE_FACES.length) left.get(k).open = open; else { left.delete(k); whole.add(k); }
+  }
+  set.comps.forEach((cp, i) => { if (taken.has(i)) { items.comps.push(cp); items.slots.push(i); } });
+  let cut = false;
+  const ropes = [];
+  for (const rope of set.ropes) {
+    const motor = items.comps.some(cp => cp.type === 'motor' && partFace(cp) === 'y+' && partRect(cp).layer === rope.motor.layer &&
+      motorCovering([partRect(cp)], rope.motor.r, rope.motor.c));
+    const n = rope.cells.filter(q => whole.has(key3(rope.anchor.c + q.dc, rope.anchor.r + q.dr, rope.anchor.layer + q.dl))).length;
+    const load = n === rope.cells.length;
+    if (kind === 'move' ? (motor || n) && (load || !n) : motor && load) items.ropes.push({ rope: rope, motor: motor, load: load });
+    else if (n || motor) cut = true;
+    if (!motor && !n) ropes.push(rope);
+  }
+  if (kind !== 'move') return { items: items, rest: serializePaintModel(), cut: false };
+  return { items: items, cut: cut, rest: Object.assign(set, { cubes: [...left.values()], comps: set.comps.map((cp, i) => taken.has(i) ? null : cp), ropes: ropes }) };
+}
+// the model with the group standing at `off`
+function composeDup(h, off) {
+  const set = cloneJSON(h.rest), at = new Map(set.cubes.map(q => [key3(q.gx, q.gy, q.gz), q]));
+  for (const it of h.items.cubes) {
+    const c = it.at.map((v, i) => v + off[i]), host = at.get(key3(...c)), show = shownFaces(it.open);
+    if (host) {
+      host.open = host.open.filter(f => !show.includes(f));
+      if (!host.open.length) delete host.open;
+    } else set.cubes.push(Object.assign({ gx: c[0], gy: c[1], gz: c[2], color: it.color }, it.open.length ? { open: it.open.slice() } : {}));
+  }
+  h.items.comps.forEach((cp, i) => {
+    const to = shiftPart(cp, off);
+    if (h.kind === 'move') set.comps[h.items.slots[i]] = to; else set.comps.push(to);
+  });
+  const go = p => ({ layer: p.layer + off[2], r: p.r + off[1], c: p.c + off[0] });
+  if (!h.turned) for (const x of h.items.ropes)
+    set.ropes.push({ motor: x.motor ? go(x.rope.motor) : x.rope.motor, anchor: x.load ? go(x.rope.anchor) : x.rope.anchor, cells: x.rope.cells });
+  return set;
+}
+function heldComps(h) {            // their places in the composed set
+  return h.kind === 'move' ? h.items.slots : h.items.comps.map((cp, i) => h.rest.comps.length + i);
+}
+// what the rest of the model takes: cubes, and the cells parts stand
+// in. The cell before a rotating part is free: a cube there joins it.
+function dupRest(h) {
+  const comps = h.rest.comps.filter(cp => cp);
+  return { cubes: new Map(h.rest.cubes.map(q => [key3(q.gx, q.gy, q.gz), q])), comps: comps,
+    parts: new Set(comps.filter(cp => cp.type !== 'turntable').flatMap(cp => partSpace(cp).map(c => key3(...c)))) };
+}
+function dupFits(h, rest, off) {
+  if (h.kind === 'move' && !h.turned && off.every(v => !v)) return true;
+  return h.items.cubes.every(it => {
+    const at = it.at.map((v, i) => v + off[i]), host = rest.cubes.get(key3(...at));
+    if (at[1] < 0) return false;
+    if (host) return host.color === it.color && shownFaces(it.open).every(f => (host.open || []).includes(f));
+    return !rest.parts.has(key3(...at));
+  }) && h.items.comps.every(o => {
+    const cp = shiftPart(o, off), space = partSpace(cp).map(c => key3(...c));
+    if (partHome(cp)[1] < 0) return false;
+    if (cp.type !== 'turntable' && space.some(k => rest.cubes.has(k))) return false;
+    return !rest.comps.some(x => partSpace(x).some(c => space.includes(key3(...c))) && !partsPair(cp, x));
+  });
+}
+function dupCells(h) { return h.items.cubes.length ? h.items.cubes.map(it => it.at) : h.items.comps.map(partHome); }
+// the first free place from `off` on, going by `step`; null when the
+// way ends (too far from the model, or under the ground)
+function dupPlace(h, off, step) {
+  const rest = dupRest(h), own = dupCells(h), at = off.slice();
+  let room = [...h.rest.cubes.map(q => [q.gx, q.gy, q.gz]), ...rest.comps.map(partHome)];
+  if (!room.length) room = own;
+  const min = (list, i) => Math.min(...list.map(c => c[i])), max = (list, i) => Math.max(...list.map(c => c[i]));
+  const lo = [0, 1, 2].map(i => min(own, i)), hi = [0, 1, 2].map(i => max(own, i));
+  const from = [0, 1, 2].map(i => i === 1 ? 0 : min(room, i) - 8 - hi[i] + lo[i]), to = [0, 1, 2].map(i => max(room, i) + 8 + hi[i] - lo[i]);
+  for (;;) {
+    if ([0, 1, 2].some(i => lo[i] + at[i] < from[i] || hi[i] + at[i] > to[i])) return null;
+    if (dupFits(h, rest, at)) return at;
+    if (!step.some(v => v)) return null;
+    at.forEach((v, i) => { at[i] = v + step[i]; });
+  }
+}
+// ----- placing
+function clearDupLines(h) {
+  for (const l of h.lines) { l.removeFromParent(); l.geometry.dispose(); }
+  h.lines = [];
+}
+function outline(mesh, geos) {
+  const edges = geos.map(g => new THREE.EdgesGeometry(g));
+  const l = new THREE.LineSegments(mergeGeometries(edges, false), soloLine.material);
+  geos.concat(edges).forEach(g => g.dispose());
+  l.renderOrder = 11;
+  l.raycast = () => {};
+  mesh.add(l);
+  return l;
+}
+function showSet(set, comps) {
+  rebuild3d(JSON.stringify(set));
+  if (comps) paintRoot.userData.partsEdited = true;
+  if (comps || paintRoot.userData.partsEdited) settleModel();
+}
+function heldMeshes(h) {
+  return [...h.items.cubes.map(it => paintCubes.get(key3(...it.at.map((v, i) => v + h.off[i])))), ...heldComps(h).map(i => paintCompMeshes[i])];
+}
+function putDup(off) {
+  const h = dup.hold;
+  clearDupLines(h);
+  h.off = off;
+  showSet(composeDup(h, off), h.items.comps.length);
+  const s = paintRoot.userData.sphere;
+  s.radius = h.radius;
+  heldMeshes(h).forEach((mesh, i) => {
+    const it = h.items.cubes[i];
+    h.lines.push(outline(mesh, !it ? [partShell(mesh, 0.1)]
+      : it.open.length ? shownFaces(it.open).map(f => { const p = facePlate(f, 5.6, 0.7); p.updateMatrix(); return p.geometry.applyMatrix4(p.matrix); })
+      : [new THREE.BoxGeometry(PITCH * 1.06, PITCH * 1.06, PITCH * 1.06)]));
+    // the view has to hold the group too
+    const p = paintRoot.worldToLocal(mesh.getWorldPosition(new THREE.Vector3()));
+    s.radius = Math.max(s.radius, p.distanceTo(s.center) + PITCH * 0.9);
+  });
+  updatePaintInfo();
+}
+function holdDup(kind, items, rest, more) {
+  dup.hold = Object.assign({ kind: kind, pre: snapshot3d(), keys: dupKeys(), rest: rest, items: items,
+    off: null, start: [0, 0, 0], lines: [], radius: paintRoot.userData.sphere.radius }, more);
+  clearDupMarks();
+}
+function afterHold() { refreshDupBar(); showDupBar(); }
+// the nearest free place on the right, the left or above, as seen now
+function nearestDup(h) {
+  let best = null;
+  for (const dir of ['right', 'left', 'up']) {
+    const step = soloStep(dir), off = dupPlace(h, step, step);
+    const far = off && Math.abs(off[0] + off[1] + off[2]);
+    if (off && (!best || far < best.far)) best = { off: off, far: far };
+  }
+  return best && best.off;
+}
+function startDup() {              // שכפל
+  if (!dup || dup.hold || !dup.marks.length) return;
+  const { items, rest } = splitDup('copy');
+  const off = nearestDup({ kind: 'copy', items: items, rest: rest });
+  if (!off) { showToast('אין כאן מקום פנוי לעותק'); return; }
+  holdDup('copy', items, rest);
+  putDup(off);
+  afterHold();
+}
+function startMove() {             // הזז
+  if (!dup || dup.hold || !dup.marks.length) return;
+  const { items, rest, cut } = splitDup('move');
+  holdDup('move', items, rest);
+  putDup([0, 0, 0]);
+  afterHold();
+  if (cut) showToast('החבל יוסר, כי רק חלק ממנו זז');
+}
+function copyDup() {               // העתק
+  if (!dup || dup.hold || !dup.marks.length) return;
+  dupClip = cloneJSON(splitDup('copy').items);
+  dupClip.slots = [];
+  const text = dupText();
+  clearDupMarks();
+  refreshDupBar('הועתקו: ' + text + '. לחצו ״הדבק״ ובחרו מקום');
+}
+function pasteDup() {              // הדבק: it is placed where the next tap is
+  if (!dup || dup.hold || !dupClip) return;
+  clearDupMarks();
+  holdDup('paste', cloneJSON(dupClip), serializePaintModel(), { start: null });
+  afterHold();
+}
+// one more copy, as far from this one as this one is from the one before
+function moreDup() {
+  const h = dup && dup.hold;
+  if (!h || !h.off || h.kind === 'move') return;
+  const items = h.items, last = h.start && h.off.map((v, i) => v - h.start[i]);
+  const next = Object.assign({}, h, { rest: composeDup(h, h.off), kind: 'copy' });
+  const go = step => step.some(v => v) && dupPlace(next, h.off.map((v, i) => v + step[i]), step);
+  // on the ground it goes on along it; a pasted group has no way yet
+  const off = (last && (go(last) || go([last[0], 0, last[2]]))) ||
+    ['right', 'left', 'up'].map(d => go(soloStep(d))).find(o => o);
+  if (!off) { showToast('אין מקום לעוד עותק'); return; }
+  const start = h.off, turned = h.turned;
+  settleHold();
+  holdDup('copy', items, serializePaintModel(), { start: start, turned: turned });
+  putDup(off);
+  afterHold();
+}
+function tryDup(off, step) {
+  const to = dupPlace(dup.hold, off, step);
+  if (!to) return false;
+  putDup(to);
+  refreshDupBar();
+  fitAbove(dupBarEl, true);
+  return true;
+}
+function moveDup(dir) {
+  if (!dup || !dup.hold || !dup.hold.off) return;
+  const d = soloStep(dir);
+  if (!tryDup(dup.hold.off.map((v, i) => v + d[i]), d)) showToast('אי אפשר להזיז רחוק יותר');
+}
+// the group stays where it is: one undo step
+function settleHold() {
+  const h = dup.hold;
+  clearDupLines(h);
+  dup.hold = null;
+  if (h.off) pushUndo3d(h.pre);
+}
+function placeHold() {             // ✓ הנח כאן
+  if (!dup || !dup.hold || !dup.hold.off) return;
+  const kind = dup.hold.kind;
+  settleHold();
+  afterHold();
+  showToast(kind === 'move' ? 'הועבר ✓' : 'נוסף ✓');
+}
+function cancelHold() {            // as if nothing was done
+  const h = dup && dup.hold;
+  if (!h) return;
+  clearDupLines(h);
+  dup.hold = null;
+  if (h.off) showSet(JSON.parse(h.pre), h.items.comps.length);
+  paintRoot.userData.sphere.radius = h.radius;
+  updatePaintInfo();
+  for (const q of h.keys) {        // back to choosing, with the same ones marked
+    const mesh = q.k ? paintCubes.get(q.k) : paintCompMeshes[q.i];
+    if (mesh) addDupMark(mesh, q.face || null);
+  }
+  afterHold();
+}
+function handleDupTap(hits) {
+  const h = dup.hold;
+  const comp = o => o.userData.spring === true ? o.parent : o.userData.comp ? o : null;
+  if (!h) {
+    const hit = hits.find(x => !x.object.userData.hole);
+    if (!hit) return;
+    const part = comp(hit.object);
+    if (part && dup.unit === 'face') { showToast('יש כאן רכיב. כדי לבחור אותו עברו ל״קוביות ורכיבים״'); return; }
+    toggleDupMark(part || hit.object, !part && dup.unit === 'face' ? hitFace(hit) : null);
+    return;
+  }
+  const own = new Set(h.off ? heldMeshes(h) : []);
+  const hit = hits.find(x => !own.has(x.object) && !own.has(x.object.parent));
+  const ok = !hit ? dupToGround() : comp(hit.object) ? dupToAxle(comp(hit.object), hit) : h.items.cubes.length ? dupToCube(hit) : dupToSide(hit);
+  if (ok === false) showToast('אין כאן מקום פנוי');
+}
+// the side of the group that faces the tapped cube goes next to it
+function dupToCube(hit) {
+  const h = dup.hold, cells = dupCells(h);
+  const at = cellNextTo(hit), u = hit.object.userData.hole ? hit.object.parent.userData : hit.object.userData;
+  const step = [at[0] - u.gx, at[1] - u.gy, at[2] - u.gz], i = step.findIndex(v => v);
+  const edge = Math[step[i] > 0 ? 'min' : 'max'](...cells.map(c => c[i]));
+  const side = cells.filter(c => c[i] === edge);
+  const mid = [0, 1, 2].map(k => side.reduce((n, c) => n + c[k], 0) / side.length);
+  const gap = c => c.reduce((n, v, k) => n + Math.abs(v - mid[k]), 0);
+  const anchor = side.reduce((a, b) => gap(b) < gap(a) ? b : a);
+  return tryDup(at.map((v, k) => v - anchor[k]), step);
+}
+// on the floor, standing on the tapped square
+function dupToGround() {
+  const h = dup.hold;
+  if (!h.items.cubes.length) { showToast('רכיבים מניחים על קובייה. לחצו על פאה של קובייה'); return; }
+  const ray = raycaster.ray.clone().applyMatrix4(paintTilt.matrixWorld.clone().invert());
+  const cells = dupCells(h), low = Math.min(...cells.map(c => c[1]));
+  const floor = Math.max(0, Math.min(...(h.rest.cubes.length ? h.rest.cubes.map(q => q.gy) : cells.map(c => c[1]))));
+  const p = ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 0, 1), -(CUBE_CZ - PITCH / 2 + floor * PITCH)), new THREE.Vector3());
+  if (!p) return;
+  const mid = i => Math.round((Math.min(...cells.map(c => c[i])) + Math.max(...cells.map(c => c[i]))) / 2);
+  const off = [Math.round(p.x / PITCH) - mid(0), floor - low, Math.round(p.y / PITCH) - mid(2)];
+  if (!tryDup(off, [0, 1, 0])) showToast('רחוק מדי מהדגם. לחצו קרוב יותר');
+}
+// parts alone go onto the tapped side itself, and turn to face it
+function dupToSide(hit) {
+  const h = dup.hold, u = hit.object.userData;
+  if (u.hole) { showToast('הפאה הזאת הוסרה. החזירו אותה כדי לחבר אליה רכיב'); return; }
+  const face = hitFace(hit), old = h.items.comps, first = old[0], g = onFaceGrid(face, u);
+  const others = h.rest.comps.filter(cp => cp);
+  let comps;
+  if (old.length === 1) {
+    const more = cloneJSON(first);
+    for (const k of ['type', 'x', 'y', 'z', 'face']) delete more[k];
+    const to = bestPlace(first.type, face, g, cubePoint(hit, face), more, others);
+    if (!to) return false;
+    comps = [to];
+  } else {
+    const a = partRect(first), one = old.every(cp => partFace(cp) === partFace(first));
+    if (!one) {                    // parts of several sides keep them
+      const home = partHome(first);
+      return tryDup([u.gx - home[0], u.gy - home[1], u.gz - home[2]], [0, 0, 0]);
+    }
+    comps = old.map(cp => {
+      const to = Object.assign(cloneJSON(cp), { x: cp.x + (g.gx - a.c) * PITCH, y: cp.y + (g.gz - a.layer) * PITCH, z: cp.z + (g.gy - a.r) * PITCH });
+      if (face === 'y+') delete to.face; else to.face = face;
+      return to;
+    });
+  }
+  return dupTurned(comps);
+}
+function dupTurned(comps) {
+  const h = dup.hold, was = h.items.comps, turned = h.turned, start = h.start;
+  h.items = Object.assign({}, h.items, { comps: comps });
+  h.turned = true;                 // it no longer is where `off` counts from
+  h.start = null;
+  if (tryDup([0, 0, 0], [0, 0, 0])) return true;
+  h.items.comps = was;
+  h.turned = turned;
+  h.start = start;
+  return false;
+}
+// a wheel or a rotating part onto a motor's axle, at the tapped end
+function dupToAxle(mesh, hit) {
+  const h = dup.hold, cp = h.items.comps[0];
+  if (mesh.userData.comp !== 'motor' || h.items.cubes.length || h.items.comps.length !== 1 || !AXLE_PARTS.includes(cp.type)) {
+    showToast('יש כאן רכיב. לחצו על פאה של קובייה');
+    return;
+  }
+  const u = mesh.userData, face = partFace(u), d = compDims({ type: 'motor', orient: u.orient }), p = facePoint(face, hit.point);
+  const more = cloneJSON(cp);
+  for (const k of ['type', 'x', 'y', 'z', 'face']) delete more[k];
+  return dupTurned([partAt(cp.type, face, u.cell.col + Math.max(0, Math.min(d.w - 1, Math.round(p.x / PITCH - u.cell.col))),
+    u.cell.row + Math.max(0, Math.min(d.h - 1, Math.floor(p.z / PITCH - u.cell.row))), u.cell.layer, more)]);
+}
+document.getElementById('dupModeBtn').addEventListener('click', setDup);
+for (const [id, f] of Object.entries({ dupAll: markAllDup, dupClear: clearDupMarks, dupMove: startMove, dupGo: startDup, dupCopy: copyDup,
+  dupPaste: pasteDup, dupMore: moreDup, dupRemove: cancelHold, dupDone: placeHold, dupClose: () => { if (dup) setEditMode(null); } }))
+  document.getElementById(id).addEventListener('click', () => f());
+dupBarEl.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => { dup.unit = b.dataset.unit; refreshDupBar(); }));
+dupBarEl.querySelectorAll('[data-dup]').forEach(b => b.addEventListener('click', () => moveDup(b.dataset.dup)));
+window.addEventListener('keydown', e => {
+  if (!dup || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || document.body.classList.contains('paintOpen')) return;
+  if (e.ctrlKey || e.metaKey) {    // by the key's place, so that it works in Hebrew too
+    const f = { KeyC: copyDup, KeyV: pasteDup, KeyD: startDup, KeyA: markAllDup }[e.code];
+    if (!f || e.shiftKey || dup.hold) return;
+    e.preventDefault();
+    f();
+    return;
+  }
+  const dir = /^Arrow(Up|Down|Left|Right)$/.test(e.key) ? e.key.slice(5).toLowerCase() : null;
+  if (dir && !dup.hold && dup.marks.length) startMove();
+  if (dir && dup.hold) moveDup(dir);
+  else if (e.key === 'Enter' && dup.hold && !(e.target.closest && e.target.closest('button'))) placeHold();
+  else if (e.key === 'Escape') { if (dup.hold) cancelHold(); else setEditMode(null); }
+  else return;
+  e.preventDefault();
 });
 
 // ----- parts in 3D (ברוך, 30.12: "להוסיף ולהסיר רכיבים בהצגה תלת
@@ -66172,6 +66725,7 @@ function handleEditTap(e) {
   for (const m of paintCompMeshes) targets.push(...m.children.filter(o => o.userData.spring));
   if (editMode !== 'delete') for (const m of paintCubes.values()) targets.push(...m.userData.holes);
   const hits = raycaster.intersectObjects(targets, false);
+  if (editMode === 'dup') { handleDupTap(hits); return; }
   if (!hits.length) return;
   if (editMode === 'face') { handleFaceTap(hits); return; }
   if (editMode === 'solo') { handleSoloTap(hits); return; }
@@ -66242,6 +66796,7 @@ function applySnapshot3d(snap, force) {
   const set = JSON.parse(snap);
   delete set.snd;            // undoing a cube leaves the model's sound as it is now
   clearFaceMarks();
+  clearDupMarks();
   // a step that only turned the model: turn it back and leave the
   // parts (paired wheels, spinners, ropes) as they are
   const now = JSON.parse(snapshot3d());
@@ -66264,7 +66819,7 @@ function applySnapshot3d(snap, force) {
 function undo3d() {
   if (!undoStack3d.length) return;
   pickPart(null);
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'dup') setEditMode(null);
   redoStack3d.push(snapshot3d());
   applySnapshot3d(undoStack3d.pop());
   faceLikeBoard();
@@ -66274,7 +66829,7 @@ function undo3d() {
 function redo3d() {
   if (!redoStack3d.length) return;
   pickPart(null);
-  if (editMode === 'solo') setEditMode(null);
+  if (editMode === 'solo' || editMode === 'dup') setEditMode(null);
   undoStack3d.push(snapshot3d());
   while (undoStack3d.length > UNDO_CAP) undoStack3d.shift();
   applySnapshot3d(redoStack3d.pop());
@@ -67859,18 +68414,25 @@ function addEntryToBoard(en) {
 const placeMsgEl = document.getElementById('placeMsg');
 const stampEl = document.createElement('canvas');
 stampEl.id = 'stamp';
-// side: where to start ('below'…); without it, the first free place
+// side: where to start ('below'…); without it, the first free place.
+// For a group of the drawing: { kind: 'move' | 'copy' | 'paste', r, c (where
+// it was), layer, and for a move base, stale: the drawing with it }
 function startPlacing(stamp, side) {
+  const g = side && side.kind ? side : null;
   cancelPlacing();
   hideHome();
   openPaintPanel();
   if (paintTool === 'select' || ropePick) setTool('paint');   // no half-made move or rope behind it
   placing = { stamp: stamp, r: 0, c: 0, base: snapshotState(), stale: model3dStale, hidden: layerHidden.slice(), grab: null };
+  if (g) Object.assign(placing, { kind: g.kind, layer: g.layer }, g.base ? { base: g.base, stale: g.stale } : {});
   document.body.classList.add('placing');
-  document.getElementById('placeTitle').textContent = '➕ מוסיפים: ' + stamp.name;
+  document.body.classList.toggle('groupMove', !!g && g.kind === 'move');
+  document.getElementById('placeTitle').textContent = !g ? '➕ מוסיפים: ' + stamp.name : g.kind === 'move' ? 'מזיזים את הקבוצה' : 'מניחים עותק של הקבוצה';
+  document.getElementById('placeOk').textContent = g ? '✓ הנח כאן' : '✓ הוסף כאן';
   document.querySelectorAll('#placeBar [data-side]').forEach(b => { b.disabled = !paintingBBox(); });
   drawStamp();
-  if (!(side && paintingBBox() && placeBeside(side)) && !placeFree()) {
+  if (g && g.kind === 'move') { moveStamp(g.r, g.c); showStamp(); }
+  else if (g && g.kind === 'copy' ? !placeNear(g.r, g.c) : !(side && !g && paintingBBox() && placeBeside(side)) && !placeFree()) {
     cancelPlacing();
     showToast('הדגם גדול מדי ללוח');
     return;
@@ -67905,11 +68467,11 @@ function moveStamp(r, c) {
   placeMsgEl.classList.toggle('warn', n > 0);
   placeMsgEl.textContent = n
     ? (n === 1 ? 'כאן תוחלף משבצת אחת בציור' : 'כאן יוחלפו ' + n + ' משבצות בציור')
-    : 'גררו על הלוח למקום הרצוי' + (paintingBBox() ? ', או בחרו מקום ליד הציור' : '');
+    : 'גררו על הלוח למקום הרצוי' + (placing.kind !== 'move' && paintingBBox() ? ', או בחרו מקום ליד הציור' : '');
   return true;
 }
 function stampBaseLayer() {
-  return Math.max(0, Math.min(activeLayer, MAX_LAYERS - placing.stamp.layers.length));
+  return Math.max(0, Math.min(placing.layer === undefined ? activeLayer : placing.layer, MAX_LAYERS - placing.stamp.layers.length));
 }
 // cubes and components of the drawing that the stamp would replace here
 function coveredCells() {
@@ -67919,7 +68481,7 @@ function coveredCells() {
     const L = layers[k0 + i];
     if (!L) return;
     for (const u of S.cells) if (L.b[u.r + p.r][u.c + p.c]) n++;
-    n += L.comps.filter(cp => S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o))) ||
+    n += L.comps.filter(cp => S.comps.some(o => stampCovers(o, cp)) ||
       (isTile(cp) && S.cells.some(u => u.r + p.r === cp.r && u.c + p.c === cp.c))).length;
     n += S.comps.filter(o => isTile(o) && L.b[o.r + p.r][o.c + p.c]).length;
   });
@@ -67928,6 +68490,12 @@ function coveredCells() {
 function stampRect(cp) {
   const q = compRectOf(cp);
   return { r: q.r + placing.r, c: q.c + placing.c, w: q.w, h: q.h };
+}
+// does the stamp's part take the place of this one? A wheel of a group
+// may go onto a motor's axle
+function stampCovers(o, cp) {
+  const to = stampRect(o);
+  return rectsOverlap(compRectOf(cp), to) && !(placing.kind && pairCompatible(Object.assign({}, o, { r: to.r, c: to.c }), cp));
 }
 function fitBoardTo(cols, rows) {
   return (cols <= COLS && rows <= ROWS) || growBoard(Math.max(cols, COLS), Math.max(rows, ROWS));
@@ -68023,7 +68591,7 @@ function dragStamp(e) {
 function endPlacing() {
   placing = null;
   stampEl.remove();
-  document.body.classList.remove('placing', 'placingTile');
+  document.body.classList.remove('placing', 'placingTile', 'groupMove');
   requestAnimationFrame(fitGrid);
 }
 function cancelPlacing() {
@@ -68044,7 +68612,7 @@ function commitPlacing() {
   s.layers.forEach((S, i) => {
     const L = layers[k0 + i];
     for (const u of S.cells) L.b[u.r + p.r][u.c + p.c] = u.color;
-    L.comps = L.comps.filter(cp => !S.comps.some(o => rectsOverlap(compRectOf(cp), stampRect(o))) &&
+    L.comps = L.comps.filter(cp => !S.comps.some(o => stampCovers(o, cp)) &&
       !(isTile(cp) && L.b[cp.r][cp.c]));
     for (const o of S.comps) if (isTile(o)) L.b[o.r + p.r][o.c + p.c] = null;   // one Clics instead of a cube
     for (const cp of S.comps)
@@ -68059,7 +68627,8 @@ function commitPlacing() {
   saveBoard();
   renderBoard();
   updateCounts();
-  showToast(s.name + ' נוסף לציור ✓');
+  if (p.kind) markPlaced(p, k0);
+  showToast(p.kind === 'move' ? 'הקבוצה הועברה ✓' : p.kind ? 'הקבוצה נוספה ✓' : s.name + ' נוסף לציור ✓');
 }
 document.getElementById('placeOk').addEventListener('click', commitPlacing);
 document.getElementById('placeCancel').addEventListener('click', cancelPlacing);
@@ -68084,6 +68653,182 @@ window.addEventListener('keydown', e => {
   e.stopImmediatePropagation();
   if (dir) nudgeStamp(dir); else cancelPlacing();
 }, true);
+
+// ----- a group on the board (ברוך, 30.12: "לבחור קבוצה של קוביות או
+// רכיבים ולהזיז אותם או לשכפל או להעתיק") -----
+// The "בחר קבוצה" tool: a drag marks all that is in its rectangle, a tap
+// marks or unmarks one cube or part. The group then becomes a stamp
+// (see startPlacing) that is dragged to its place. A moved group leaves
+// the drawing while it is placed, and "ביטול" brings it back.
+let group = { cells: new Set(), comps: new Set() };    // 'k,r,c' of cubes; the parts themselves
+let groupAll = false;              // from all the shown layers, or only the open one
+let groupDrag = null;              // { from, to } cells of the rectangle being drawn
+let groupClip = null;              // the copied stamp; also for another drawing
+const groupSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+groupSvg.id = 'groupSvg';
+groupSvg.setAttribute('viewBox', '0 0 ' + COLS + ' ' + ROWS);
+gridEl.append(groupSvg);
+window.groupSvgEl = groupSvg;      // buildCells keeps it on the board
+function groupLayers() { return layers.map((L, k) => k).filter(k => k === activeLayer || (groupAll && layerShown(k))); }
+function groupCount() { return group.cells.size + group.comps.size; }
+// drops what is no longer there (undo, erasing, another layer)
+function cleanGroup() {
+  const ks = groupLayers(), live = new Set(ks.flatMap(k => layers[k].comps));
+  for (const cp of group.comps) if (!live.has(cp)) group.comps.delete(cp);
+  for (const key of group.cells) {
+    const [k, r, c] = key.split(',').map(Number);
+    if (!ks.includes(k) || !layers[k].b[r] || !layers[k].b[r][c]) group.cells.delete(key);
+  }
+}
+function clearGroup() { group = { cells: new Set(), comps: new Set() }; drawGroup(); }
+function drawGroup() {
+  syncActive();
+  if (paintTool !== 'group') group = { cells: new Set(), comps: new Set() };
+  cleanGroup();
+  const box = (q, cls) => '<rect class="' + cls + '" x="' + (q.c + 0.04) + '" y="' + (ROWS - q.r - q.h + 0.04) + '" width="' + (q.w - 0.08) + '" height="' + (q.h - 0.08) + '" rx="0.12"/>';
+  let out = '';
+  for (const key of group.cells) { const [, r, c] = key.split(',').map(Number); out += box({ r: r, c: c, w: 1, h: 1 }, 'on'); }
+  for (const cp of group.comps) out += box(compRectOf(cp), 'on part');
+  if (groupDrag) out += box(dragRect(), 'drag');
+  groupSvg.innerHTML = out;
+  const n = groupCount();
+  document.getElementById('groupRow').classList.toggle('show', paintTool === 'group');
+  document.getElementById('groupLabel').textContent = !n ? 'גררו על הלוח כדי לבחור קבוצה'
+    : 'נבחרו: ' + [...(group.cells.size ? [group.cells.size === 1 ? 'קובייה אחת' : group.cells.size + ' קוביות'] : []),
+      ...(group.comps.size ? [group.comps.size === 1 ? 'רכיב אחד' : group.comps.size + ' רכיבים'] : [])].join(' · ');
+  document.querySelectorAll('#groupRow [data-group]').forEach(b => { b.disabled = b.dataset.group === 'paste' ? !groupClip : !n; });
+  document.getElementById('groupAllBtn').hidden = layers.length < 2;
+  document.getElementById('groupAllBtn').setAttribute('aria-pressed', String(groupAll));
+}
+function dragRect() {
+  const a = groupDrag.from, b = groupDrag.to;
+  return { r: Math.min(a.r, b.r), c: Math.min(a.c, b.c), w: Math.abs(a.c - b.c) + 1, h: Math.abs(a.r - b.r) + 1 };
+}
+function groupPoint(e) {           // the nearest cell, also when the finger leaves the board
+  const q = pointCell(e);
+  return { r: Math.max(0, Math.min(ROWS - 1, q.r)), c: Math.max(0, Math.min(COLS - 1, q.c)) };
+}
+function startGroupDrag(e) {
+  painting = false;                // also from the gap between cells, a drag here never paints
+  const at = groupPoint(e);
+  groupDrag = { from: at, to: at };
+  drawGroup();
+}
+function endGroupDrag(cancelled) {
+  if (!groupDrag) return;
+  const q = dragRect(), one = q.w * q.h === 1;
+  groupDrag = null;
+  if (cancelled) { drawGroup(); return; }
+  syncActive();
+  // a tap: the part, or the cube, of the nearest layer; the open one first
+  const ks = groupLayers().sort((a, b) => Math.abs(a - activeLayer) - Math.abs(b - activeLayer));
+  if (one) {
+    const k = ks.find(i => compAtIn(layers[i].comps, q.r, q.c) || layers[i].b[q.r][q.c]);
+    if (k !== undefined) {
+      // the cube and what sits on it go together
+      const key = [k, q.r, q.c].join(), cube = layers[k].b[q.r][q.c], parts = layers[k].comps.filter(o => covers(o, q.r, q.c));
+      const on = (cube && !group.cells.has(key)) || parts.some(o => !group.comps.has(o)) ? 'add' : 'delete';
+      if (cube) group.cells[on](key);
+      for (const o of parts) group.comps[on](o);
+    }
+  } else for (const k of ks) {
+    for (let r = q.r; r < q.r + q.h; r++) for (let c = q.c; c < q.c + q.w; c++) if (layers[k].b[r][c]) group.cells.add([k, r, c].join());
+    for (const cp of layers[k].comps) if (rectsOverlap(compRectOf(cp), q)) group.comps.add(cp);
+  }
+  drawGroup();
+}
+// { stamp, r, c, cut }: the marked group and where it stands
+function groupStamp() {
+  syncActive();
+  cleanGroup();
+  const has = (k, r, c) => group.cells.has([k, r, c].join());
+  const ls = layers.map((L, k) => ({ comps: L.comps.filter(cp => group.comps.has(cp)),
+    cells: cellsOfRows(L.b).filter(q => has(k, q.r, q.c)) }));
+  const load = x => x.cells.filter(q => has(x.anchor.layer + q.dl, x.anchor.r + q.dr, x.anchor.c + q.dc)).length;
+  const motor = x => layers[x.motor.layer].comps.some(cp => cp.type === 'motor' && group.comps.has(cp) && covers(cp, x.motor.r, x.motor.c));
+  const whole = ropes.filter(x => motor(x) && load(x) === x.cells.length);
+  const stamp = makeStamp('הקבוצה', ls, whole);
+  if (!stamp) return null;
+  const rects = ls.flatMap(L => [...L.cells, ...L.comps]);
+  return { stamp: cloneStamp(stamp), base: ls.findIndex(L => L.cells.length || L.comps.length),
+    r: Math.min(...rects.map(q => q.r)), c: Math.min(...rects.map(q => q.c)),
+    touched: ropes.filter(x => motor(x) || load(x)), cut: ropes.filter(x => (motor(x) || load(x)) && !whole.includes(x)).length };
+}
+function cloneStamp(s) { return JSON.parse(JSON.stringify(s)); }
+function moveGroup() {
+  const g = groupStamp();
+  if (!g) return;
+  const base = snapshotState(), stale = model3dStale;
+  for (const key of group.cells) { const [k, r, c] = key.split(',').map(Number); layers[k].b[r][c] = null; }
+  for (const L of layers) L.comps = L.comps.filter(cp => !group.comps.has(cp));
+  ropes = ropes.filter(x => !g.touched.includes(x));
+  bindActive();
+  clearGroup();
+  renderBoard();
+  startPlacing(g.stamp, { r: g.r, c: g.c, kind: 'move', layer: g.base, base: base, stale: stale });
+  if (g.cut) showToast('החבל יוסר, כי רק חלק ממנו זז');
+}
+function duplicateGroup() {
+  const g = groupStamp();
+  if (g) startPlacing(g.stamp, { r: g.r, c: g.c, kind: 'copy', layer: g.base });
+}
+function copyGroup() {
+  const g = groupStamp();
+  if (!g) return;
+  groupClip = g.stamp;
+  drawGroup();
+  selMessage('הקבוצה הועתקה. לחצו ״הדבק״ ובחרו מקום. אפשר גם בשכבה או בציור אחר');
+}
+function pasteGroup() {
+  if (groupClip) startPlacing(cloneStamp(groupClip), { kind: 'paste' });
+}
+function markAllGroup() {
+  for (const k of groupLayers()) {
+    for (const q of cellsOfRows(layers[k].b)) group.cells.add([k, q.r, q.c].join());
+    for (const cp of layers[k].comps) group.comps.add(cp);
+  }
+  drawGroup();
+}
+// the first place beside where it was that covers nothing
+function placeNear(r, c) {
+  const s = placing.stamp;
+  for (const [y, x] of [[r, c + s.w], [r, c - s.w], [r + s.h, c], [r - s.h, c], [r, c + s.w + 1], [r, c - s.w - 1]]) {
+    if (y < 0 || x < 0 || y + s.h > ROWS || x + s.w > COLS) continue;
+    placing.r = y;
+    placing.c = x;
+    if (!coveredCells()) { moveStamp(y, x); showStamp(); return true; }
+  }
+  return placeFree();
+}
+// what was just placed is the marked group now, for the next step
+function markPlaced(p, k0) {
+  if (paintTool !== 'group') return;
+  group = { cells: new Set(), comps: new Set() };
+  p.stamp.layers.forEach((S, i) => {
+    if (k0 + i !== activeLayer && !groupAll) return;
+    const L = layers[k0 + i];
+    for (const u of S.cells) group.cells.add([k0 + i, u.r + p.r, u.c + p.c].join());
+    for (const cp of L.comps) if (S.comps.some(o => o.type === cp.type && o.r + p.r === cp.r && o.c + p.c === cp.c)) group.comps.add(cp);
+  });
+  drawGroup();
+}
+const GROUP_DO = { move: moveGroup, dup: duplicateGroup, copy: copyGroup, paste: pasteGroup, clear: clearGroup };
+document.querySelectorAll('#groupRow [data-group]').forEach(b => b.addEventListener('click', () => GROUP_DO[b.dataset.group]()));
+document.getElementById('groupAllBtn').addEventListener('click', () => { groupAll = !groupAll; drawGroup(); });
+window.addEventListener('keydown', e => {
+  if (paintTool !== 'group' || placing || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  if (!document.body.classList.contains('paintOpen')) return;
+  const q = gridWrapEl.getBoundingClientRect(), front = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+  if (!gridWrapEl.contains(front)) return;      // a dialog, the gallery or "עוד כלים" covers it
+  const dir = /^Arrow(Up|Down|Left|Right)$/.test(e.key) ? e.key.slice(5).toLowerCase() : null;
+  const act = (e.ctrlKey || e.metaKey) && !e.shiftKey ? { KeyC: copyGroup, KeyV: pasteGroup, KeyD: duplicateGroup, KeyA: markAllGroup }[e.code]
+    : e.ctrlKey || e.metaKey ? null : e.key === 'Escape' ? clearGroup : dir && groupCount() ? () => { moveGroup(); nudgeStamp(dir); } : null;
+  if (!act) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  act();
+}, true);
+drawGroup();
 
 // ----- paint arrange: centre, nudge, mirror, rotate (sessions 24+25) -----
 // Baruch (29.12): "אפשרות מרכוז של הצביעה וגם הזזה... אפשרות לצייר
@@ -70976,6 +71721,8 @@ window.__paintTest = {
     const rect = renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (p.x + 1) / 2 * rect.width, y: rect.top + (1 - p.y) / 2 * rect.height };
   },
+  dupState: () => dup && { unit: dup.unit, keys: dupKeys(), hold: dup.hold && { kind: dup.hold.kind, off: dup.hold.off } },
+  set3d: () => serializePaintModel(),
   cubeScreenPos(k) {
     const mesh = paintCubes.get(k);
     if (!mesh) return null;
