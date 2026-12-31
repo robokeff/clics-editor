@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="84">
+<meta name="site-version" content="85">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -1892,7 +1892,7 @@
   #progMain { display: contents; }
   .pModel { flex: 0 0 auto; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 12px; background: #f1eafe; border-bottom: 1px solid #d3dee8; }
   .pModel img { flex: 0 0 44px; width: 44px; height: 44px; object-fit: contain; background: #fff; border-radius: 10px; }
-  .pModel b { flex: 1 1 90px; min-width: 0; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
+  .pModel b { flex: 1 1 calc(100% - 60px); min-width: 0; font-size: 16px; line-height: 1.25; overflow-wrap: anywhere; }
   .pModel small { display: block; font-size: 13.5px; font-weight: 400; color: #4a5578; }
   #prog .pModel button { font-size: 15px; min-height: 44px; border-color: #7c3aed; color: #4c1d95; }
   .pModel p { flex: 1 0 100%; font-size: 14.5px; line-height: 1.4; background: #fff1dc; border-radius: 10px; padding: 7px 10px; }
@@ -2016,6 +2016,17 @@
   #progPens .pDot { vertical-align: middle; }
   .pRunBtns { display: flex; gap: 8px; margin-top: 10px; position: sticky; bottom: -10px; margin-inline: -12px; padding: 6px 12px 10px; margin-bottom: -10px; background: #fff; }
   #prog .pRunBtns button { flex: 1; white-space: nowrap; padding: 4px 6px; min-height: 52px; font-size: 17px; }
+  #progTags { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; direction: ltr; }
+  #progTags span { position: absolute; left: 0; top: 0; padding: 2px 8px; border-radius: 999px; background: #0a7d92; color: #fff; font-size: 14px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2px #fff; }
+  #progTags span[hidden] { display: none; }
+  #progTags span.motor { background: #7c3aed; }
+  #progTags span.hot { background: #f08a00; color: #14213d; font-size: 17px; z-index: 1; }
+  .pShade.pPorts { background: rgba(20, 30, 40, .12); }
+  .pPorts .pSheet { max-height: 56dvh; box-shadow: 0 -8px 30px rgba(16, 42, 67, .3); }
+  /* beside the model, over the programming panel */
+  @media (min-width: 1024px), (min-width: 700px) and (min-height: 481px) { .pShade.pPorts { justify-content: flex-end; align-items: flex-end; padding: 0; } .pPorts .pSheet { width: 436px; max-height: 80dvh; margin: 0; } }
+  .pPorts .pPortName { flex: 1 1 auto; text-align: start; }
+  .pPorts .pPortName small { display: block; font-weight: 400; font-size: 13.5px; }
   #progHud { position: absolute; top: 10px; left: 10px; z-index: 3; display: none; flex-direction: column; align-items: flex-start; gap: 6px; pointer-events: none; }
   body.progRun #progHud { display: flex; }
   #progHud canvas { width: 104px; height: 78px; border-radius: 8px; display: none; }
@@ -2616,7 +2627,7 @@
       </div>
     </div>
   </section>
-  <div id="scene"><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><div id="progStageBar"><button type="button" id="progStageMap"></button><button type="button" id="progStageHide" aria-label="הסתרת המפה והרחבת התכנות">✕</button></div><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
+  <div id="scene"><div id="progTags" aria-hidden="true" hidden></div><button type="button" class="goHome" aria-label="חזרה לדף הבית" title="חזרה לדף הבית">🏠<span> דף הבית</span></button><button id="progFab">🧩 תכנות אלפא</button><div id="progStageBar"><button type="button" id="progStageMap"></button><button type="button" id="progStageHide" aria-label="הסתרת המפה והרחבת התכנות">✕</button></div><button id="wordBack">▦ הצג בדו־ממד</button><div id="hint">אפשר לסובב באצבע, ולהגדיל בשתי אצבעות</div>
   <div id="rotBar" role="group" aria-label="סיבוב הדגם במעלות">
     <div id="rotHead"><b>סיבוב הדגם</b><span id="rotReadout"></span><button id="rotReset">↺ איפוס</button><button id="rotDone">סיום</button></div>
     <div class="rotRow" style="--ring: #e53935">
@@ -2740,6 +2751,7 @@
         <button data-turn="1" aria-label="סובב רכיב עם כיוון השעון">↻</button>
         <button data-flip="1" aria-label="הפוך רכיב" title="הפוך רכיב">⇅</button>
       </span>
+      <button id="cmPort" hidden></button>
       <span class="moHint keysHint">במקלדת: חצים מזיזים · Shift עם חץ ימינה או שמאלה מסובב, למעלה או למטה הופך</span>
     </div>
     <div id="groupRow">
@@ -60310,7 +60322,38 @@ function normalizeLampSeq(v) {
   return { type: v.type, schema: 1, steps: steps.map(x => ({ color: x.color, ms: seqMs(x.ms) })) };
 }
 function framePixels(f) { return [...f.pixels].map(ch => ch === '1'); }
+// ----- which socket of the controller a part is plugged into (ברוך, 31.12:
+// "כאשר מחברים מנוע ורוצים לתכנת צריך להגדיר איזה מנוע וגם החיישנים לאיזה
+// פורט") -----
+// part.port: a motor 1-2 (M1, M2), a sensor or a lamp 1-3 (P1-P3). None =
+// not chosen. It is kept with the part, on the board and in the 3D set.
+const PORT_MAX = { motor: 2, lamp: 3, dist: 3, colorsensor: 3, tilt: 3, mic: 3, buttonmod: 3 };
+const portMax = o => PORT_MAX[o && (o.type || o.comp)] || 0;
+const portOf = o => o && Number.isInteger(o.port) && o.port >= 1 && o.port <= portMax(o) ? o.port : 0;
+const portName = (o, n) => (portMax(o) === 2 ? 'M' : 'P') + n;
+// The sockets of all parts of a model, given left to right: Map part ->
+// 0 or its socket. One part to a socket: a copied part does not take it
+// from the first one. Motors with no choice get what is free of M1, M2.
+function portsIn(parts) {
+  const out = new Map(), taken = new Set();
+  const take = (o, n) => { out.set(o, n); taken.add(portName(o, n)); };
+  for (const o of parts) if (portOf(o) && !taken.has(portName(o, portOf(o)))) take(o, portOf(o));
+  for (const o of parts) if (!out.has(o)) {
+    const n = portMax(o) === 2 ? [1, 2].find(x => !taken.has('M' + x)) : 0;
+    if (n) take(o, n); else out.set(o, 0);
+  }
+  return out;
+}
+// the part that was in that socket gets the old one of this part
+function choosePort(parts, part, n) {
+  const now = portsIn(parts), was = now.get(part);
+  const other = parts.find(o => o !== part && now.get(o) === n && portMax(o) === portMax(part));
+  now.set(part, n);
+  if (other) now.set(other, was);
+  for (const [o, x] of now) if (x) o.port = x; else delete o.port;
+}
 function cleanSeqs(cp) {
+  if (!portOf(cp)) delete cp.port;
   if (!motorOut(cp)) delete cp.out;
   if (springLenOf(cp)) cp.spring = springLenOf(cp); else delete cp.spring;
   const ls = cp.type === 'controller' ? normalizeLedSeq(cp.ledSeq) : null;
@@ -60325,6 +60368,7 @@ function cleanSeqs(cp) {
   } else delete cp.lampSeq;
 }
 function copySeqs(from, to) {
+  if (portOf(from)) to.port = portOf(from);
   if (motorOut(from)) to.out = motorOut(from);
   if (springLenOf(from)) to.spring = springLenOf(from);
   if (from.ledSeq) to.ledSeq = JSON.parse(JSON.stringify(from.ledSeq));
@@ -61021,6 +61065,29 @@ function refreshCompMoveRow() {
   document.getElementById('compMoveRow').classList.toggle('show', paintTool === 'select');
   document.getElementById('cmLabel').textContent = cp ? COMP_DEFS[cp.type].name + ':' : 'לחץ על רכיב בלוח';
   document.querySelectorAll('#compMoveRow button').forEach(b => { b.disabled = !cp; });
+  const pb = document.getElementById('cmPort'), max = portMax(cp);
+  pb.hidden = !max;
+  if (!max) return;
+  const n = portsIn(boardPortParts()).get(cp);
+  pb.textContent = '🔌 ' + (n ? portName(cp, n) : 'חיבור');
+  pb.title = 'לאן הרכיב מחובר בבקר. לחיצה מחליפה';
+  pb.setAttribute('aria-label', (n ? 'מחובר ל־' + portName(cp, n) : 'עוד לא נבחר חיבור בבקר') + '. לחיצה מחליפה');
+}
+// the parts of the whole drawing that plug into the controller, left to right
+function boardPortParts() {
+  syncActive();
+  return layers.flatMap((L, k) => L.comps.concat(L.sides || []).filter(portMax).map(cp => ({ cp: cp, at: [k, cp.c, cp.r] })))
+    .sort((a, b) => a.at[0] - b.at[0] || a.at[1] - b.at[1] || a.at[2] - b.at[2]).map(o => o.cp);
+}
+function nextPortOfSelected() {
+  const cp = selectedComp();
+  if (!portMax(cp)) return;
+  const parts = boardPortParts(), snap = snapshotState();
+  choosePort(parts, cp, portsIn(parts).get(cp) % portMax(cp) + 1);
+  pushUndoIfChanged(snap);
+  saveBoard();
+  refreshCompMoveRow();
+  selMessage(COMP_DEFS[cp.type].name + ' מחובר עכשיו ל־' + portName(cp, cp.port) + ' בבקר');
 }
 function moveSelected(dr, dc) {
   const cp = selectedComp();
@@ -61075,6 +61142,7 @@ const MOVE_DIRS = { up: [1, 0], down: [-1, 0], left: [0, -1], right: [0, 1] };
 document.querySelectorAll('#compMoveRow button').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.move) moveSelected(...MOVE_DIRS[b.dataset.move]);
   else if (b.dataset.flip) flipSelected();
+  else if (b.id === 'cmPort') nextPortOfSelected();
   else turnSelected(Number(b.dataset.turn));
 }));
 // Arrows move the selected component, Shift + right/left turns it.
@@ -61156,6 +61224,7 @@ function placeComp(type, r, c) {
     if (prev && prev.led) placed.led = prev.led;
     if (prev) copySeqs(prev, placed);
   }
+  if (portOf(same)) placed.port = same.port;
   if (type === 'turntable' && same) copySeqs(same, placed);      // and a rotating part its spring
   // a lamp takes the currently selected paint colour (session 17):
   // placing a lamp on a lamp replaces it, which is also how a placed
@@ -65110,6 +65179,7 @@ function mountComps(set) {
     if (springLenOf(cp)) mesh.userData.spring = springLenOf(cp);
     if (cp.type === 'motor') mesh.userData.orient = cp.orient === 'h' ? 'h' : 'v';
     if (motorOut(cp)) mesh.userData.out = cp.out;
+    if (portOf(cp)) mesh.userData.port = cp.port;
     if (LIES.has(cp.type) && cp.orient) mesh.userData.orient = cp.orient;
     if (cp.type === 'lamp') mesh.userData.lampColor = lampColorId(cp);
     if (compRot(cp)) mesh.userData.rot = compRot(cp);
@@ -69624,6 +69694,7 @@ function mirrorPainting(axis) {
       if (cp.type === 'turntable') copySeqs(cp, m);
       if (cp.type === 'motor') m.orient = cp.orient;
       if (motorOut(cp)) m.out = mirroredOut(cp, axis);
+      if (portOf(cp)) m.port = cp.port;
       if (LIES.has(cp.type) && cp.orient) m.orient = cp.orient;
       // session 33: left/right trade places in a ↔ mirror; a ↕ mirror
       // keeps parts as they are (nothing is hung upside down)
@@ -72900,6 +72971,7 @@ function progClean(j, depth) {
     b.sn = pick(PROG_SENSORS, j.sn, 'distance');
     b.c = pick(PROG_CMP, j.c, 'less');
     b.v = progNum(j.v, -200, 200, 20);
+    if ([1, 2, 3].includes(j.p) && portMax({ type: PROG_SENSOR_PART[b.sn] })) b.p = j.p;      // one of several sensors, by its socket
   }
   if (t === 'drawing') {
     b.d = normalizeLedDrawing(j.d);
@@ -72914,7 +72986,8 @@ function progClean(j, depth) {
   return b;
 }
 const progCopy = b => progClean(JSON.parse(JSON.stringify(b)), 0);
-function progCondition(b) {
+function progCondition(b) { return progConditionText(b) + (b.p ? ' · \u2066P' + b.p + '\u2069' : ''); }
+function progConditionText(b) {
   if (progIsTouch(b.sn)) return PROG_SENSORS[b.sn] + (b.v > 0 ? ' לחוץ' : ' לא לחוץ');
   // the colour sensor's codes are the lamp's codes; 0 = no colour
   if (b.sn === 'color' && b.c === 'equal' && (b.v === 0 || PROG_COLOR[b.v])) return PROG_SENSORS.color + (b.v ? ' רואה ' + PROG_COLOR[b.v][0] : ' לא רואה צבע');
@@ -73193,6 +73266,7 @@ function progLackLine(blocks) {
 }
 function progShow() {
   progBlockEls = new Map();
+  progOwnPorts();
   progViewRig = progRun && progRun.preview ? progRun.rig : progRig();
   progMain.replaceChildren(...(progState.view === 'edit' ? progEditorView() : progState.view === 'lesson' ? progLessonView() : progHomeView()));
   progStage();
@@ -73497,9 +73571,9 @@ function progEdit(b) {
     else if (b.t === 'driveCm') s.append(chips([['forward', 'קדימה'], ['backward', 'אחורה']], 'm'), slide('v', 5, 200, 5, ' ס״מ'),
       p('קובייה אחת בדגם היא בערך 6 ס״מ.'));
     else if (b.t === 'driveSync') s.append(chips([['forward', 'קדימה'], ['backward', 'אחורה']], 'm'), slide('s', 0.5, 10, 0.5, ' שניות'));
-    else if (b.t === 'motorDeg') s.append(chips([[1, 'מנוע M1'], [2, 'מנוע M2']], 'n'), pEl('h4', {}, 'כמה מעלות?'),
+    else if (b.t === 'motorDeg') s.append(chips([1, 2].map(n => [n, progMotorText(n)]), 'n'), pEl('h4', {}, 'כמה מעלות?'),
       chips([45, 90, 180, 360, 720, -90, -180, -360].map(d => [d, '\u2066' + d + '°\u2069']), 'v'), slide('v', -1080, 1080, 15, '°'),
-      p('מספר שלילי = הכיוון ההפוך. M1 הוא המנוע השמאלי בלוח, ו־M2 הבא אחריו.'));
+      p('מספר שלילי = הכיוון ההפוך.'), progPortsBtn(() => progEdit(b)));
     else if (b.t === 'grip') s.append(chips(Object.entries(PROG_GRIP), 'g'),
       p('נוסעים עד שהחפץ נמצא בין הזרועות, ואז סוגרים אותן. הרובוט נושא את החפץ עד שפותחים אותן.'));
     else if (b.t === 'led') s.append(chips(PROG_LED_ORDER.map(c => [String(c), [pEl('span', { cls: 'pDot',
@@ -73511,6 +73585,7 @@ function progEdit(b) {
     else if (b.t === 'ifSensor' || b.t === 'waitUntil') {
       s.append(pEl('h4', {}, 'חיישן'), pEl('div', { cls: 'pChips' }, Object.entries(PROG_SENSORS).map(([k, name]) => pBtn(name, () => {
         b.sn = k;
+        delete b.p;
         b.v = progIsTouch(k) ? 1 : k === 'distance' ? 15 : k === 'color' ? 1 : k === 'sound' ? 60 : 30;
         b.c = k === 'distance' ? 'less' : k === 'color' ? 'equal' : 'greater';
         redraw();
@@ -73523,7 +73598,15 @@ function progEdit(b) {
       } else s.append(chips(Object.entries(PROG_CMP).map(([k, t]) => [k, t.replace('־', '')]), 'c'),
         b.sn === 'distance' ? slide('v', 0, 200, 1, ' ס״מ') : b.sn === 'sound' ? slide('v', 0, 100, 1, '') : slide('v', -90, 90, 1, '°'),
         ...(b.sn === 'sound' ? [p('0 = שקט, 100 = רעש חזק מאוד.')] : []));
-      s.append(p('החיישן שצריך על הדגם: ' + COMP_DEFS[PROG_SENSOR_PART[b.sn]].name));
+      const part = PROG_SENSOR_PART[b.sn], at = progPorts(), of = currentId === 'paint_model' ? paintCompMeshes.filter(m => m.parent && m.userData.comp === part) : [];
+      s.append(p('החיישן שצריך על הדגם: ' + COMP_DEFS[part].name));
+      if (portMax({ type: part }) && (of.length || b.p)) {
+        const own = [...new Set(of.map(m => at.get(m.userData)).concat(b.p || 0).filter(Boolean))].sort();
+        if (of.length > 1 || b.p) s.append(pEl('h4', {}, 'איזה מהם?'), pEl('div', { cls: 'pChips' }, [0, ...own].map(n =>
+          pBtn(n ? 'P' + n : 'לא משנה', () => { if (n) b.p = n; else delete b.p; redraw(); }, '', { 'aria-pressed': String((b.p || 0) === n) }))));
+        else s.append(p(own.length ? 'החיישן מחובר ל־P' + own[0] + ' בבקר.' : 'עוד לא נבחר לאיזה חיבור בבקר הוא מחובר.'));
+        s.append(progPortsBtn(() => progEdit(b)));
+      }
     } else if (b.t === 'text') s.append(word('tx', 40, 'מה לכתוב על מסך הבקר'), p('אותיות בעברית או באנגלית, מספרים וסימני פיסוק.'),
       pEl('div', { cls: 'pChips' }, [[false, 'אות אחר אות', 0.4], [true, 'מילה נעה', 0.1]].map(([v, t, d]) =>
         pBtn(t, () => { b.sc = v; b.ds = d; redraw(); }, '', { 'aria-pressed': String(b.sc === v) }))),
@@ -73561,7 +73644,7 @@ const progHand = { distance: 200, tiltX: 0, tiltY: 0, touchLeft: 0, touchRight: 
 class ProgStop extends Error {}
 
 // What the model on screen can do: its motors (left to right on the
-// board, so M1 is the leftmost) with everything each one turns.
+// board) with everything each one turns. Which one is M1: progMotorAt.
 function progRig() {
   const rig = { motors: [], drive: [], rolling: [], stuck: false, turn: 0, lamps: [], screens: [], grips: [], has: new Set() };
   if (currentId !== 'paint_model' || !paintRoot) return rig;
@@ -73585,6 +73668,7 @@ function progRig() {
       const cp = set.comps.find(c => c.type === 'motor' && same(c, m));
       const over = cp && partFace(cp) === 'y+' ? turntablesAbove(front, cp).map(compCellOf) : [];
       return {
+        mesh: m,
         drive: rig.drive.filter(w => same(w.motorSet, m)),
         wheels: wheels.drive.concat(wheels.spin).filter(w => same(w.motorSet, m) && !rig.drive.includes(w)),
         tables: turntableSpinners.filter(s => s.driven && s.group && (same(s.mesh.userData.pairedMotor, m) ||
@@ -73594,6 +73678,23 @@ function progRig() {
     });
   return rig;
 }
+// ----- the sockets of the model on screen -----
+// its parts that plug into the controller, motors first, left to right
+function progPortParts(rig) {
+  return (rig || progRig()).motors.map(o => o.mesh)
+    .concat(currentId === 'paint_model' ? paintCompMeshes.filter(m => m.parent && portMax(m.userData) === 3) : []);
+}
+const progPorts = rig => portsIn(progPortParts(rig).map(m => m.userData));     // Map userData -> socket
+const progMotorAt = (rig, n) => { const at = progPorts(rig); return rig.motors.find(o => at.get(o.mesh.userData) === n); };
+// The part of this type that a block reads. n = its socket, 0 = any: the
+// first socket that was chosen. A part with no socket yet fits any block.
+function progPartIn(type, n) {
+  const list = currentId === 'paint_model' ? paintCompMeshes.filter(m => m.parent && m.userData.comp === type) : [];
+  if (!portMax({ type: type })) return list[0];
+  const at = progPorts(), port = m => at.get(m.userData);
+  if (n) return list.find(m => port(m) === n) || list.find(m => !port(m));
+  return list.slice().sort((a, b) => (port(a) || 9) - (port(b) || 9))[0];
+}
 // the parts a program needs and this model does not have
 function progMissing(blocks, rig) {
   const miss = new Set();
@@ -73601,15 +73702,113 @@ function progMissing(blocks, rig) {
   progWalk(blocks, b => {
     const moves = ['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a));
     if (moves && !rig.motors.some(m => m.drive.length || m.wheels.length || m.tables.length || m.ropes.length)) miss.add('מנוע עם גלגל');
-    if (b.t === 'motorDeg' && !rig.motors[b.n - 1]) miss.add(b.n === 2 ? 'מנוע שני (M2)' : 'מנוע');
+    if (b.t === 'motorDeg' && !progMotorAt(rig, b.n)) miss.add(b.n === 2 ? 'מנוע שני (M2)' : 'מנוע');
     if (b.t === 'led') lack('lamp');
     if (b.t === 'grip') lack('gripper');
     if (b.t === 'text' || b.t === 'drawing') lack('controller');
     if (b.t === 'seqScreen' && !rig.screens.some(m => m.userData.ledSeq)) miss.add('רצף ציורים על הבקר');
     if (b.t === 'seqLamp' && !rig.lamps.some(m => m.userData.lampSeq)) miss.add('רצף צבעים על המנורה');
-    if (b.t === 'ifSensor' || b.t === 'waitUntil') lack(PROG_SENSOR_PART[b.sn]);
+    if (b.t === 'ifSensor' || b.t === 'waitUntil') {
+      const type = PROG_SENSOR_PART[b.sn];
+      lack(type);
+      if (b.p && rig.has.has(type) && !progPartIn(type, b.p)) miss.add(COMP_DEFS[type].name + ' בחיבור P' + b.p);
+    }
   });
   return [...miss];
+}
+
+// ----- choosing the sockets -----
+const progTurnsText = o => [o.drive.length || o.wheels.length ? 'גלגל' : '', o.tables.length ? 'חלק מסובב' : '', o.ropes.length ? 'חבל' : ''].filter(Boolean).join(' ו');
+function progMotorText(n) {
+  const o = progMotorAt(progRig(), n), t = o && progTurnsText(o);
+  return 'מנוע M' + n + (o ? t ? ' · ' + t : '' : ' · לא מחובר');
+}
+const progPortsBtn = back => progPortParts().length ? pEl('div', { cls: 'pChips', css: { 'margin-top': '10px' } }, pBtn('🔌 לבחור חיבורים בבקר', () => progPortsSheet(back))) : '';
+// a name for every part: with a letter when there are several of its kind
+function progPortNames(parts) {
+  const names = new Map();
+  for (const m of parts) {
+    const alike = parts.filter(o => o.userData.comp === m.userData.comp);
+    names.set(m, COMP_DEFS[m.userData.comp].name + (alike.length > 1 ? ' ' + 'אבגדהוזחטיכלמנסעפצקרשת'.charAt(alike.indexOf(m)) : ''));
+  }
+  return names;
+}
+// A model that is not the board's drawing (from the gallery, or the
+// practice robot) is built anew each time, so what was chosen for it is
+// kept on the device: { model: { part's place: socket } }
+const PORTS_KEY = 'clicsPortsV1', progPortsSeen = new WeakSet();
+const progPortsRead = () => { try { const v = JSON.parse(localStorage.getItem(PORTS_KEY)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
+const progPlace = u => [u.comp, u.face || 'y+', ...[u.pos.x, u.pos.y, u.pos.z].map(v => Math.round(v * 10))].join(' ');
+const progPortsModel = () => { const m = progModelNow(); return m ? 'm:' + (m.of || m.name) : model3dStale && paintModelName ? 'n:' + paintModelName : ''; };
+function progOwnPorts() {
+  if (currentId !== 'paint_model' || !paintRoot || progPortsSeen.has(paintRoot)) return;
+  progPortsSeen.add(paintRoot);
+  const key = progPortsModel(), all = progPortsRead(), own = key && Object.prototype.hasOwnProperty.call(all, key) && all[key];
+  if (!own || typeof own !== 'object') return;
+  for (const m of progPortParts()) {
+    const n = own[progPlace(m.userData)];
+    if (portOf({ type: m.userData.comp, port: n })) m.userData.port = n; else delete m.userData.port;
+  }
+}
+function progSetPort(mesh, n) {
+  const parts = progPortParts();
+  choosePort(parts.map(m => m.userData), mesh.userData, n);
+  const key = progPortsModel();
+  if (!key) { syncBoardFrom3d(); return; }      // the board's own drawing
+  const all = progPortsRead();
+  delete all[key];                               // the latest one comes last
+  all[key] = Object.fromEntries(parts.filter(m => portOf(m.userData)).map(m => [progPlace(m.userData), m.userData.port]));
+  for (const k of Object.keys(all).slice(0, -60)) delete all[k];
+  try { localStorage.setItem(PORTS_KEY, JSON.stringify(all)); } catch (e) { showToast('אין מקום לשמור את החיבורים במכשיר'); }
+}
+let progTagHot = null, progTagNames = null;
+function progPortsSheet(back) {
+  if (progRun && !progRun.ended) return;
+  const parts = progPortParts(), names = progPortNames(parts), body = document.body.classList;
+  if (!body.contains('progPeek')) { body.add('progPeek'); progRefit(); }      // a phone: the model above the sheet; progShow puts it back
+  pSheet((s, close, redraw) => {
+    s.parentNode.classList.add('pPorts');
+    progTagNames = names;
+    const rig = progRig(), at = progPorts(rig);
+    const row = m => {
+      const u = m.userData, now = at.get(u), motor = rig.motors.find(o => o.mesh === m), turns = motor && progTurnsText(motor);
+      return pEl('div', { cls: 'm5Row' }, pBtn([names.get(m), turns && pEl('small', {}, turns)], () => { progTagHot = m; redraw(); }, 'pPortName', { 'aria-pressed': String(progTagHot === m), title: 'להראות על הדגם' }),
+        ...Array.from({ length: portMax(u) }, (_, i) => i + 1).map(n => pBtn(portName(u, n), () => { progTagHot = m; progSetPort(m, n); redraw(); }, '',
+          { 'aria-pressed': String(now === n), 'aria-label': names.get(m) + ' בחיבור ' + portName(u, n) })));
+    };
+    const motors = parts.filter(m => m.userData.comp === 'motor'), rest = parts.filter(m => m.userData.comp !== 'motor');
+    s.append(pEl('h3', {}, '🔌 מה מחובר לאן בבקר?'), pEl('p', {}, 'בוחרים לכל רכיב את השקע שאליו הוא מחובר. לחיצה על השם מראה אותו על הדגם.'));
+    if (motors.length) s.append(pEl('h4', {}, 'מנועים'), ...motors.map(row));
+    if (rig.motors.some(o => o.drive.length && !at.get(o.mesh.userData))) s.append(pEl('p', { cls: 'pMiss' }, '⚠️ יש מנוע שמסיע גלגל ולא מחובר. הרובוט האמיתי נוסע רק עם M1 ו־M2.'));
+    if (rest.length) s.append(pEl('h4', {}, 'חיישנים ומנורות'), ...rest.map(row),
+      rest.length > 3 ? pEl('p', {}, 'בבקר יש שלושה שקעים, ולכן מחברים רק את מה שהתוכנית צריכה.') : '');
+    s.append(pEl('div', { cls: 'pSheetBtns' }, pBtn('סיום', () => { close(); if (back) back(); }, 'pMain')));
+  }, () => { progTagHot = progTagNames = null; progShow(); });
+}
+// the sockets, written on the model while it is being programmed
+const progTagsEl = document.getElementById('progTags'), progTagAt = new THREE.Vector3();
+function progTags() {
+  const on = document.body.classList.contains('progOpen') && (!progRun || progRun.preview) && currentId === 'paint_model' && !!paintRoot;
+  if (progTagsEl.hidden === on) progTagsEl.hidden = !on;
+  if (!on) return;
+  const list = paintCompMeshes.filter(m => m.parent && portMax(m.userData));
+  if (progTagsEl.parts !== paintRoot || progTagsEl.children.length !== list.length) {
+    progTagsEl.parts = paintRoot;
+    progTagsEl.replaceChildren(...list.map(() => pEl('span', {})));
+    progTagsEl.at = null;
+  }
+  const key = list.map(m => m.userData.port || 0).join();
+  if (progTagsEl.at !== key) { progTagsEl.at = key; progTagsEl.ports = progPorts(); }
+  const w = container.clientWidth, h = container.clientHeight;
+  list.forEach((m, i) => {
+    const el = progTagsEl.children[i], n = progTagsEl.ports.get(m.userData), text = (progTagNames ? progTagNames.get(m) + (n ? ' · ' : '') : '') + (n ? '\u2066' + portName(m.userData, n) + '\u2069' : '');
+    if (el.textContent !== text) el.textContent = text;
+    el.className = progTagHot === m ? 'hot' : m.userData.comp === 'motor' ? 'motor' : '';
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    m.geometry.boundingBox.getCenter(progTagAt).applyMatrix4(m.matrixWorld).project(camera);
+    el.hidden = !text || progTagAt.z > 1 || (!!progTagHot && progTagHot !== m);
+    el.style.transform = 'translate(' + (progTagAt.x + 1) / 2 * w + 'px,' + (1 - progTagAt.y) / 2 * h + 'px) translate(-50%,-50%)';
+  });
 }
 
 // ----- the arena: walls to stop at, and the pen's line -----
@@ -73925,7 +74124,7 @@ function progEye(m) {
   return { at: at.applyMatrix4(m.matrixWorld), dir: new THREE.Vector3(0, 1, 0).transformDirection(m.matrixWorld),
     side: new THREE.Vector3(1, 0, 0).transformDirection(m.matrixWorld) };
 }
-const progPart = (run, type) => paintCompMeshes.find(m => m.userData.comp === type && run.rig.has.has(type) && m.parent);
+const progPart = (run, type, n) => run.rig.has.has(type) ? progPartIn(type, n) : undefined;
 const progHeading = turn => { const y = progYaw() + (turn || 0); return new THREE.Vector3(Math.cos(y), 0, -Math.sin(y)); };
 // A part drawn on the board sits on the model's wide face, so its eyes
 // look sideways while the model drives. For a run, it can be put on the
@@ -74093,15 +74292,15 @@ function progTilt() {
 }
 // the spot on the floor that the colour sensor reads: where it looks, if
 // it faces the floor; else under the front end
-function progSpot() {
-  const m = progRun && progRun.rig && progPart(progRun, 'colorsensor'), e = m && progEye(m);
+function progSpot(port) {
+  const m = progRun && progRun.rig && progPart(progRun, 'colorsensor', port), e = m && progEye(m);
   if (e && e.dir.y < -0.5) { const t = Math.max(0, e.at.y) / -e.dir.y; return { x: e.at.x + e.dir.x * t, z: e.at.z + e.dir.z * t }; }
   const yaw = progYaw(), c = Math.cos(yaw), s = -Math.sin(yaw), n = progReach(yaw), p = paintRoot.position;
   return { x: p.x + (n.far - 1) * c - n.mid * s, z: p.z + (n.far - 1) * s + n.mid * c };
 }
-function progColor() {
+function progColor(n) {
   if (!progArena.box) return 0;
-  const at = progSpot();
+  const at = progSpot(n);
   for (let i = progArena.props.length - 1; i >= 0; i--) {
     const p = progArena.props[i];
     if ((p.k === 'mat' || p.k === 'paper') && Math.abs(at.x - p.x) <= p.w / 2 && Math.abs(at.z - p.z) <= p.d / 2) return p.c;
@@ -74117,7 +74316,7 @@ function progPaper(c) {
   if (c) progAddProp('paper', at.x, at.z, 20, 20, c);
 }
 const progLoud = () => performance.now() < progHand.clap ? 95 : progHand.sound;
-const progRead = sn => sn === 'distance' ? progDistance() : sn === 'color' ? progColor() : sn === 'sound' ? progLoud() : progHand[sn];
+const progRead = (sn, n) => sn === 'distance' ? progDistance(n) : sn === 'color' ? progColor(n) : sn === 'sound' ? progLoud() : progHand[sn];
 
 // ----- showing what each sensor feels -----
 // Baruch (30.12): "תציג המחשות של תגובות החיישנים". In the scene: the
@@ -74125,28 +74324,35 @@ const progRead = sn => sn === 'distance' ? progDistance() : sn === 'color' ? pro
 // the colour sensor reads and a glow on a pressed button. Over the
 // scene: the reading, and whether each condition is met right now.
 function progBuildViz(run) {
-  const v = progArena.viz = {}, u = progUses(run.program.blocks).sensors, g = progArena.group;
+  const v = progArena.viz = { beams: [], looks: [] }, u = progUses(run.program.blocks).sensors, g = progArena.group;
+  const read = (sn, type) => {          // the parts that the blocks read, each once: [part, its socket in the block]
+    const out = new Map();
+    progWalk(run.program.blocks, b => { if ((b.t === 'ifSensor' || b.t === 'waitUntil') && b.sn === sn) { const m = progPart(run, type, b.p); if (m && !out.has(m)) out.set(m, b.p); } });
+    return [...out];
+  };
   const glow = (color, opacity) => new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, depthWrite: false, side: THREE.DoubleSide });
   const rings = (n, color) => Array.from({ length: n }, () => {
     const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 8, 36), glow(color, 0.8));
     g.add(m);
     return m;
   });
-  if (u.has('distance') && progPart(run, 'dist')) {
-    const beam = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
+  for (const [m, n] of read('distance', 'dist')) {
+    const o = { m: m, n: n }, beam = new THREE.CylinderGeometry(1, 1, 1, 20, 1, true);
     beam.translate(0, 0.5, 0);
-    v.beam = new THREE.Mesh(beam, glow(0x22c55e, 0.28));
-    v.waves = rings(4, 0x22c55e);
-    v.hand = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 3), new THREE.MeshStandardMaterial({ color: 0xffc89a, roughness: 0.8 }));
-    g.add(v.beam, v.hand);
+    v.beams.push(o);
+    o.beam = new THREE.Mesh(beam, glow(0x22c55e, 0.28));
+    o.waves = rings(4, 0x22c55e);
+    o.hand = new THREE.Mesh(new THREE.BoxGeometry(16, 16, 3), new THREE.MeshStandardMaterial({ color: 0xffc89a, roughness: 0.8 }));
+    g.add(o.beam, o.hand);
   }
-  if (u.has('color') && progPart(run, 'colorsensor')) {
-    const line = new THREE.CylinderGeometry(0.5, 2.6, 1, 16, 1, true);
+  for (const [m, n] of read('color', 'colorsensor')) {
+    const o = { m: m, n: n }, line = new THREE.CylinderGeometry(0.5, 2.6, 1, 16, 1, true);
     line.translate(0, 0.5, 0);
-    v.look = new THREE.Mesh(line, glow(0xffffff, 0.45));
-    v.spot = new THREE.Mesh(new THREE.TorusGeometry(4, 0.7, 10, 36), new THREE.MeshBasicMaterial({ color: 0x14213d }));
-    v.spot.rotation.x = Math.PI / 2;
-    g.add(v.look, v.spot);
+    v.looks.push(o);
+    o.look = new THREE.Mesh(line, glow(0xffffff, 0.45));
+    o.spot = new THREE.Mesh(new THREE.TorusGeometry(4, 0.7, 10, 36), new THREE.MeshBasicMaterial({ color: 0x14213d }));
+    o.spot.rotation.x = Math.PI / 2;
+    g.add(o.look, o.spot);
   }
   if (u.has('sound') && progPart(run, 'mic')) v.sound = rings(4, 0xdb2777);
   for (const [k, part] of [['touchExt', 'buttonmod'], ['touchLeft', 'controller'], ['touchRight', 'controller']])
@@ -74156,14 +74362,14 @@ const PROG_UP = new THREE.Vector3(0, 1, 0), PROG_FRONT = new THREE.Vector3(0, 0,
 function progShowSensors(run, now) {
   const v = progArena.viz, sec = now / 1000;
   if (!progArena.group) return;
-  if (v.beam) {
-    const e = progEye(progPart(run, 'dist')), d = progDistance(), len = Math.max(0.5, d);
+  for (const o of v.beams || []) {
+    const e = progEye(o.m), d = progDistance(o.n), len = Math.max(0.5, d);
     const color = d < 20 ? 0xef4444 : d < 45 ? 0xf59e0b : 0x22c55e;
-    v.beam.material.color.set(color);
-    v.beam.position.copy(e.at);
-    v.beam.quaternion.setFromUnitVectors(PROG_UP, e.dir);
-    v.beam.scale.set(3.2, len, 3.2);
-    v.waves.forEach((w, i) => {
+    o.beam.material.color.set(color);
+    o.beam.position.copy(e.at);
+    o.beam.quaternion.setFromUnitVectors(PROG_UP, e.dir);
+    o.beam.scale.set(3.2, len, 3.2);
+    o.waves.forEach((w, i) => {
       const f = (sec * 0.9 + i / 4) % 1;
       w.material.color.set(color);
       w.position.copy(e.at).addScaledVector(e.dir, f * len);
@@ -74171,17 +74377,17 @@ function progShowSensors(run, now) {
       w.scale.setScalar(3.4);
       w.material.opacity = 0.9 - f * 0.5;
     });
-    v.hand.visible = progHand.distance < 200;
-    v.hand.position.copy(e.at).addScaledVector(e.dir, progHand.distance + 1.6);
-    v.hand.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
+    o.hand.visible = progHand.distance < 200;
+    o.hand.position.copy(e.at).addScaledVector(e.dir, progHand.distance + 1.6);
+    o.hand.quaternion.setFromUnitVectors(PROG_FRONT, e.dir);
   }
-  if (v.spot) {
-    const at = progSpot(), c = progColor(), eye = progEye(progPart(run, 'colorsensor')).at, to = eye.clone().sub(v.look.position.set(at.x, 0.3, at.z));
-    v.spot.position.set(at.x, 0.5, at.z);
-    v.spot.material.color.set(c ? 0xffffff : 0x14213d);
-    v.look.scale.set(1, to.length(), 1);
-    v.look.quaternion.setFromUnitVectors(PROG_UP, to.normalize());
-    v.look.material.color.set(c ? new THREE.Color(...DATA.colors[PROG_COLOR[c][1]]) : new THREE.Color(0xffffff));
+  for (const o of v.looks || []) {
+    const at = progSpot(o.n), c = progColor(o.n), eye = progEye(o.m).at, to = eye.clone().sub(o.look.position.set(at.x, 0.3, at.z));
+    o.spot.position.set(at.x, 0.5, at.z);
+    o.spot.material.color.set(c ? 0xffffff : 0x14213d);
+    o.look.scale.set(1, to.length(), 1);
+    o.look.quaternion.setFromUnitVectors(PROG_UP, to.normalize());
+    o.look.material.color.set(c ? new THREE.Color(...DATA.colors[PROG_COLOR[c][1]]) : new THREE.Color(0xffffff));
   }
   if (v.sound) {
     const e = progEye(progPart(run, 'mic')), loud = progLoud() / 100;
@@ -74203,7 +74409,7 @@ function progShowSensors(run, now) {
     ring.scale.setScalar(4 + Math.sin(sec * 9) * 0.6);
   }
   for (const c of run.checks || []) {
-    const val = progRead(c.b.sn), on = progTest(run, c.b);
+    const val = progRead(c.b.sn, c.b.p), on = progTest(run, c.b);
     const text = progIsTouch(c.b.sn) ? (val > 0 ? 'לחוץ' : 'לא לחוץ') : c.b.sn === 'color' ? (val ? PROG_COLOR[val][0] : 'אין צבע')
       : Math.round(val) + (c.b.sn === 'distance' ? ' ס״מ' : c.b.sn === 'sound' ? '' : '°');
     if (c.out) {
@@ -74227,13 +74433,13 @@ function progBuildChecks(run) {
     if (seen.has(key) || !run.rig.has.has(PROG_SENSOR_PART[b.sn])) return;
     seen.add(key);
     const c = { b: b, el: pEl('span', { cls: 'pTest' }), mark: pEl('b', {}) };
-    if (!first.has(b.sn)) {
-      first.add(b.sn);
+    if (!first.has(b.sn + (b.p || ''))) {
+      first.add(b.sn + (b.p || ''));
       c.out = pEl('b', {});
       if (b.sn === 'color') c.dot = pEl('i', { cls: 'pDot' });
       if (b.sn === 'sound') c.bar = pEl('i', {});
       if (b.sn.startsWith('tilt')) c.level = pEl('i', { cls: 'pTiltBar' });
-      progHudSense.append(pEl('div', { cls: 'pRead' }, PROG_SENSE_ICON[b.sn] + ' ' + PROG_SENSORS[b.sn] + ': ', c.out, c.dot, c.level, c.bar && pEl('span', { cls: 'pBar' }, c.bar)));
+      progHudSense.append(pEl('div', { cls: 'pRead' }, PROG_SENSE_ICON[b.sn] + ' ' + PROG_SENSORS[b.sn] + (b.p ? ' P' + b.p : '') + ': ', c.out, c.dot, c.level, c.bar && pEl('span', { cls: 'pBar' }, c.bar)));
     }
     c.el.append(c.mark, ' ' + key);
     progHudSense.append(c.el);
@@ -74279,8 +74485,8 @@ const progYaw = () => paintRoot.rotation.y + modelRot(paintRoot)[1] * Math.PI / 
 // The free way straight ahead of the eyes, and nothing beside it: up to
 // a wall, an obstacle, the floor (a sensor that looks down) or the hand
 // that the slider holds in front of the sensor.
-function progDistance() {
-  const run = progRun, m = run && run.rig && progPart(run, 'dist');
+function progDistance(n) {
+  const run = progRun, m = run && run.rig && progPart(run, 'dist', n);
   if (!m || !progArena.group) return Math.min(200, progHand.distance);
   const e = progEye(m), flat = Math.hypot(e.dir.x, e.dir.z);
   let d = 200;
@@ -74360,6 +74566,7 @@ function progSpin(m, ang) {
   }
 }
 function tickProg(now) {
+  progTags();
   const dt = Math.min(0.25, Math.max(0, (now - progTickAt) / 1000));
   progTickAt = now;
   const run = progRun;
@@ -74455,7 +74662,8 @@ function progGuard(run) {
 }
 function progTest(run, b) {
   if (!run.rig.has.has(PROG_SENSOR_PART[b.sn])) return false;     // no such sensor: never true
-  const v = progRead(b.sn);
+  if (b.p && !progPart(run, PROG_SENSOR_PART[b.sn], b.p)) return false;
+  const v = progRead(b.sn, b.p);
   if (progIsTouch(b.sn)) return (v > 0) === (b.v > 0);
   return b.c === 'less' ? v < b.v : b.c === 'greater' ? v > b.v : Math.abs(v - b.v) < 0.5;
 }
@@ -74493,7 +74701,7 @@ async function progOne(run, b) {
     case 'driveCm': await progGo(run, b.m === 'backward' ? -0.8 : 0.8, b.v / (0.8 * PROG_CM_S)); break;
     case 'driveSync': await progGo(run, b.m === 'backward' ? -0.8 : 0.8, b.s); break;
     case 'motorDeg': {
-      const motor = run.rig.motors[b.n - 1], sec = Math.max(0.3, Math.min(4, Math.abs(b.v) / 360));
+      const motor = progMotorAt(run.rig, b.n), sec = Math.max(0.3, Math.min(4, Math.abs(b.v) / 360));
       progFlash('⚙️ M' + b.n + ' \u2066' + b.v + '°\u2069');
       if (motor) await progMove(run, { motor: motor, rate: b.v * Math.PI / 180 / sec, t: sec });
       else { progHalt(run); await progSleep(run, sec); }
@@ -74985,6 +75193,7 @@ function progModelBar() {
     !has && pEl('p', {}, PROG_NO_PARTS),
     !has && pBtn('🎨 להוסיף רכיבים בלוח', progAddParts),
     pBtn('🖼️ בחירת דגם', () => openGallery('prog')),
+    has && progPortParts().length > 0 && pBtn('🔌 חיבורים', () => progPortsSheet()),
     has && pBtn('🗺️ מפה', () => progMapSheet(progShow, progMapOwner())));
 }
 // the shown set as a drawing, so that a saved model can be painted on
@@ -75034,7 +75243,7 @@ window.__prog = { leave: now => {
 } };
 Object.assign(window.__paintTest, {
   prog: { state: progState, course: () => PROG_COURSE.map(l => l.program()), start: progStart, stop: progCancel, end: () => progEnd(),
-    practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand, read: progRead, paper: progPaper, scene: progSetScene, map: id => { progMapChoice = id; }, maps: () => Object.keys(PROG_MAPS), color: progColor, props: () => progArena.props.map(p => [p.k, p.x, p.z]),
+    ports: () => progPortParts().map(m => [m.userData.comp, progPorts().get(m.userData)]), setPort: (i, n) => progSetPort(progPortParts()[i], n), practice: progBuildPractice, open: openProg, close: closeProg, clean: b => progClean(b, 0), frames: progTextFrames, hand: progHand, read: progRead, paper: progPaper, scene: progSetScene, map: id => { progMapChoice = id; }, maps: () => Object.keys(PROG_MAPS), color: progColor, props: () => progArena.props.map(p => [p.k, p.x, p.z]),
     distance: progDistance, buildSet: s => buildPaintModelFromSet(s), setFromLayers: setFromLayers,
     hear: w => { if (progRun) progRun.heard.push(w); }, describe: progDescribe,
     lesson: n => progLesson(PROG_COURSE[n - 1]), done: progDone, info: () => ({ running: !!progRun && !progRun.ended, status: progStatusEl.textContent, steps: progRun ? progRun.steps : 0,
@@ -75085,16 +75294,28 @@ function m5Needs(blocks) {
     if (b.t === 'led' || b.t === 'seqLamp') parts.add('lamp');
     if (['motorOn', 'turnDeg', 'driveCm', 'driveSync'].includes(b.t) || (b.t === 'action' && !['stop', 'armsUp', 'beep'].includes(b.a))) drives = true;
     if (b.t !== 'ifSensor' && b.t !== 'waitUntil') return;
-    if (M5_SENSOR[b.sn][0]) parts.add(M5_SENSOR[b.sn][0]);
+    if (M5_SENSOR[b.sn][0]) parts.add(M5_SENSOR[b.sn][0] + (b.p ? '@' + b.p : ''));
     if (b.sn === 'color') colors.add(b.c === 'equal' ? b.v : 0);
     if (b.sn === 'tiltX' || b.sn === 'tiltY') tilt.add(b.sn === 'tiltX' ? 'x' : 'y');
   });
   return { parts: [...parts], colors: [...colors], tilt: [...tilt], drives: drives };
 }
-// the socket of every part: the chosen one, or the first that is free
+// The socket of every part. 'dist@2' = the block itself says P2. Otherwise:
+// what was chosen on the model, then what this device remembers from
+// before a model kept it, then the first one that is free.
+const M5_COMP = { lamp: 'lamp', dist: 'dist', color: 'colorsensor', tilt: 'tilt', touch: 'buttonmod', mic: 'mic' };
+const m5Kind = p => p.split('@')[0];
+const m5PartName = p => M5_PARTS[m5Kind(p)] + (p.includes('@') ? ' (P' + p.split('@')[1] + ')' : '');
 function m5Ports(parts) {
-  const out = {}, free = [1, 2, 3].filter(n => !parts.some(p => m5Cfg.ports[p] === n));
-  for (const p of parts) out[p] = m5Cfg.ports[p] || free.shift() || 0;
+  const out = {}, at = progPorts(), used = n => Object.values(out).includes(n);
+  const plain = parts.filter(p => { if (p.includes('@')) out[p] = Number(p.split('@')[1]); return !p.includes('@'); });
+  for (const p of plain) {
+    const m = progPartIn(M5_COMP[p], 0), n = m && at.get(m.userData);
+    const twin = parts.find(o => o !== p && m5Kind(o) === p);
+    if (n) out[p] = n; else if (twin) out[p] = out[twin];
+  }
+  for (const p of plain) if (!out[p] && m5Cfg.ports[p] && !used(m5Cfg.ports[p])) out[p] = m5Cfg.ports[p];
+  for (const p of plain) if (!out[p]) out[p] = [1, 2, 3].find(n => !used(n)) || 0;
   return out;
 }
 const m5Hex = px => [0, 1, 2, 3, 4].map(y => parseInt([...px.slice(y * 7, y * 7 + 7)].reverse().map(p => p ? '1' : '0').join(''), 2).toString(16).padStart(2, '0')).join('');
@@ -75223,8 +75444,7 @@ function m5Compile(blocks, live, rig) {
   const out = [], enc = new Set();
   if (!blocks.length) problems.add('התוכנית ריקה.');
   if (need.parts.some(p => !ports[p])) problems.add('התוכנית משתמשת ביותר משלושה רכיבים, ובבקר יש רק שלושה חיבורים: P1, P2, P3.');
-  const taken = need.parts.map(p => ports[p]).filter(Boolean);
-  if (new Set(taken).size < taken.length) problems.add('שני רכיבים מוגדרים על אותו חיבור. בחרו חיבור אחר לאחד מהם.');
+  if (need.parts.some(p => ports[p] && need.parts.some(o => ports[o] === ports[p] && m5Kind(o) !== m5Kind(p)))) problems.add('שני רכיבים מוגדרים על אותו חיבור. בחרו חיבור אחר לאחד מהם.');
   for (const c of need.colors) if (cfg.colors[c] === undefined && (c === 0 || PROG_FLOOR.includes(c)))
     problems.add('צריך למדוד פעם אחת ' + (c ? 'את הצבע ' + PROG_COLOR[c][0] : 'משטח בלי צבע') + ' בחיישן הצבע (בהגדרות למטה).');
   const known = need.colors.filter(c => cfg.colors[c] !== undefined);
@@ -75234,7 +75454,7 @@ function m5Compile(blocks, live, rig) {
   const FWD = cfg.flipDrive ? 2 : 1, BACK = 3 - FWD, RIGHT = cfg.flipTurn ? 4 : 3, LEFT = 7 - RIGHT;   // the site's direction numbers
   const speed = Math.round(cfg.speed), cm = v => r2(v / (Math.PI * cfg.wheel) * 360), deg = v => r2(v * cfg.track / cfg.wheel * cfg.turn);
   const condition = b => {
-    const [part, call] = M5_SENSOR[b.sn], read = "_rd('" + b.sn + "', lambda: " + call(ports[part]) + ')';
+    const [part, call] = M5_SENSOR[b.sn], read = "_rd('" + b.sn + "', lambda: " + call(ports[b.p ? part + '@' + b.p : part]) + ')';
     if (progIsTouch(b.sn)) return (b.v > 0 ? '' : 'not ') + read;
     if (b.sn === 'color') {
       const none = cfg.colors[0] || 0;
@@ -75582,7 +75802,7 @@ async function m5Run(program) {
 }
 // one reading of a sensor, for the settings
 async function m5Measure(sn) {
-  const [part, call] = M5_SENSOR[sn], port = m5Ports(m5State.parts)[part] || 1;
+  const [part, call] = M5_SENSOR[sn], ports = m5Ports(m5State.parts), port = ports[part] || ports[m5State.parts.find(p => m5Kind(p) === part)] || 1;
   m5State.bar = 'מודדים…';
   let r;
   try { r = await m5.run("import rcu\nimport sensor\nprint('CKV:' + str(" + call(port) + '))\n', 'מודדים…'); } finally { m5State.bar = ''; m5Bar(); }
@@ -75655,8 +75875,13 @@ function m5Sheet(program, wordPart) {
       : pBtn('🔵 חיבור בבלוטוס', act(async () => { m5State.note = ''; m5State.bad = false; await m5.connect(false); m5Say(''); }), 'pM5', { disabled: !!m5.busy }),
       !m5.connected && m5.device && pBtn('בקר אחר', act(async () => { m5State.note = ''; m5State.bad = false; await m5.connect(true); m5Say(''); }), '', { disabled: !!m5.busy })));
     if (made.problems.length) s.append(pEl('div', { cls: 'm5Bad' }, 'לפני השליחה:', pEl('ul', {}, made.problems.map(p => pEl('li', {}, p)))));
-    if (need.parts.length) s.append(pEl('h4', {}, 'לאן כל רכיב מחובר בבקר?'), ...need.parts.map(p => pEl('div', { cls: 'm5Row' }, pEl('b', {}, M5_PARTS[p]),
-      ...[1, 2, 3].map(n => pBtn('P' + n, set(() => { m5Cfg.ports[p] = n; }), '', { 'aria-pressed': String(ports[p] === n), 'aria-label': M5_PARTS[p] + ' בחיבור P' + n })))));
+    if (need.parts.length) s.append(pEl('h4', {}, 'לאן כל רכיב מחובר בבקר?'), ...need.parts.map(p => pEl('div', { cls: 'm5Row' }, pEl('b', {}, m5PartName(p)),
+      // a block that names its socket: nothing to choose here
+      ...(p.includes('@') ? [] : [1, 2, 3].map(n => pBtn('P' + n, set(() => {
+        const m = progPartIn(M5_COMP[p], 0);
+        if (m) progSetPort(m, n); else m5Cfg.ports[p] = n;
+      }), '', { 'aria-pressed': String(ports[p] === n), 'aria-label': M5_PARTS[p] + ' בחיבור P' + n }))))));
+    if (!program.word && progPortParts().length) s.append(pEl('div', { cls: 'pChips' }, pBtn('🔌 כל החיבורים, גם המנועים', () => progPortsSheet(() => m5Sheet(program)))));
     s.append(pEl('h4', {}, program.word ? 'להציג עכשיו' : 'להריץ עכשיו'), pEl('p', {}, program.word ? 'המילה מוצגת עד חמש דקות, ואפשר לעצור בכל רגע. היא לא נשמרת בבקר.' : need.drives ? 'שימו את הרובוט על הרצפה, לא על שולחן. אם החיבור נפסק, הבקר אמור לעצור לבד אחרי כשלוש שניות.' : 'התוכנית רצה פעם אחת ולא נשמרת בבקר.'),
       pEl('div', { cls: 'pSheetBtns' }, pBtn(program.word ? '▶ הצגה על הבקר' : '▶ הרצה על הרובוט', () => m5Run(program), 'pM5', { disabled: !can })));
     s.append(pEl('h4', {}, 'להוריד לבקר'), pEl('p', {}, (program.word ? 'המילה' : 'התוכנית') + ' נשמרת בבקר ועובדת גם בלי הטלפון או המחשב. היא מחליפה את מה ששמור באותו מקום.'),
@@ -75684,7 +75909,7 @@ function m5Sheet(program, wordPart) {
     if (need.tilt.length) more.append(pEl('h4', {}, 'מדידת הטיה'), pEl('p', {}, 'מחזיקים את החיישן במצב הכתוב ולוחצים "מדידה".'),
       ...need.tilt.flatMap(a => [['0', 'ישר'], ['45', a === 'x' ? 'מוטה 45° ימינה' : 'מוטה 45° קדימה']].map(([k, t]) =>
         teach('ציר ' + a.toUpperCase() + ', ' + t, a === 'x' ? 'tiltX' : 'tiltY', () => m5Cfg.tilt[a + k], v => { m5Cfg.tilt[a + k] = v; }))));
-    const plain = need.parts.filter(p => p === 'dist' || p === 'touch' || p === 'mic');
+    const plain = [...new Set(need.parts.map(m5Kind))].filter(p => p === 'dist' || p === 'touch' || p === 'mic');
     if (plain.length) more.append(pEl('h4', {}, 'בדיקת חיישנים'), ...plain.map(p => { const sn = { dist: 'distance', touch: 'touchExt', mic: 'sound' }[p];
       return teach(M5_PARTS[p], sn, () => m5State.seen[p], v => { m5State.seen[p] = v; }); }));
     if (need.drives) {
