@@ -76632,7 +76632,7 @@ const M5_PY_READ = `def _rd(k, f):
  for i in range(10):
   try:
    v = f()
-   if isinstance(v, (int, float)):
+   if isinstance(v, (int, float, bool)):
     return v
   except AttributeError:
    raise RuntimeError('CK_NOFN ' + k)
