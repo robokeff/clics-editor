@@ -2557,12 +2557,11 @@
         <li>רצפים עם זמנים למסך ולמנורות</li>
         <li>סיבוב הדגם בתלת־ממד לפי מעלות</li>
         <li>הוספה ומחיקה של קוביות והסרת פאות</li></ul></div>
-      <div><h3>📤 שומרים ומשתפים</h3><ul>
+      <div><h3>📥 שומרים ומורידים</h3><ul>
         <li>שמירת דגמים במכשיר ושינוי שם</li>
         <li>סרטון עם שם הדגם והלוגו</li>
         <li>תמונה להורדה</li>
-        <li>דף הוראות בנייה להדפסה, בעמוד אחד</li>
-        <li>קישור לשיתוף, גם בוואטסאפ</li></ul></div>
+        <li>דף הוראות בנייה להדפסה, בעמוד אחד</li></ul></div>
     </div>
   </section>
 
@@ -69015,6 +69014,7 @@ function setAdmin(on) {
   adminOn = on;
   if (!on) homeEditEnd();
   if (!on) checkedOnly = false;
+  if (!on) shareMenuEl.classList.remove('open');
   document.body.classList.toggle('adminOn', on);
   entryPaint();
   updateAdminBar();
@@ -69410,10 +69410,6 @@ function renderGallery() {
       bDl.title = 'הורד תמונה';
       bDl.setAttribute('aria-label', 'הורד תמונה');
       bDl.addEventListener('click', e => { e.stopPropagation(); exportGalleryEntry(en); });
-      const bShare = document.createElement('button');
-      bShare.className = 'gBtn gShare';
-      bShare.textContent = '🔗 שתף';
-      bShare.addEventListener('click', e => { e.stopPropagation(); openShareMenu(en); });
       const bInstr = document.createElement('button');
       bInstr.className = 'gBtn gInstr';
       bInstr.textContent = '📋 הוראות';
@@ -69434,7 +69430,8 @@ function renderGallery() {
       }
       btns.appendChild(bView);
       btns.appendChild(bDl);
-      btns.appendChild(bShare);
+      // Baruch (1.1): sharing a model (WhatsApp, link) is for the admin only
+      if (adminOn) btns.append(pBtn('🔗 שתף', e => { e.stopPropagation(); openShareMenu(en); }, 'gBtn gShare'));
       btns.appendChild(bInstr);
       const letter = en.kind === 'pixel' ? glyphCharOf(en.pixel) : null;
       if (letter) {
@@ -70516,6 +70513,7 @@ function copyText(text, msg) {
 let shareTarget = null;
 const shareMenuEl = document.getElementById('shareMenu');
 function openShareMenu(en) {
+  if (!adminOn) return;
   shareTarget = en;
   document.getElementById('shareMenuName').textContent = en.name;
   shareMenuEl.classList.add('open');
