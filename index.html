@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="95">
+<meta name="site-version" content="96">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -1451,6 +1451,7 @@
   /* choosing a group and moving or copying it ("a group in 3D" in the script) */
   #dupBar.waiting .keys, #dupBar.waiting :is(#dupDone, #dupMore), #dupBar.moving #dupMore { display: none; }
   #dupBar.placing .pick, #dupBar:not(.placing) .place { display: none; }
+  #dupBar:not(.canWhole) #dupWholeRow { display: none; }
   #dupBar.quick .pick button:not(#dupClose) { display: none; }
   #dupBar button[aria-pressed="true"] { background: #0b5cad; border-color: #0b5cad; color: #fff; }
   #dupBar button:disabled { opacity: .4; cursor: default; }
@@ -1486,6 +1487,8 @@
   #partSpring { justify-content: center; }
   #partSpring button { flex: 0 0 48px; min-height: 40px; font-size: 20px; }
   #partSpringText { align-self: center; min-width: 9em; text-align: center; font-weight: 700; }
+  #partBar #partSwap { min-height: 46px; background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
+  #partBar #partSwap[hidden] { display: none; }
   #partBar #partAll { display: none; }
   #partSides button { flex: 1 1 0; min-height: 40px; padding: 2px; font-size: 13px; }
   #partBtns button { flex: 1 1 0; min-height: 44px; }
@@ -2722,6 +2725,7 @@
       <button data-dup="near">קרוב</button>
       <button data-dup="far">רחוק</button>
     </div>
+    <div class="row place" id="dupWholeRow"><button id="dupWhole">⬚ כל החלק באותו צבע</button></div>
     <div class="row place"><button id="dupDone">✓ הנח כאן</button><button id="dupMore">➕ עוד עותק</button><button id="dupRemove">ביטול</button></div>
   </div>
   <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
@@ -2731,6 +2735,7 @@
     <div id="partColors" role="group" aria-label="צבע המנורה"></div>
     <div id="partSpring" role="group" aria-label="אורך הקפיץ"><button id="partSpringLess" aria-label="קפיץ קצר יותר">−</button><span id="partSpringText"></span><button id="partSpringMore" aria-label="קפיץ ארוך יותר">+</button></div>
     <div id="partActs" role="group" aria-label="מה לעשות עם הרכיב"><button id="partTurn"><span aria-hidden="true">🔄</span>סובב</button><button id="partFlip"><span aria-hidden="true">⇅</span>הפוך</button><button id="partOver"><span aria-hidden="true">↪️</span>לצד השני</button><button id="partMove"><span aria-hidden="true">✋</span>הזז</button><button id="partLoose"><span aria-hidden="true">✂️</span><span id="partLooseText"></span></button><button id="partRemove"><span aria-hidden="true">🗑</span>הסר</button></div>
+    <button id="partSwap" hidden>🔁 לשים את המנוע במקום הקובייה שמחזיקה את החלק, והוא יסתובב</button>
     <div id="partBtns"><button id="partDone">✓ סיום</button><button id="partAll">▦ כל הרכיבים</button><button id="partUndo">↩ חזור</button></div>
   </div>
   <div id="faceBar" role="group" aria-label="הסרת פאות מקובייה">
@@ -65344,7 +65349,12 @@ function carriedCubes(s) {
     return m && (!m.userData.spinner || m.userData.spinner === s.group) ? m : null;
   };
   const from = carriedCell(s);
-  const start = at(from.gx, from.gy, from.gz);
+  let start = at(from.gx, from.gy, from.gz);
+  // A rotor whose mast made room for the motor (Baruch's helicopter, 1.1):
+  // it hangs one cell away with nothing else holding it, so it comes down
+  // onto the part (attachCarried) and turns with it.
+  s.lifted = !start && s.axis === 'y' && !springLenOf(s.mesh.userData);
+  if (s.lifted) start = at(from.gx, from.gy, ++from.gz);
   if (!start) return [];
   const seen = new Set([start]), queue = [start];
   while (queue.length) {
@@ -65355,6 +65365,10 @@ function carriedCubes(s) {
       if (m && !seen.has(m)) { seen.add(m); queue.push(m); }
     }
   }
+  if (s.lifted && [...seen].some(m => {
+    const v = onFaceGrid(face, m.userData);
+    return v.gz === from.gz && paintCubes.has(key3(...real(v.gx, v.gy, v.gz - 1)));
+  })) return [];
   if (s.axis === 'z') {
     // resting on the still part of the model somewhere else: it is not
     // free to turn, so only the column on the part itself does
@@ -65381,11 +65395,12 @@ function attachCarried(s) {
   if (!s.driven || !s.group) return;
   const o = s.group.position;
   // facing the front, the cube sits just before the part's face
-  const dy = s.axis === 'y' ? o.y + PITCH * 0.6 - (s.mesh.userData.cell.layer + 1) * PITCH : 0;
+  const carried = carriedCubes(s);
+  const dy = s.axis === 'y' ? o.y + PITCH * 0.6 - (s.mesh.userData.cell.layer + (s.lifted ? 2 : 1)) * PITCH : 0;
   const face = partFace(s.mesh.userData), holder = s.mesh.userData.holder;
   const turnBack = holder && holder.quaternion.clone().invert();
   const cells = new Set();
-  for (const m of carriedCubes(s)) {
+  for (const m of carried) {
     const u = m.userData, v = onFaceGrid(face, u);
     cells.add(key3(u.gx, u.gy, u.gz));
     if (u.spinner || m.parent !== paintTilt) continue;
@@ -66646,6 +66661,7 @@ function dupText() {
 function refreshDupBar(msg) {
   const h = dup.hold, partsOnly = h && !h.items.cubes.length;
   dupBarEl.classList.toggle('quick', dup.quick);
+  dupBarEl.classList.toggle('canWhole', wholeOfHeld().length > 1);
   dupBarEl.classList.toggle('placing', !!h);
   dupBarEl.classList.toggle('waiting', !!h && !h.off);
   dupBarEl.classList.toggle('moving', !!h && h.kind === 'move');
@@ -66890,6 +66906,25 @@ function placeHold() {             // ✓ הנח כאן
   afterHold();
   showToast(kind === 'move' ? 'הועבר ✓' : 'נוסף ✓');
 }
+// Baruch (1.1): "אני לא יכול להוריד את כל החלקים השחורים לחלק המסובב".
+// The held cube with all the cubes of its colour that are joined to it.
+function wholeOfHeld() {
+  const h = dup.quick && dup.hold, one = h && h.kind === 'move' && h.items.cubes.length === 1 && h.items.cubes[0];
+  if (!one) return [];
+  const same = new Set(h.rest.cubes.filter(q => q.color === one.color).map(q => key3(q.gx, q.gy, q.gz)));
+  return joinedCubes(one.at, k => same.has(k));
+}
+function takeWhole() {
+  const cells = dup && dup.hold ? wholeOfHeld() : [];
+  if (cells.length < 2) return;
+  cancelHold();
+  const on = new Set(cells.map(c => key3(...c)));
+  for (const c of cells) addDupMark(paintCubes.get(key3(...c)), null);
+  // the parts mounted on them come too; one that also holds on to another cube stays
+  for (const m of paintCompMeshes) if (on.has(key3(...partCube(m)))) addDupMark(m, null);
+  startMove();
+}
+document.getElementById('dupWhole').addEventListener('click', takeWhole);
 function cancelHold() {            // as if nothing was done
   const h = dup && dup.hold;
   if (!h) return;
@@ -67169,6 +67204,8 @@ function refreshPartBar(msg) {
   document.getElementById('partTurn').disabled = !u || !canTurnPart(u);
   document.getElementById('partFlip').disabled = !u || !canFlipPart(u);
   document.getElementById('partMove').setAttribute('aria-pressed', partMoving);
+  const swap = u && u.comp === 'motor' && swapOf(partPicked), swapBtn = document.getElementById('partSwap');
+  swapBtn.hidden = !swap;
   document.getElementById('partLoose').hidden = !rope && !spring;
   document.getElementById('partLooseText').textContent = rope ? 'בלי חבל' : 'בלי קפיץ';
   document.getElementById('partSpring').classList.toggle('show', !!spring || (!u && partType === 'spring'));
@@ -67395,16 +67432,71 @@ function ropeToCube(u) {
     return set.comps[i];
   }, 'החבל חובר · ' + (load.length === 1 ? 'קובייה אחת' : load.length + ' קוביות') + ' בעומס');
 }
-function joinedCubes(from) {
+function joinedCubes(from, has = key => paintCubes.has(key)) {
   const seen = new Set([key3(...from)]), out = [from];
   for (const q of out) for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) {
     const n = q.map((v, k) => v + d[k]), key = key3(...n);
-    if (seen.has(key) || !paintCubes.has(key)) continue;
+    if (seen.has(key) || !has(key)) continue;
     seen.add(key);
     out.push(n);
   }
   return out;
 }
+// Baruch (1.1): "לא יכולתי להוסיף מנוע באמצע כי היה שם קוביה עד שמחקתי
+// אותה". One cube that alone holds a part of the model (a rotor's mast, a
+// neck), with a cube before and after it and none beside it. The rotor may
+// hide it from every tap, so a motor put on it, next to it or on the part it
+// holds is enough. Gives the model with the motor and a rotating part in
+// that cube's place, or null.
+function swapOf(mesh) {
+  const set = serializePaintModel(), i = paintCompMeshes.indexOf(mesh), cp = set.comps[i];
+  if (!cp || paintRopes.some(x => x.motorMesh === mesh) || axlePartOf(cp, set.comps)) return null;
+  const p = partRect(cp), d = compDims(cp), rest = set.comps.filter(o => o !== cp), on = [], space = partSpace(cp);
+  for (let a = 0; a < d.w; a++) for (let b = 0; b < d.h; b++) on.push(faceCell(partFace(cp), p.c + a, p.r + b, p.layer));
+  const low = list => Math.min(...list.map(q => q[1])), gap = (a, b) => a.reduce((n, v, k) => n + Math.abs(v - b[k]), 0);
+  const near = q => Math.min(...on.concat(space).map(c => gap(c, [q.gx, q.gy, q.gz])));
+  const dirs = [[1, 0, 0], [0, 1, 0], [0, 0, 1]], full = c => paintCubes.has(key3(...c));
+  const held = [];
+  for (const q of set.cubes) {
+    const at = [q.gx, q.gy, q.gz], two = dirs.map(v => [-1, 1].filter(n => full(at.map((c, k) => c + n * v[k]))).length);
+    const k = two.indexOf(2);
+    if (k >= 0 && two[0] + two[1] + two[2] === 2) held.push({ at: at, far: near(q), faces: ['x', 'z', 'y'][k] });
+  }
+  // a standing one that the motor is on, then the one that turns the most
+  // (in a rotor its mast, not a cube in the middle of a blade)
+  let best = null;
+  for (const h of held) for (const face of [h.faces + '+', h.faces + '-']) {
+    const at = h.at, key = key3(...at), g = onFaceGrid(face, { gx: at[0], gy: at[1], gz: at[2] });
+    const base = faceCell(face, g.gx, g.gy, g.gz - 1), far = faceCell(face, g.gx, g.gy, g.gz + 1);
+    const has = k => k !== key && paintCubes.has(k), still = joinedCubes(base, has), moves = joinedCubes(far, has);
+    if (still.some(q => q.join() === far.join())) break;       // joined elsewhere too
+    if (low(still) > low(moves) || (low(still) === low(moves) && still.length < moves.length)) continue;
+    if (moves.some(q => onFaceGrid(face, { gx: q[0], gy: q[1], gz: q[2] }).gz <= g.gz)) continue;
+    if (h.far > 1 && !on.some(c => moves.some(q => q.join() === c.join()))) continue;
+    if (rest.some(o => partHome(o).join() === at.join())) continue;
+    const cubes = set.cubes.filter(q => key3(q.gx, q.gy, q.gz) !== key), free = new Set(cubes.map(q => key3(q.gx, q.gy, q.gz)));
+    const place = orient => {
+      for (const back of [0, 1]) {
+        const m = partAt('motor', face, g.gx - (orient === 'v' ? back : 0), g.gy - (orient === 'h' ? back : 0), g.gz - 1, { orient: orient });
+        const t = partAt('turntable', face, g.gx, g.gy, g.gz - 1);
+        const taken = new Set(rest.flatMap(o => partSpace(o).map(q => key3(...q))));
+        if (partSpace(m).every(q => q[1] >= 0 && !free.has(key3(...q)) && !taken.has(key3(...q)))) return [m, t];
+      }
+      return null;
+    };
+    const parts = place('v') || place('h');
+    const score = (h.far === 0 && face === 'z+' ? 1e6 : 0) + moves.length - h.far / 100;
+    if (parts && (!best || score > best.score)) best = { score: score, face: face, cubes: cubes, comps: rest.concat(parts) };
+  }
+  return best;
+}
+function swapForMotor() {
+  const to = partPicked && swapOf(partPicked);
+  if (!to) return;
+  editParts(set => { set.cubes = to.cubes; set.comps = to.comps; return to.comps[to.comps.length - 2]; },
+    'המנוע במקום הקובייה. ״הפעל מנועים״ יסובב את החלק');
+}
+document.getElementById('partSwap').addEventListener('click', swapForMotor);
 function loosenPart() {
   if (!partPicked) return;
   const mesh = partPicked, i = paintCompMeshes.indexOf(mesh), k = paintRopes.findIndex(x => x.motorMesh === mesh);
