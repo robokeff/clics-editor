@@ -1435,15 +1435,15 @@
   /* one single Clics, added and moved in 3D ("single Clics" in the script) */
   #sidePanel #editbar #addOne3d { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #3d8b4f; background: #e8f6ec; color: #1e5c2e; }
-  #soloBar, #dupBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
+  #soloBar, #dupBar, #seeBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
     background: rgba(255, 255, 255, .95); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
-  body.soloMode #soloBar, body.dupMode #dupBar { display: flex; }
-  body:is(.soloMode, .dupMode) #hint { display: none; }
-  body:is(.soloMode, .dupMode) #toast { bottom: auto; top: 76px; }      /* clear of the bar's buttons */
-  #soloMsg, #dupMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
-  :is(#soloBar, #dupBar) .row { display: flex; gap: 6px; }
+  body.soloMode #soloBar, body.dupMode #dupBar, body.seeMode #seeBar { display: flex; }
+  body:is(.soloMode, .dupMode, .seeMode) #hint { display: none; }
+  body:is(.soloMode, .dupMode, .seeMode) #toast { bottom: auto; top: 76px; }      /* clear of the bar's buttons */
+  #soloMsg, #dupMsg, #seeMsg { text-align: center; font-size: 14.5px; line-height: 1.3; font-weight: 700; color: var(--ui-ink); }
+  :is(#soloBar, #dupBar, #seeBar) .row { display: flex; gap: 6px; }
   :is(#soloBar, #dupBar) .row.keys { direction: ltr; }
-  :is(#soloBar, #dupBar) button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700;
+  :is(#soloBar, #dupBar, #seeBar) button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 4px; font-family: inherit; font-size: 15px; font-weight: 700;
     cursor: pointer; border-radius: 12px; border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); touch-action: manipulation; }
   #soloBar #soloMore, #dupBar #dupMore { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
   #soloBar #soloRemove, #dupBar #dupRemove { background: #fff1f1; border-color: #f0c2c2; color: #a02626; }
@@ -1457,14 +1457,20 @@
   #dupBar.insert .pick { order: 2; }
   #dupBar #insMore { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
   #dupBar.quick .pick button:not(#dupClose) { display: none; }
-  #dupBar button[aria-pressed="true"] { background: #0b5cad; border-color: #0b5cad; color: #fff; }
-  #dupBar button:disabled { opacity: .4; cursor: default; }
+  :is(#dupBar, #seeBar) button[aria-pressed="true"] { background: #0b5cad; border-color: #0b5cad; color: #fff; }
+  :is(#dupBar, #seeBar) button:disabled { opacity: .4; cursor: default; }
   #dupBar [data-unit="cube"] { flex-grow: 1.7; }
   #sidePanel #editModes #dupModeBtn { flex: 1 0 100%; }
-  @media (min-width: 600px) { #soloBar, #dupBar { inset: auto auto 14px 14px; width: 340px; } }
+  @media (min-width: 600px) { #soloBar, #dupBar, #seeBar { inset: auto auto 14px 14px; width: 340px; } }
+  /* see-through cubes ("see inside" in the script) */
+  #seeBar #seeAll { background: #e8f1fb; border-color: #0b5cad; color: #0b3d75; }
+  #seeBar #seeDone { background: #1b7a3d; border-color: #1b7a3d; color: #fff; }
+  #seeBack { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; min-height: 44px; padding: 4px 16px; white-space: nowrap;
+    font-family: inherit; font-size: 15px; font-weight: 700; cursor: pointer; border-radius: 999px; border: 1.5px solid #0b5cad; background: rgba(255, 255, 255, .95); color: #0b3d75; }
+  #seeBack[hidden], body:is(.seeMode, .progOpen) #seeBack { display: none; }
   /* parts added, turned and removed in 3D ("parts in 3D" in the script) */
   #sidePanel #bar #editBuiltBtn { grid-column: 1 / -1; min-height: 46px; background: #e8f1fb; border: 1.5px solid #0b5cad; color: #0b3d75; }
-  #sidePanel #editbar :is(#partModeBtn, #moveModeBtn, #insertModeBtn) { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
+  #sidePanel #editbar :is(#partModeBtn, #moveModeBtn, #insertModeBtn, #seeModeBtn) { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #0b5cad; background: #e8f1fb; color: #0b3d75; }
   #partBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
     background: rgba(255, 255, 255, .95); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
@@ -1954,7 +1960,7 @@
     font-family: inherit; font-size: 17px; font-weight: 700; white-space: nowrap; cursor: pointer; border: 2px solid #fff; border-radius: 999px;
     background: #7c3aed; color: #fff; box-shadow: 0 4px 14px rgba(16, 42, 67, .28); }
   @media (max-width: 1023px) { #view3d:not(.panelOpen) #progFab { display: block; } }
-  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .partMode, .dupMode, .homeOpen) #progFab { display: none !important; }
+  body:is(.progOpen, .rotOpen, .faceMode, .soloMode, .partMode, .dupMode, .seeMode, .homeOpen) #progFab { display: none !important; }
   .pHead { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #fff; border-bottom: 1px solid #d3dee8; }
   .pHead { flex-wrap: wrap; }
   .pWays { flex: 1 0 100%; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #e8eef6; }
@@ -2627,6 +2633,7 @@
       <button id="partModeBtn">🔌 הוסף או הסר רכיבים</button>
       <button id="moveModeBtn">✋ הזז קובייה או רכיב</button>
       <button id="insertModeBtn">↔️ הוסף קובייה באמצע</button>
+      <button id="seeModeBtn">👓 לראות מה בתוך הדגם</button>
       <div id="editModes">
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
@@ -2733,6 +2740,12 @@
     <div class="row" id="insertRow"><button id="insMore">➕ עוד אחת</button><button id="insTurn">↔️ לכיוון אחר</button><button id="insUndo">↩ חזור</button></div>
     <div class="row place" id="dupWholeRow"><button id="dupWhole">⬚ כל החלק באותו צבע</button></div>
     <div class="row place"><button id="dupDone">✓ הנח כאן</button><button id="dupMore">➕ עוד עותק</button><button id="dupRemove">ביטול</button></div>
+  </div>
+  <button id="seeBack" type="button" hidden>👓 להחזיר את הקוביות</button>
+  <div id="seeBar" role="group" aria-label="קוביות שקופות, כדי לראות מה בתוך הדגם">
+    <div id="seeMsg" aria-live="polite"></div>
+    <div class="row"><button id="seeAll">👓 כל הקוביות</button><button id="seeNone">להחזיר הכול</button></div>
+    <div class="row"><button data-see="clear" aria-pressed="true">להפוך לשקופה</button><button data-see="solid" aria-pressed="false">להחזיר</button><button id="seeDone">✓ סיום</button></div>
   </div>
   <div id="partBar" role="group" aria-label="הוספה והסרה של רכיבים">
     <div id="partGrip" title="גררו כדי להזיז את החלון"><div id="partMsg" aria-live="polite"></div></div>
@@ -59980,6 +59993,7 @@ renderer.setAnimationLoop(() => {
   tickRotate();
   tickSolo();
   tickDup();
+  if (editMode === 'see') centerAbove(seeBarEl);
   tickGrip(performance.now());
   if (videoRec || sceneShown()) renderer.render(scene, camera);
   else if (progRun) scene.updateMatrixWorld();   // its sensors read where things are
@@ -62823,6 +62837,7 @@ const CUBE_TILES = cubeSrcModel.tiles.map(t => ({
   off: [t.c[0], t.c[1], t.c[2] - CUBE_CZ], u: t.u, v: t.v, n: t.n
 }));
 let paintRoot = null, paintTilt = null;
+let see = { all: false, keys: new Set() };     // see-through cubes ("see inside")
 let editMode = null;               // 3D editing: 'add' | 'delete' | 'face' | 'solo' | 'part' | 'dup' | null
 let solo = null;                   // the single Clics being placed in 3D (addSolo)
 let dup = null;                    // the group that is chosen, moved or copied in 3D (setDup)
@@ -65024,6 +65039,7 @@ function openFacesText() {
   return n ? ' · ' + (n === 1 ? 'פאה אחת הוסרה' : n + ' פאות הוסרו') : '';
 }
 function updatePaintInfo() {
+  paintSee();
   refreshWordBtn();
   if (currentId === 'paint_model') {
     const tiles = [...paintCubes.values()].filter(m => singleFace(m.userData.open)).length;
@@ -65815,6 +65831,7 @@ function buildPaintModelFromSet(set) {
   paintTilt.rotation.x = -Math.PI / 2;
   for (const cu of set.cubes) addCubeMesh(cu.gx, cu.gy, cu.gz, cu.color, cu.open);
   mountComps(set);
+  see = { all: false, keys: new Set() };      // another model starts solid
   paintRopes = [];             // the old ones went with the old model
   mountRopes(set.ropes);
   refreshMotorHint();
@@ -66166,6 +66183,7 @@ function setEditMode(m) {
   if (editMode !== 'solo' && solo) { endSolo(); syncBoardFrom3d(); }
   if (editMode !== 'dup') endDup();
   if (editMode !== 'part') endParts();
+  if (editMode !== 'see') endSee();
   if (editMode) setRotMode(false);           // the two bars share the same place, and so do the taps
   document.getElementById('addModeBtn').classList.toggle('active', editMode === 'add');
   document.getElementById('delModeBtn').classList.toggle('active', editMode === 'delete');
@@ -66271,6 +66289,97 @@ function changeMarkedFaces(putBack) {
   updatePaintInfo();
   if (gone) showToast(gone === 1 ? 'כל הפאות הוסרו, אז הקובייה נמחקה' : 'כל הפאות הוסרו, אז ' + gone + ' קוביות נמחקו');
 }
+
+// ----- see inside (ברוך, 1.1: "להפוך קוביות לשקופות ולהחזיר אחכ כדי
+// לראות מה יש בתוך הדגם") -----
+// Chosen cubes, or all of them, are drawn see-through; parts stay solid.
+// Only a way of looking: it is not in the set, so it is never saved,
+// shared or undone, and another model starts solid. It stays after
+// "סיום", so that the inside can be edited, until #seeBack.
+// see (declared with the cubes): { all, keys } - keys by cell when not all.
+// paintSee() fits the meshes to it, after every change of the model.
+const seeMaterial = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.0,
+  transparent: true, opacity: 0.07, depthWrite: false });
+const seeBarEl = document.getElementById('seeBar');
+let seeTap = 'clear';              // what a tap does: clear / solid
+const isClear = mesh => mesh.material === seeMaterial;
+function paintSee() {
+  let n = 0;
+  for (const [k, m] of paintCubes) {
+    const clear = see.all || see.keys.has(k);
+    if (clear) n++;
+    if (clear === isClear(m)) continue;
+    m.material = clear ? seeMaterial : tileMaterial;
+    m.castShadow = m.receiveShadow = !clear;
+  }
+  if (!n) seeTap = 'clear';                            // nothing is left to bring back
+  const off = currentId !== 'paint_model';
+  document.getElementById('seeBack').hidden = off || !n;
+  document.getElementById('seeNone').disabled = !n;
+  document.getElementById('seeAll').disabled = n === paintCubes.size;
+  seeBarEl.querySelectorAll('[data-see]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.see === seeTap)));
+  document.getElementById('seeMsg').textContent = seeTap === 'solid' && n ? 'לחצו על קובייה שקופה כדי להחזיר אותה'
+    : !n ? 'לחצו על קובייה כדי להפוך אותה לשקופה'
+    : n === paintCubes.size ? 'כל הקוביות שקופות. הרכיבים נשארים רגילים'
+    : (n === 1 ? 'קובייה אחת שקופה' : n + ' קוביות שקופות') + '. אפשר ללחוץ גם על מה שמאחור';
+}
+function setSee(all, keys) {
+  see = { all: all, keys: new Set(keys) };
+  paintSee();
+}
+function setCubeClear(mesh, clear) {
+  const keys = new Set([...paintCubes].filter(([, m]) => m === mesh ? clear : isClear(m)).map(([k]) => k));
+  setSee(false, keys);
+}
+function handleSeeTap(hits) {
+  const real = hits.filter(h => !h.object.userData.hole);
+  if (seeTap === 'solid') {
+    const hit = real.find(h => isClear(h.object));
+    if (hit) setCubeClear(hit.object, false);
+    return;
+  }
+  const hit = real.find(h => !isClear(h.object));    // through what is clear already
+  if (!hit) return;
+  if (!paintCubes.has(key3(hit.object.userData.gx, hit.object.userData.gy, hit.object.userData.gz)) || hit.object.userData.comp) {
+    showToast('זה רכיב, והוא נשאר רגיל. לחצו על קובייה');
+    return;
+  }
+  setCubeClear(hit.object, true);
+}
+// a tap that chooses something: a part seen through clear cubes comes before them
+function partBehindGlass(hits) {
+  const choosing = editMode === 'delete' || (editMode === 'dup' && !dup.hold && dup.unit === 'cube' && dup.quick !== 'insert') ||
+    (editMode === 'part' && !partMoving && (!partType || PART_TOOLS[partType]));
+  if (!choosing) return;
+  const i = hits.findIndex(h => !h.object.userData.hole && !isClear(h.object));
+  if (i > 0 && (hits[i].object.userData.comp || hits[i].object.userData.spring)) hits.splice(0, i);
+}
+function startSee() {
+  if (currentId !== 'paint_model' || !paintRoot) return;
+  if (editMode === 'see') { setEditMode(null); return; }
+  setEditMode('see');
+  seeTap = 'clear';
+  document.body.classList.add('seeMode');
+  document.getElementById('seeModeBtn').classList.add('active');
+  if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) {   // give the model the whole width
+    view3dEl.classList.remove('panelOpen');
+    panelToggleBtn.textContent = '☰';
+  }
+  paintSee();
+  soloViewKey = '';
+  requestAnimationFrame(() => { if (editMode !== 'see') return; resize(); centerAbove(seeBarEl); fitAbove(seeBarEl, true); });
+}
+function endSee() {
+  if (!document.body.classList.contains('seeMode')) return;
+  document.body.classList.remove('seeMode');
+  document.getElementById('seeModeBtn').classList.remove('active');
+  camera.clearViewOffset();
+}
+document.getElementById('seeModeBtn').addEventListener('click', startSee);
+document.getElementById('seeDone').addEventListener('click', () => { if (editMode === 'see') setEditMode(null); });
+document.getElementById('seeAll').addEventListener('click', () => { seeTap = 'solid'; setSee(true, []); });
+for (const id of ['seeNone', 'seeBack']) document.getElementById(id).addEventListener('click', () => setSee(false, []));
+seeBarEl.querySelectorAll('[data-see]').forEach(b => b.addEventListener('click', () => { seeTap = b.dataset.see; paintSee(); }));
 
 const raycaster = new THREE.Raycaster();
 let pDown = null;
@@ -67865,6 +67974,8 @@ function handleEditTap(e) {
   for (const m of paintCompMeshes) targets.push(...m.children.filter(o => o.userData.spring));
   if (editMode !== 'delete') for (const m of paintCubes.values()) targets.push(...m.userData.holes);
   const hits = raycaster.intersectObjects(targets, false);
+  if (editMode === 'see') { handleSeeTap(hits); return; }
+  partBehindGlass(hits);
   if (editMode === 'dup') { handleDupTap(hits); return; }
   if (!hits.length) return;
   if (editMode === 'face') { handleFaceTap(hits); return; }
@@ -68051,6 +68162,7 @@ window.__paintHooks = {
     barEl.classList.remove('barHidden');   // built-in models get the bar back
     editBar.classList.remove('open');
     setEditMode(null);
+    document.getElementById('seeBack').hidden = true;
   }
 };
 
