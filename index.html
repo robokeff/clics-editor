@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="94">
+<meta name="site-version" content="95">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -1451,13 +1451,15 @@
   /* choosing a group and moving or copying it ("a group in 3D" in the script) */
   #dupBar.waiting .keys, #dupBar.waiting :is(#dupDone, #dupMore), #dupBar.moving #dupMore { display: none; }
   #dupBar.placing .pick, #dupBar:not(.placing) .place { display: none; }
+  #dupBar.quick .pick button:not(#dupClose) { display: none; }
   #dupBar button[aria-pressed="true"] { background: #0b5cad; border-color: #0b5cad; color: #fff; }
   #dupBar button:disabled { opacity: .4; cursor: default; }
   #dupBar [data-unit="cube"] { flex-grow: 1.7; }
   #sidePanel #editModes #dupModeBtn { flex: 1 0 100%; }
   @media (min-width: 600px) { #soloBar, #dupBar { inset: auto auto 14px 14px; width: 340px; } }
   /* parts added, turned and removed in 3D ("parts in 3D" in the script) */
-  #sidePanel #editbar #partModeBtn { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
+  #sidePanel #bar #editBuiltBtn { grid-column: 1 / -1; min-height: 46px; background: #e8f1fb; border: 1.5px solid #0b5cad; color: #0b3d75; }
+  #sidePanel #editbar :is(#partModeBtn, #moveModeBtn) { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #0b5cad; background: #e8f1fb; color: #0b3d75; }
   #partBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
     background: rgba(255, 255, 255, .95); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
@@ -2616,6 +2618,7 @@
     <div id="editbar">
       <button id="addOne3d">➕ הוסף קליקס בודד</button>
       <button id="partModeBtn">🔌 הוסף או הסר רכיבים</button>
+      <button id="moveModeBtn">✋ הזז קובייה או רכיב</button>
       <div id="editModes">
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
@@ -2654,6 +2657,7 @@
            built-in model buttons are GONE from the 3D view; models
            are chosen only in the gallery. The boot default model
            (cube_robot) is unchanged. -->
+      <button id="editBuiltBtn">🛠️ עריכת הדגם: קוביות ורכיבים</button>
       <button id="paintBtn">לוח צביעה</button>
       <button id="galleryBtn">גלריית דגמים</button>
       <button id="reset">↺ איפוס תצוגה</button>
@@ -64972,7 +64976,7 @@ function galleryView3d(en) {
   // hook running again inside showModel is harmless.
   if (en.ready) { openEditedEntry(en, true); return; }
   if (en.pub) { loadEntry(en.entry, nameKey(en)); if (!en.entry.model3d) { generateFromBoard(); paintModelName = en.name; updatePaintInfo(); } return; }
-  if (en.kind === 'model3d') { exitPaintPanel(); showModel(en.id); return; }
+  if (en.kind === 'model3d') { openBuiltin(en.id); return; }
   if (en.kind === 'saved') {
     const wasPaint = paintPanel.classList.contains('open');
     loadModel(en.entryId);
@@ -66147,7 +66151,7 @@ function setEditMode(m) {
   const face = editMode === 'face';
   document.getElementById('faceModeBtn').classList.toggle('active', face);
   document.body.classList.toggle('faceMode', face);
-  document.getElementById('dupModeBtn').classList.toggle('active', editMode === 'dup');
+  if (editMode !== 'dup') for (const id of ['dupModeBtn', 'moveModeBtn']) document.getElementById(id).classList.remove('active');
   for (const mesh of paintCubes.values()) for (const h of mesh.userData.holes) h.visible = face;
   clearFaceMarks();
   // on a phone the open panel leaves the model a thin strip: close it,
@@ -66542,12 +66546,19 @@ const dupMsgEl = document.getElementById('dupMsg');
 const dupShell = new THREE.MeshBasicMaterial({ color: 0xff7a00, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false });
 let dupClip = null;                // the copied group (items); also for another model
 const cloneJSON = o => JSON.parse(JSON.stringify(o));
-function setDup() {
+// quick ("הזז קובייה או רכיב"): one tap picks a cube or a part and it can
+// move at once, with the same arrows and taps as a group
+function setDup(quick) {
   if (currentId !== 'paint_model' || !paintRoot) return;
-  if (editMode === 'dup') { setEditMode(null); return; }
+  if (editMode === 'dup') {
+    const same = dup.quick === quick;
+    setEditMode(null);
+    if (same) return;
+  }
   if (motorsOn) setMotorsOn(false);          // a group is chosen on a model that stands still
   setEditMode('dup');
-  dup = { unit: 'cube', marks: [], hold: null };
+  dup = { unit: 'cube', marks: [], hold: null, quick: quick };
+  document.getElementById(quick ? 'moveModeBtn' : 'dupModeBtn').classList.add('active');
   document.body.classList.add('dupMode');
   if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) {   // give the model the whole width
     view3dEl.classList.remove('panelOpen');
@@ -66634,6 +66645,7 @@ function dupText() {
 }
 function refreshDupBar(msg) {
   const h = dup.hold, partsOnly = h && !h.items.cubes.length;
+  dupBarEl.classList.toggle('quick', dup.quick);
   dupBarEl.classList.toggle('placing', !!h);
   dupBarEl.classList.toggle('waiting', !!h && !h.off);
   dupBarEl.classList.toggle('moving', !!h && h.kind === 'move');
@@ -66643,6 +66655,7 @@ function refreshDupBar(msg) {
   dupMsgEl.textContent = msg || (h
     ? (h.off ? 'הזיזו בחצים, או לחצו ' : 'איפה להניח? לחצו ') + (partsOnly ? 'על פאה של קובייה' : 'על קובייה או על הרצפה')
     : dup.marks.length ? 'נבחרו: ' + dupText()
+    : dup.quick ? 'לחצו על הקובייה או הרכיב שרוצים להזיז'
     : dup.unit === 'face' ? 'לחצו על הפאות שרוצים לבחור' : 'לחצו על הקוביות והרכיבים שרוצים לבחור');
 }
 // ----- the group as data
@@ -66707,11 +66720,13 @@ function heldComps(h) {            // their places in the composed set
   return h.kind === 'move' ? h.items.slots : h.items.comps.map((cp, i) => h.rest.comps.length + i);
 }
 // what the rest of the model takes: cubes, and the cells parts stand
-// in. The cell before a rotating part is free: a cube there joins it.
+// in. The cell before a rotating part is free: a cube there joins it,
+// also on a motor's axle, and a longer arm reaches over that motor.
 function dupRest(h) {
-  const comps = h.rest.comps.filter(cp => cp);
+  const comps = h.rest.comps.filter(cp => cp), tables = comps.filter(cp => cp.type === 'turntable');
+  const turns = cp => tables.some(t => t === cp || (cp.type === 'motor' && partsPair(cp, t)));
   return { cubes: new Map(h.rest.cubes.map(q => [key3(q.gx, q.gy, q.gz), q])), comps: comps,
-    parts: new Set(comps.filter(cp => cp.type !== 'turntable').flatMap(cp => partSpace(cp).map(c => key3(...c)))) };
+    parts: new Set(comps.filter(cp => !turns(cp)).flatMap(cp => partSpace(cp).map(c => key3(...c)))) };
 }
 function dupFits(h, rest, off) {
   if (h.kind === 'move' && !h.turned && off.every(v => !v)) return true;
@@ -66886,7 +66901,7 @@ function cancelHold() {            // as if nothing was done
   syncBoardFrom3d();               // a model saved meanwhile had it on the board
   for (const q of h.keys) {        // back to choosing, with the same ones marked
     const mesh = q.k ? paintCubes.get(q.k) : paintCompMeshes[q.i];
-    if (mesh) addDupMark(mesh, q.face || null);
+    if (mesh && !dup.quick) addDupMark(mesh, q.face || null);
   }
   afterHold();
 }
@@ -66899,24 +66914,38 @@ function handleDupTap(hits) {
     const part = comp(hit.object);
     if (part && dup.unit === 'face') { showToast('יש כאן רכיב. כדי לבחור אותו עברו ל״קוביות ורכיבים״'); return; }
     toggleDupMark(part || hit.object, !part && dup.unit === 'face' ? hitFace(hit) : null);
+    if (dup.quick) startMove();
     return;
   }
   const own = new Set(h.off ? heldMeshes(h) : []);
+  if (dup.quick && hits.length && (own.has(hits[0].object) || own.has(hits[0].object.parent))) return;   // a second tap on it
   const hit = hits.find(x => !own.has(x.object) && !own.has(x.object.parent));
   const ok = !hit ? dupToGround() : comp(hit.object) ? dupToAxle(comp(hit.object), hit) : h.items.cubes.length ? dupToCube(hit) : dupToSide(hit);
   if (ok === false) showToast('אין כאן מקום פנוי');
 }
 // the side of the group that faces the tapped cube goes next to it
 function dupToCube(hit) {
-  const h = dup.hold, cells = dupCells(h);
   const at = cellNextTo(hit), u = hit.object.userData.hole ? hit.object.parent.userData : hit.object.userData;
-  const step = [at[0] - u.gx, at[1] - u.gy, at[2] - u.gz], i = step.findIndex(v => v);
+  const step = [at[0] - u.gx, at[1] - u.gy, at[2] - u.gz];
+  return tryDup(dupOffTo(at, step), step);
+}
+// how far the group goes for its side that faces back along step to stand at `at`
+function dupOffTo(at, step) {
+  const cells = dupCells(dup.hold), i = step.findIndex(v => v);
   const edge = Math[step[i] > 0 ? 'min' : 'max'](...cells.map(c => c[i]));
   const side = cells.filter(c => c[i] === edge);
   const mid = [0, 1, 2].map(k => side.reduce((n, c) => n + c[k], 0) / side.length);
   const gap = c => c.reduce((n, v, k) => n + Math.abs(v - mid[k]), 0);
   const anchor = side.reduce((a, b) => gap(b) < gap(a) ? b : a);
-  return tryDup(at.map((v, k) => v - anchor[k]), step);
+  return at.map((v, k) => v - anchor[k]);
+}
+// cubes onto a rotating part: they join it and turn with it
+function dupToTable(mesh) {
+  const u = mesh.userData, face = partFace(u), s = turntableSpinners.find(x => x.mesh === mesh);
+  if (!s) return false;
+  const q = carriedCell(s), c = u.cell, up = s.axis === 'z';
+  const at = faceCell(face, q.gx, up ? c.row : q.gy, q.gz), back = faceCell(face, c.col, c.row, c.layer);
+  return tryDup(dupOffTo(at, up ? [0, 1, 0] : at.map((v, k) => v - back[k])), [0, 0, 0]);
 }
 // on the floor, standing on the tapped square
 function dupToGround() {
@@ -66972,6 +67001,7 @@ function dupTurned(comps) {
 // a wheel or a rotating part onto a motor's axle, at the tapped end
 function dupToAxle(mesh, hit) {
   const h = dup.hold, cp = h.items.comps[0];
+  if (mesh.userData.comp === 'turntable' && h.items.cubes.length && !springLenOf(mesh.userData)) return dupToTable(mesh);
   if (mesh.userData.comp !== 'motor' || h.items.cubes.length || h.items.comps.length !== 1 || !AXLE_PARTS.includes(cp.type)) {
     showToast('יש כאן רכיב. לחצו על פאה של קובייה');
     return;
@@ -66982,7 +67012,8 @@ function dupToAxle(mesh, hit) {
   return dupTurned([partAt(cp.type, face, u.cell.col + Math.max(0, Math.min(d.w - 1, Math.round(p.x / PITCH - u.cell.col))),
     u.cell.row + Math.max(0, Math.min(d.h - 1, Math.floor(p.z / PITCH - u.cell.row))), u.cell.layer, more)]);
 }
-document.getElementById('dupModeBtn').addEventListener('click', setDup);
+document.getElementById('dupModeBtn').addEventListener('click', () => setDup(false));
+document.getElementById('moveModeBtn').addEventListener('click', () => setDup(true));
 for (const [id, f] of Object.entries({ dupAll: markAllDup, dupClear: clearDupMarks, dupMove: startMove, dupGo: startDup, dupCopy: copyDup,
   dupPaste: pasteDup, dupMore: moreDup, dupRemove: cancelHold, dupDone: placeHold, dupClose: () => { if (dup) setEditMode(null); } }))
   document.getElementById(id).addEventListener('click', () => f());
@@ -67224,6 +67255,7 @@ function newPartExtras(type) {
 function addPart(cp, msg) {
   editParts(set => { set.comps.push(cp); return cp; }, msg || COMP_DEFS[cp.type].name + (cp.type === 'gripper' ? ' נוספו' : FEMALE_PARTS.has(cp.type) ? ' נוספה' : ' נוסף') + ' בפאה ה' + FACE_NAMES[partFace(cp)]);
 }
+const TABLE_MSG = 'חלק מסובב נוסף. אחרי סיום, ב״✋ הזז קובייה״ מחברים אליו קוביות';
 function handlePartTap(hits) {
   const hit = hits[0], u = hit.object.userData;
   if (u.hole) { showToast('הפאה הזאת הוסרה. החזירו אותה כדי לחבר אליה רכיב'); return; }
@@ -67237,7 +67269,7 @@ function handlePartTap(hits) {
       // onto the motor's axle, at the end that was tapped
       const cp = onAxle(partType, others[i], others, hit.point);
       if (!cp) return;
-      addPart(cp);
+      addPart(cp, cp.type === 'turntable' ? TABLE_MSG : undefined);
       return;
     }
     pickPart(mesh);
@@ -67255,9 +67287,10 @@ function handlePartTap(hits) {
     addPart(cp, 'הקפיץ חובר');
     return;
   }
-  const cp = bestPlace(partType, face, onFaceGrid(face, u), cubePoint(hit, face), newPartExtras(partType), others);
+  const more = newPartExtras(partType), put = m => bestPlace(partType, face, onFaceGrid(face, u), cubePoint(hit, face), m, others);
+  const cp = put(more) || (more.orient && partType !== 'gripper' ? put({ orient: 'h' }) : null);
   if (!cp) { showToast('אין כאן מקום פנוי לרכיב הזה'); return; }
-  addPart(cp);
+  addPart(cp, cp.type === 'turntable' ? TABLE_MSG : undefined);
 }
 // the outer side of the cube that was tapped, or null
 function tappedSide(hit) {
@@ -68987,7 +69020,7 @@ function galleryActivate(en) {
   // not via showModel's hook side effect alone
   if (en.ready) openEditedEntry(en);
   else if (en.pub) loadEntry(en.entry, nameKey(en));
-  else if (en.kind === 'model3d') { exitPaintPanel(); showModel(en.id); }
+  else if (en.kind === 'model3d') openBuiltin(en.id);
   else if (en.kind === 'template') { openPaintPanel(); loadTemplate(en.template); }
   else if (en.kind === 'design') { openPaintPanel(); applyDesignRows(en.design.build(en.design.main, en.design.accent)); }
   else if (en.kind === 'pixel') { openPaintPanel(); applyDesignRows(pixelBoardRows(en.pixel)); }
@@ -70780,6 +70813,51 @@ function builtinSet(model) {
     return { gx: right - c, gy: r, gz: st.depth, color: color };
   })) };
 }
+// Every built-in model as a 3D set. The two hollow ones are made of
+// single tiles, 5.9 apart: each becomes one face of a cube that is open
+// on its other sides, so the model keeps its shape.
+function builtinAsSet(model) {
+  const whole = builtinSet(model);
+  if (whole) return whole;
+  const P = 5.9, near = [0, 1, 2], many = {};
+  for (const t of model.tiles) many[t.color] = (many[t.color] || 0) + 1;
+  // the main colour first: a cube has one colour, a tile of another one goes to the cube on its other side
+  const tiles = model.tiles.slice().sort((a, b) => many[b.color] - many[a.color]);
+  const axisOf = t => Math.abs(t.n[2]) > 0.5 ? 2 : Math.abs(t.n[1]) > 0.5 ? 1 : 0;
+  const from = near.map(i => tiles.find(t => axisOf(t) !== i).c[i] % P);
+  const mid = near.map(i => (tiles.reduce((n, t) => n + t.c[i], 0) / tiles.length - from[i]) / P);
+  const cells = new Map();
+  for (const t of tiles) {
+    const a = axisOf(t), q = near.map(i => (t.c[i] - from[i]) / P), low = Math.round(q[a] - 0.5);
+    const sides = [[low, '+'], [low + 1, '-']].map(([v, sign]) => {
+      const at = near.map(i => i === a ? v : Math.round(q[i]));
+      return { at: at, key: at.join(), face: 'xyz'[a] + sign };
+    });
+    if (Math.abs(low + 1 - mid[a]) < Math.abs(low - mid[a])) sides.reverse();
+    const same = sides.find(x => cells.has(x.key) && cells.get(x.key).color === t.color);
+    const to = same || sides.find(x => !cells.has(x.key)) || sides[0];
+    if (!cells.has(to.key)) cells.set(to.key, { at: to.at, color: t.color, shown: [] });
+    cells.get(to.key).shown.push(to.face);
+  }
+  const list = [...cells.values()], low = near.map(i => Math.min(...list.map(q => q.at[i]))), right = Math.max(...list.map(q => q.at[0]));
+  const turned = { 'x+': 'x-', 'x-': 'x+' };     // not mirrored, as in builtinSet
+  return { comps: [], cubes: list.map(q => {
+    const shown = q.shown.map(f => turned[f] || f);
+    return { gx: right - q.at[0], gy: q.at[2] - low[2], gz: q.at[1] - low[1], color: q.color, open: CUBE_FACES.filter(f => !shown.includes(f)) };
+  }) };
+}
+// Baruch (1.1): "כאשר דגמים בנויים אני לא יכול להזיז קוביות ולהוסיף מנוע
+// וחלק מסובב". The built-in models were shown as one solid piece with no
+// tools. They open like every other model of the gallery.
+function openBuiltin(id) {
+  const model = DATA.models.find(x => x.id === id), set = builtinAsSet(model);
+  loadEntry({ name: model.name, board: progBoardOf(set), model3d: set }, 'model3d:' + id);
+}
+document.getElementById('editBuiltBtn').addEventListener('click', () => {
+  const id = currentId;
+  if (id === 'paint_model') return;
+  homeAskFirst(true, () => openBuiltin(id), 'לפתוח את הדגם לעריכה?', 'לפתוח לעריכה');
+});
 function instructionsDataForEntry(en) {
   const data = instrDataOf(en);
   // what the 3D picture shows: a built-in model or a set of cubes and parts
