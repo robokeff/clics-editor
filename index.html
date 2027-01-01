@@ -1537,6 +1537,7 @@
   .gcard img { background: #ffffff; }
   .gcard .gname { font-size: 16.5px; flex: 1; }
   .gBtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+  .gBtns > .gInstr:last-child { grid-column: span 2; }   /* without the admin's share button: no hole in the row */
   .gcard .gBtn { font-size: 12.5px; padding: 4px 1px; min-height: 48px; line-height: 1.35; border-radius: 10px;
     border-color: transparent; background: #f1f5f9; }
   .gcard .gBtn.gView { grid-column: 1 / -1; min-height: 42px; font-size: 14.5px;
