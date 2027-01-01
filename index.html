@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="96">
+<meta name="site-version" content="97">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -1452,6 +1452,10 @@
   #dupBar.waiting .keys, #dupBar.waiting :is(#dupDone, #dupMore), #dupBar.moving #dupMore { display: none; }
   #dupBar.placing .pick, #dupBar:not(.placing) .place { display: none; }
   #dupBar:not(.canWhole) #dupWholeRow { display: none; }
+  #dupBar:not(.insert) #insertRow { display: none; }
+  #dupBar.insert #insertRow { order: 1; }
+  #dupBar.insert .pick { order: 2; }
+  #dupBar #insMore { background: #e8f6ec; border-color: #3d8b4f; color: #1e5c2e; }
   #dupBar.quick .pick button:not(#dupClose) { display: none; }
   #dupBar button[aria-pressed="true"] { background: #0b5cad; border-color: #0b5cad; color: #fff; }
   #dupBar button:disabled { opacity: .4; cursor: default; }
@@ -1460,7 +1464,7 @@
   @media (min-width: 600px) { #soloBar, #dupBar { inset: auto auto 14px 14px; width: 340px; } }
   /* parts added, turned and removed in 3D ("parts in 3D" in the script) */
   #sidePanel #bar #editBuiltBtn { grid-column: 1 / -1; min-height: 46px; background: #e8f1fb; border: 1.5px solid #0b5cad; color: #0b3d75; }
-  #sidePanel #editbar :is(#partModeBtn, #moveModeBtn) { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
+  #sidePanel #editbar :is(#partModeBtn, #moveModeBtn, #insertModeBtn) { order: 2; font-family: inherit; font-weight: 700; cursor: pointer; min-height: 46px;
     border-radius: 12px; border: 1.5px solid #0b5cad; background: #e8f1fb; color: #0b3d75; }
   #partBar { display: none; position: absolute; z-index: 5; inset: auto 6px 6px; padding: 8px; flex-direction: column; gap: 6px;
     background: rgba(255, 255, 255, .95); border: 1px solid var(--ui-line); border-radius: 16px; box-shadow: 0 4px 18px rgba(16, 42, 67, .18); }
@@ -2622,6 +2626,7 @@
       <button id="addOne3d">➕ הוסף קליקס בודד</button>
       <button id="partModeBtn">🔌 הוסף או הסר רכיבים</button>
       <button id="moveModeBtn">✋ הזז קובייה או רכיב</button>
+      <button id="insertModeBtn">↔️ הוסף קובייה באמצע</button>
       <div id="editModes">
         <button id="addModeBtn">הוסף קובייה</button>
         <button id="delModeBtn">מחק קובייה</button>
@@ -2725,6 +2730,7 @@
       <button data-dup="near">קרוב</button>
       <button data-dup="far">רחוק</button>
     </div>
+    <div class="row" id="insertRow"><button id="insMore">➕ עוד אחת</button><button id="insTurn">↔️ לכיוון אחר</button><button id="insUndo">↩ חזור</button></div>
     <div class="row place" id="dupWholeRow"><button id="dupWhole">⬚ כל החלק באותו צבע</button></div>
     <div class="row place"><button id="dupDone">✓ הנח כאן</button><button id="dupMore">➕ עוד עותק</button><button id="dupRemove">ביטול</button></div>
   </div>
@@ -66166,7 +66172,7 @@ function setEditMode(m) {
   const face = editMode === 'face';
   document.getElementById('faceModeBtn').classList.toggle('active', face);
   document.body.classList.toggle('faceMode', face);
-  if (editMode !== 'dup') for (const id of ['dupModeBtn', 'moveModeBtn']) document.getElementById(id).classList.remove('active');
+  if (editMode !== 'dup') for (const id of ['dupModeBtn', 'moveModeBtn', 'insertModeBtn']) document.getElementById(id).classList.remove('active');
   for (const mesh of paintCubes.values()) for (const h of mesh.userData.holes) h.visible = face;
   clearFaceMarks();
   // on a phone the open panel leaves the model a thin strip: close it,
@@ -66573,7 +66579,7 @@ function setDup(quick) {
   if (motorsOn) setMotorsOn(false);          // a group is chosen on a model that stands still
   setEditMode('dup');
   dup = { unit: 'cube', marks: [], hold: null, quick: quick };
-  document.getElementById(quick ? 'moveModeBtn' : 'dupModeBtn').classList.add('active');
+  document.getElementById(quick === 'insert' ? 'insertModeBtn' : quick ? 'moveModeBtn' : 'dupModeBtn').classList.add('active');
   document.body.classList.add('dupMode');
   if (window.innerWidth < 1024 && view3dEl.classList.contains('panelOpen')) {   // give the model the whole width
     view3dEl.classList.remove('panelOpen');
@@ -66660,7 +66666,11 @@ function dupText() {
 }
 function refreshDupBar(msg) {
   const h = dup.hold, partsOnly = h && !h.items.cubes.length;
-  dupBarEl.classList.toggle('quick', dup.quick);
+  dupBarEl.classList.toggle('quick', !!dup.quick);
+  dupBarEl.classList.toggle('insert', dup.quick === 'insert');
+  document.getElementById('insMore').disabled = !dup.ins;
+  document.getElementById('insTurn').disabled = !dup.ins || dup.ins.ways.length < 2;
+  document.getElementById('insUndo').disabled = !undoStack3d.length;
   dupBarEl.classList.toggle('canWhole', wholeOfHeld().length > 1);
   dupBarEl.classList.toggle('placing', !!h);
   dupBarEl.classList.toggle('waiting', !!h && !h.off);
@@ -66671,6 +66681,7 @@ function refreshDupBar(msg) {
   dupMsgEl.textContent = msg || (h
     ? (h.off ? 'הזיזו בחצים, או לחצו ' : 'איפה להניח? לחצו ') + (partsOnly ? 'על פאה של קובייה' : 'על קובייה או על הרצפה')
     : dup.marks.length ? 'נבחרו: ' + dupText()
+    : dup.quick === 'insert' ? 'לחצו על קובייה. אחריה תיכנס קובייה חדשה, וההמשך יזוז'
     : dup.quick ? 'לחצו על הקובייה או הרכיב שרוצים להזיז'
     : dup.unit === 'face' ? 'לחצו על הפאות שרוצים לבחור' : 'לחצו על הקוביות והרכיבים שרוצים לבחור');
 }
@@ -66925,6 +66936,116 @@ function takeWhole() {
   startMove();
 }
 document.getElementById('dupWhole').addEventListener('click', takeWhole);
+// ----- a cube in the middle (Baruch, 1.1: "להוסיף קוביות באמצע לדוגמה
+// בזנב ואז הקוביות יזוזו") -----
+// The model is cut behind the tapped cube, across its whole thickness, and
+// what is beyond the cut moves one cell on, with its parts and with what its
+// rotating parts carry. The gap is filled like the cubes before it.
+function insertWays(set, at) {
+  const cubes = new Map(set.cubes.map(q => [key3(q.gx, q.gy, q.gz), q])), comps = set.comps, back = comps.map(cp => {
+    const p = partRect(cp), d = compDims(cp), out = [];
+    for (let a = 0; a < d.w; a++) for (let b = 0; b < d.h; b++) out.push(faceCell(partFace(cp), p.c + a, p.r + b, p.layer));
+    return out.filter(c => cubes.has(key3(...c)));
+  });
+  // a rotating part, and the motor it is on, hold the cube it carries
+  const ties = [];
+  comps.forEach((cp, i) => {
+    if (cp.type !== 'turntable') return;
+    const p = partRect(cp), face = partFace(cp), motor = motorOfPart(cp, comps);
+    const load = [1, 2].map(n => faceCell(face, p.c, p.r, p.layer + n)).find(c => cubes.has(key3(...c)));
+    if (load) for (const c of back[i].concat(motor ? back[comps.indexOf(motor)] : [])) ties.push([c, load], [load, c]);
+  });
+  const clash = (list, parts) => {
+    const full = new Set(list.map(q => key3(q.gx, q.gy, q.gz))), tables = parts.filter(cp => cp.type === 'turntable');
+    return parts.filter(cp => !tables.some(t => t === cp || (cp.type === 'motor' && partsPair(cp, t))))
+      .reduce((n, cp) => n + partSpace(cp).filter(c => full.has(key3(...c))).length, 0);
+  };
+  const before = clash(set.cubes, comps), ways = [];
+  for (const k of [0, 1, 2]) for (const sign of [-1, 1]) {
+    const go = c => c.map((v, i) => i === k ? v + sign : v), beyond = c => (c[k] - at[k]) * sign > 0;
+    const first = go(at);
+    if (!cubes.has(key3(...first))) continue;
+    const far = new Set([key3(...first)]), queue = [first];
+    for (const q of queue) {
+      const near = [0, 1, 2].flatMap(i => [-1, 1].map(n => q.map((v, j) => j === i ? v + n : v)));
+      for (const t of ties) if (t[0].join() === q.join()) near.push(t[1]);
+      for (const c of near) if (beyond(c) && cubes.has(key3(...c)) && !far.has(key3(...c))) { far.add(key3(...c)); queue.push(c); }
+    }
+    const to = new Map(), added = [];
+    let ok = true;
+    for (const q of set.cubes) {
+      const c = [q.gx, q.gy, q.gz], n = far.has(key3(...c)) ? go(c) : c;
+      if (to.has(key3(...n))) ok = false;
+      to.set(key3(...n), Object.assign({}, q, { gx: n[0], gy: n[1], gz: n[2] }));
+    }
+    for (const q of set.cubes) {
+      const c = [q.gx, q.gy, q.gz], n = go(c);
+      if (c[k] !== at[k] || !far.has(key3(...n))) continue;
+      if (to.has(key3(...n))) ok = false;
+      to.set(key3(...n), Object.assign(cloneJSON(q), { gx: n[0], gy: n[1], gz: n[2] }));
+      added.push({ from: key3(...c), at: n });
+    }
+    if (!ok) continue;
+    const moves = comps.map((cp, i) => back[i].some(c => far.has(key3(...c))));
+    comps.forEach((cp, i) => {               // a wheel beside the cubes goes with its motor
+      const motor = !back[i].length && motorOfPart(cp, comps);
+      if (motor) moves[i] = moves[comps.indexOf(motor)];
+    });
+    const step = [0, 1, 2].map(i => i === k ? sign : 0);
+    const next = Object.assign({}, set, { cubes: [...to.values()], comps: comps.map((cp, i) => moves[i] ? shiftPart(cp, step) : cp) });
+    if (clash(next.cubes, next.comps) > before) continue;
+    const moved = c => far.has(key3(...c)) ? go(c) : c, cell = c => ({ layer: c[2], r: c[1], c: c[0] });
+    next.ropes = (set.ropes || []).map(x => {
+      const mi = comps.findIndex(cp => cp.type === 'motor' && partFace(cp) === 'y+' && partRect(cp).layer === x.motor.layer && motorCovering([partRect(cp)], x.motor.r, x.motor.c));
+      const m = [x.motor.c, x.motor.r, x.motor.layer], a = [x.anchor.c, x.anchor.r, x.anchor.layer], b = moved(a);
+      const load = x.cells.map(q => [a[0] + q.dc, a[1] + q.dr, a[2] + q.dl]), own = new Set(load.map(c => key3(...c)));
+      const all = load.map(moved).concat(added.filter(q => own.has(q.from)).map(q => q.at));
+      return { motor: cell(moves[mi] ? go(m) : m), anchor: cell(b), cells: all.map(c => ({ dl: c[2] - b[2], dr: c[1] - b[1], dc: c[0] - b[0] })) };
+    });
+    // what went under the ground lifts the whole model instead
+    const up = Math.max(0, -Math.min(...next.cubes.map(q => q.gy)));
+    if (up) {
+      next.cubes.forEach(q => { q.gy += up; });
+      next.comps = next.comps.map(cp => shiftPart(cp, [0, up, 0]));
+      for (const x of next.ropes) { x.motor.r += up; x.anchor.r += up; }
+    }
+    const lift = c => [c[0], c[1] + up, c[2]];
+    ways.push({ dir: k + ':' + sign, n: far.size, set: next, added: added.map(q => lift(q.at)), at: lift(at) });
+  }
+  return ways.sort((a, b) => a.n - b.n);     // the shorter side moves: the end of a tail, not the body
+}
+function insertAfter(u) {
+  const pre = snapshot3d(), ways = insertWays(JSON.parse(pre), [u.gx, u.gy, u.gz]);
+  if (!ways.length) { showToast('אין אחרי הקובייה הזאת חלק שאפשר להזיז. להוספה בקצה: ״הוסף קובייה״'); return; }
+  showInsert({ pre: pre, ways: ways, i: 0 });
+}
+function showInsert(ins) {
+  const way = ins.ways[ins.i];
+  clearDupMarks();
+  showSet(way.set, true);
+  pushUndo3d(ins.pre);
+  updatePaintInfo();
+  dup.ins = ins;
+  for (const c of way.added) addDupMark(paintCubes.get(key3(...c)), null);
+  refreshDupBar((way.added.length === 1 ? 'נוספה קובייה' : 'נוספו ' + way.added.length + ' קוביות') + ', וההמשך זז');
+  fitAbove(dupBarEl, true);
+}
+function moreInsert() {              // one more, in the same place and direction
+  const was = dup && dup.ins && dup.ins.ways[dup.ins.i];
+  if (!was) return;
+  const pre = snapshot3d(), ways = insertWays(JSON.parse(pre), was.at), i = ways.findIndex(w => w.dir === was.dir);
+  if (i < 0) { showToast('אין מקום לעוד קובייה'); return; }
+  showInsert({ pre: pre, ways: ways, i: i });
+}
+function turnInsert() {              // the same cube, the other side moves: still one undo step
+  const ins = dup && dup.ins;
+  if (!ins || ins.ways.length < 2) return;
+  undoStack3d.pop();
+  showInsert(Object.assign({}, ins, { i: (ins.i + 1) % ins.ways.length }));
+}
+document.getElementById('insMore').addEventListener('click', moreInsert);
+document.getElementById('insTurn').addEventListener('click', turnInsert);
+document.getElementById('insUndo').addEventListener('click', () => { undo3d(); setDup('insert'); });
 function cancelHold() {            // as if nothing was done
   const h = dup && dup.hold;
   if (!h) return;
@@ -66947,6 +67068,7 @@ function handleDupTap(hits) {
     const hit = hits.find(x => !x.object.userData.hole);
     if (!hit) return;
     const part = comp(hit.object);
+    if (dup.quick === 'insert') { if (part) showToast('יש כאן רכיב. לחצו על קובייה'); else insertAfter(hit.object.userData); return; }
     if (part && dup.unit === 'face') { showToast('יש כאן רכיב. כדי לבחור אותו עברו ל״קוביות ורכיבים״'); return; }
     toggleDupMark(part || hit.object, !part && dup.unit === 'face' ? hitFace(hit) : null);
     if (dup.quick) startMove();
@@ -67049,6 +67171,7 @@ function dupToAxle(mesh, hit) {
 }
 document.getElementById('dupModeBtn').addEventListener('click', () => setDup(false));
 document.getElementById('moveModeBtn').addEventListener('click', () => setDup(true));
+document.getElementById('insertModeBtn').addEventListener('click', () => setDup('insert'));
 for (const [id, f] of Object.entries({ dupAll: markAllDup, dupClear: clearDupMarks, dupMove: startMove, dupGo: startDup, dupCopy: copyDup,
   dupPaste: pasteDup, dupMore: moreDup, dupRemove: cancelHold, dupDone: placeHold, dupClose: () => { if (dup) setEditMode(null); } }))
   document.getElementById(id).addEventListener('click', () => f());
