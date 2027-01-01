@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- The site's version. Raise it by 1 in every publish: it is what users see, and what makes open pages update themselves. Keep it in the first 2 KB of the file. -->
-<meta name="site-version" content="93">
+<meta name="site-version" content="94">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>קליקסכיף · רובוטים מקליקסים בתלת־ממד</title>
 <meta property="og:title" content="קליקסכיף של רובוכיף">
@@ -59787,8 +59787,14 @@ function buildModelRoot(model) {
 
 // ---------- scene ----------
 const container = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+// The school tablets have little memory and the page crashed on them, so a
+// device that reports 2 GB or less, or an Android one with 4 or less, draws
+// the 3D lighter: no smoothing, at most 1.5 dots a pixel, smaller shadows.
+// Browsers that don't report their memory (iPhone, Safari, Firefox) stay full.
+const LIGHT_3D = navigator.deviceMemory <= (/Android/.test(navigator.userAgent) ? 4 : 2);
+const DOTS_3D = Math.min(window.devicePixelRatio, LIGHT_3D ? 1.5 : 2);
+const renderer = new THREE.WebGLRenderer({ antialias: !LIGHT_3D });
+renderer.setPixelRatio(DOTS_3D);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -59809,7 +59815,7 @@ controls.addEventListener('start', () => { controls.autoRotate = false; });
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8fa8bc, 0.95));
 const key = new THREE.DirectionalLight(0xffffff, 2.0);
 key.castShadow = true;
-key.shadow.mapSize.set(2048, 2048);
+key.shadow.mapSize.set(LIGHT_3D ? 1024 : 2048, LIGHT_3D ? 1024 : 2048);
 key.shadow.bias = -0.0004;
 key.shadow.normalBias = 0.08;
 scene.add(key);
@@ -59944,6 +59950,12 @@ if (window.ResizeObserver) new ResizeObserver(() => resize()).observe(container)
 resize();
 showModel(new URLSearchParams(location.search).get('model') || 'cube_robot');
 
+// Nobody sees the 3D view behind the landing page, the board or a page that
+// fills the window, so it is not drawn there. The motors and a running
+// program go on as before. A page that covers it whole is added here.
+const COVERS_3D = ['gallery', 'modelPage', 'instructions', 'buildSteps', 'wordView'].map(id => document.getElementById(id));
+const sceneShown = () => container.clientWidth > 0 && container.clientHeight > 0 &&
+  !document.body.classList.contains('entryLocked') && !COVERS_3D.some(el => el.classList.contains('open'));
 renderer.setAnimationLoop(() => {
   controls.update();
   tickMotors(performance.now());
@@ -59954,7 +59966,8 @@ renderer.setAnimationLoop(() => {
   tickSolo();
   tickDup();
   tickGrip(performance.now());
-  renderer.render(scene, camera);
+  if (videoRec || sceneShown()) renderer.render(scene, camera);
+  else if (progRun) scene.updateMatrixWorld();   // its sensors read where things are
   if (videoRec) { drawVideoFrame(videoRec.film); if (videoRec.rec.frame) videoRec.rec.frame(); }   // same task as the render: the WebGL buffer is still readable
 });
 // ---------- paint board (לוח צביעה) + cube editing ----------
@@ -64724,7 +64737,7 @@ function frameExportCamera(pts, center, sphere, aspect) {
 // from, model: another scene and its model (renderCover)
 function renderModelForExport(areaW, areaH, from = scene, model = currentId ? roots[currentId] : null) {
   if (!exportRenderer) {
-    exportRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    exportRenderer = new THREE.WebGLRenderer({ antialias: !LIGHT_3D, alpha: true, preserveDrawingBuffer: true });
     exportRenderer.shadowMap.enabled = true;
     exportRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
     exportRenderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -64790,6 +64803,7 @@ function composeExportPNG(name) {
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
   ctx.drawImage(gl, areaX, areaY, areaW, areaH);
+  exportRenderer.setSize(COVER_W, COVER_H);   // the big picture's memory goes back
   const finish = () => {
     cv.toBlob(blob => {
       if (!blob) return;
@@ -68844,8 +68858,21 @@ function coverGeo(cu, at) {
     return (cu.open || []).includes(f) || (!(cu.open || []).length && at.get(key3(cu.gx + (f[0] === 'x' ? d : 0), cu.gy + (f[0] === 'z' ? d : 0), cu.gz + (f[0] === 'y' ? d : 0))) === true);
   });
   const k = cu.color + open.join();
-  if (!coverGeos.has(k)) coverGeos.set(k, open.length < CUBE_FACES.length ? buildCubeGeometry(cu.color, open) : new THREE.BufferGeometry());
-  return coverGeos.get(k);
+  const geo = coverGeos.get(k) || (open.length < CUBE_FACES.length ? makeCubeGeometry(cu.color, open) : new THREE.BufferGeometry());
+  coverGeos.delete(k);                     // back in as the last one used
+  coverGeos.set(k, geo);
+  return geo;
+}
+// The cubes of the covers are shared between models, and were kept for good:
+// scrolling the whole gallery took hundreds of MB. Now only a few stay, and
+// none once the covers on the screen are ready.
+const COVER_GEOS = 40;
+function coverGeosFree(keep) {
+  for (const [k, g] of coverGeos) {        // the ones not used lately go first
+    if (coverGeos.size <= keep) break;
+    g.dispose();
+    coverGeos.delete(k);
+  }
 }
 function coverStage() {
   if (coverScene) return;
@@ -68895,7 +68922,7 @@ function buildCover(set) {
 }
 function renderCover(set, w = COVER_W, h = COVER_H) {
   const m = buildCover(set);
-  try { return shootCover(m.root, w, h); } finally { m.free(); }
+  try { return shootCover(m.root, w, h); } finally { m.free(); coverGeosFree(COVER_GEOS); }
 }
 function shootCover(root, w, h) {
   coverStage();
@@ -68932,6 +68959,7 @@ function coverNext() {
     break;
   }
   if (coverWaiting.size) coverTimer = setTimeout(coverNext, 0);
+  else coverGeosFree(0);
 }
 const coverSeen = new IntersectionObserver(list => {
   for (const it of list) {
@@ -71941,7 +71969,7 @@ function buildAim(cam, stage, aspect) {      // the whole step fits the picture,
   return { centre: c, dist: dist };
 }
 function buildRenderer(keep) {
-  const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: !!keep });
+  const r = new THREE.WebGLRenderer({ antialias: !LIGHT_3D, preserveDrawingBuffer: !!keep });
   r.shadowMap.enabled = true;
   r.shadowMap.type = THREE.PCFSoftShadowMap;
   r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -72025,7 +72053,7 @@ function openBuildSteps(data) {
   let h = 0;
   for (const ch of JSON.stringify(set.cubes) + set.comps.length) h = (h * 31 + ch.charCodeAt(0)) | 0;
   build.id = data.name + '|' + h;
-  build.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  build.renderer.setPixelRatio(DOTS_3D);
   document.getElementById('bsCanvas').replaceChildren(build.renderer.domElement);
   build.controls = new OrbitControls(build.cam, build.renderer.domElement);
   build.controls.enablePan = false;
